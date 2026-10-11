@@ -71,9 +71,10 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Barrios y catálogos | ✅ Listo | Gestión territorial y listas editables |
 | Personas y perfiles | ✅ Listo | Padrón único, DNI protegido, búsqueda y alcance por Estaca |
 | Actividades | ✅ Listo | Asignaciones, checklist, estados y presupuesto derivado |
-| Usuarios (CRUD) | 🔜 Siguiente | Con reglas anti escalada de privilegios |
+| Usuarios (CRUD) | ✅ Listo | Con reglas anti escalada de privilegios |
 | Participantes y asistencia | ✅ Asistencia lista | Registro por sesión, historial e instantáneas agregadas; migración de datos pendiente |
-| Finanzas, proveedores, reuniones, acuerdos | 🔜 Planificado | |
+| Finanzas y proveedores | ✅ Listo | Transacciones, resumen SQL, CSV y cotizaciones |
+| Reuniones y acuerdos | 🔜 Planificado | |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
 | Auditoría persistente | ✅ Listo | Eventos de autenticación, personas y usuarios; consulta para admin y presidenta |
 | Derechos ARCO | 🔜 Planificado | Ley 29733 |
@@ -206,6 +207,11 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `POST` | `/api/v1/actividades/:id/sesiones/:fecha/reporte` | Roles de edición | Guarda una instantánea agregada por barrio |
 | `GET` | `/api/v1/reportes-asistencia` | Centro, coordinador y lectura | Lista reportes visibles |
 | `GET` | `/api/v1/personas/:id/asistencia` | Sesión; voluntario solo su historial | Historial y conteo de asistencia |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/v1/finanzas/transacciones[/:id]` | Centro escribe; coordinador lee su Estaca | Consulta y gestiona movimientos en soles |
+| `GET` | `/api/v1/finanzas/resumen?estacaId=&desde=&hasta=` | Centro; coordinador su Estaca | Ingresos, egresos, balance y costo por asistente |
+| `GET` | `/api/v1/finanzas/exportar.csv` | Centro; coordinador su Estaca | Exporta movimientos visibles sin datos personales |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/v1/proveedores[/:id]` | Roles de Centro | Consulta y gestiona proveedores |
+| `PUT` | `/api/v1/proveedores/:id/cotizaciones` | Roles de Centro | Reemplaza cotizaciones |
 
 Ejemplo de sesión:
 

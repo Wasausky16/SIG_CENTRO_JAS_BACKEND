@@ -120,6 +120,7 @@ por rol, auditoría de lecturas, derechos ARCO y consentimiento.
 
 Fuente de verdad: `src/database/schema/*.ts` (por dominio). Aquí solo se explica el porqué.
 `audit_log` registra actor, acción, entidad y fecha; su metadata solo contiene nombres de campos permitidos.
+Finanzas suma importes `NUMERIC` en SQL y divide los egresos entre los registros de asistencia presente o tarde de las actividades con gasto; sin asistentes, el costo es `null`.
 
 ```mermaid
 erDiagram

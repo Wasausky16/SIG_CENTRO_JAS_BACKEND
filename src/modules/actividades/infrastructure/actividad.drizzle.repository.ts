@@ -10,8 +10,10 @@ import type { StakeScope } from '../../auth/domain/auth.domain'
 import type { Actividad, EstadoActividad } from '../domain/actividad'
 import { ActividadRepository, PersonasVisibles, type DatosActividad, type FiltroActividades } from '../application/ports/actividad.repository'
 
+// Drizzle omite el prefijo de tabla en columnas dentro de un select de una sola tabla: "id" resolvería a
+// financial_transactions.id dentro de la subconsulta. Se califica a mano para correlacionar con la actividad.
 const gasto = sql<string>`coalesce((select sum(${financialTransactions.amount})
-  from ${financialTransactions} where ${financialTransactions.activityId} = ${activities.id}
+  from ${financialTransactions} where ${financialTransactions.activityId} = "activities"."id"
   and ${financialTransactions.type} = 'Egreso'), 0)::numeric(12,2)`
 const seleccion = { actividad: activities, gastado: gasto }
 type Fila = typeof activities.$inferSelect
