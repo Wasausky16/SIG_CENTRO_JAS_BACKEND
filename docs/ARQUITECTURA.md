@@ -162,6 +162,7 @@ erDiagram
 | 5 | **Relaciones reales en vez de arreglos** (`activity_assignments`, `meeting_attendees`) | Integridad referencial; los `text[]` de ids no pueden tener llaves foráneas |
 | 6 | **Acuerdos con responsable por FK y vínculo a tarea** | Es el problema central del PFC: dar seguimiento a lo acordado y llevarlo a Trello |
 | 7 | **`external_sync_status`** en tareas | El sistema anterior marcaba "sincronizado" con un id falso; ahora el estado es honesto (`fallida` guarda el error) |
+| 7a | **Reuniones, acuerdos y tareas independientes** | `tasks.stake_id` permite alcance aun sin actividad; crear tarea desde acuerdo copia responsable y plazo, y cumplir uno no completa el otro. El adaptador externo sin configurar registra `fallida`; solo un id real de tarjeta confirma `sincronizada`. |
 | 8 | **Catálogos editables en `catalog_items`** (áreas, roles, categorías, tipos) | Una sola tabla para listas que el negocio edita; los enums quedan solo para estados cerrados (estado, prioridad, tipo de movimiento) |
 | 9 | **`attendance.ward_id` es una instantánea** | Si la persona cambia de barrio, el histórico de asistencia no se reescribe |
 | 9a | **Reporte de asistencia por sesión** | Cada generación guarda esperados, presentes, porcentaje y desglose por barrio calculados en SQL, sin nombres ni DNI |

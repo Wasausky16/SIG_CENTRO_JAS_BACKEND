@@ -25,6 +25,8 @@ export const tasks = pgTable(
     description: text('description'),
     assigneePersonId: uuid('assignee_person_id').references(() => people.id, { onDelete: 'set null' }),
     activityId: uuid('activity_id').references(() => activities.id, { onDelete: 'set null' }),
+    // NULL = tarea del Centro; permite aplicar el alcance aun sin actividad ni acuerdo.
+    stakeId: uuid('stake_id').references(() => stakes.id, { onDelete: 'restrict' }),
     dueDate: date('due_date'),
     priority: taskPriority('priority').notNull().default('Media'),
     status: taskStatus('status').notNull().default('Pendiente'),
@@ -44,7 +46,8 @@ export const tasks = pgTable(
   (t) => [
     index('tasks_status_idx').on(t.status),
     index('tasks_assignee_idx').on(t.assigneePersonId),
-    index('tasks_activity_idx').on(t.activityId)
+    index('tasks_activity_idx').on(t.activityId),
+    index('tasks_stake_idx').on(t.stakeId)
   ]
 )
 

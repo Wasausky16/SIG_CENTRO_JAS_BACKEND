@@ -17,6 +17,8 @@ import { ActividadesModule } from './modules/actividades/actividades.module'
 import { AsistenciaModule } from './modules/asistencia/asistencia.module'
 import { FinanzasModule } from './modules/finanzas/finanzas.module'
 import { ProveedoresModule } from './modules/proveedores/proveedores.module'
+import { ReunionesModule } from './modules/reuniones/reuniones.module'
+import { TareasModule } from './modules/tareas/tareas.module'
 
 @Module({
   imports: [
@@ -35,7 +37,9 @@ import { ProveedoresModule } from './modules/proveedores/proveedores.module'
     ActividadesModule,
     AsistenciaModule,
     FinanzasModule,
-    ProveedoresModule
+    ProveedoresModule,
+    ReunionesModule,
+    TareasModule
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

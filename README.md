@@ -74,7 +74,7 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Usuarios (CRUD) | ✅ Listo | Con reglas anti escalada de privilegios |
 | Participantes y asistencia | ✅ Asistencia lista | Registro por sesión, historial e instantáneas agregadas; migración de datos pendiente |
 | Finanzas y proveedores | ✅ Listo | Transacciones, resumen SQL, CSV y cotizaciones |
-| Reuniones y acuerdos | 🔜 Planificado | |
+| Reuniones, acuerdos y tareas | ✅ Listo | Alcance por Estaca; Trello sin configurar informa `fallida` |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
 | Auditoría persistente | ✅ Listo | Eventos de autenticación, personas y usuarios; consulta para admin y presidenta |
 | Derechos ARCO | 🔜 Planificado | Ley 29733 |
@@ -212,6 +212,20 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `GET` | `/api/v1/finanzas/exportar.csv` | Centro; coordinador su Estaca | Exporta movimientos visibles sin datos personales |
 | `GET`, `POST`, `PATCH`, `DELETE` | `/api/v1/proveedores[/:id]` | Roles de Centro | Consulta y gestiona proveedores |
 | `PUT` | `/api/v1/proveedores/:id/cotizaciones` | Roles de Centro | Reemplaza cotizaciones |
+| `GET`, `POST` | `/api/v1/reuniones` | Sesión para leer; roles de edición para crear | Lista o crea reuniones |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/reuniones/:id` | Sesión para leer; roles de edición para escribir | Consulta, edita o elimina una reunión |
+| `PUT` | `/api/v1/reuniones/:id/asistentes` | Roles de edición | Reemplaza asistentes del padrón |
+| `GET`, `POST` | `/api/v1/reuniones/:id/acuerdos` | Sesión para leer; roles de edición para crear | Lista o crea acuerdos con responsable del padrón |
+| `PATCH` | `/api/v1/reuniones/:id/acuerdos/:acuerdoId` | Roles de edición | Edita un acuerdo |
+| `POST` | `/api/v1/reuniones/:id/acuerdos/:acuerdoId/crear-tarea` | Roles de edición | Crea una tarea vinculada, una sola vez |
+| `GET`, `POST` | `/api/v1/tareas` | Sesión para leer; roles de edición para crear | Lista o crea tareas |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/tareas/:id` | Sesión para leer; roles de edición para escribir | Consulta, edita o elimina una tarea |
+| `POST` | `/api/v1/tareas/:id/sincronizar` | Roles de edición | Intenta sincronizar y devuelve el estado real |
+
+Las reuniones y tareas se filtran por Estaca; las del Centro son de solo lectura para roles de Estaca.
+Una tarea independiente indica `estacaId` al crearse. Cumplir un acuerdo y completar su tarea son
+acciones independientes. El adaptador de Trello por defecto no está configurado: el intento queda
+como `fallida` con `syncError`. Solo una respuesta externa con id de tarjeta marca `sincronizada`.
 
 Ejemplo de sesión:
 
