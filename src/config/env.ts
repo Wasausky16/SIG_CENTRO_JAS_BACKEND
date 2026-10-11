@@ -19,6 +19,7 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL es obligatoria'),
 
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET debe tener al menos 32 caracteres'),
+  SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(8),
   APP_ENCRYPTION_KEY: z.string().min(32, 'APP_ENCRYPTION_KEY debe tener al menos 32 caracteres'),
 
   TRELLO_API_KEY: z.string().optional(),

@@ -20,3 +20,5 @@ services:
 
 volumes:
   sig_jas_pgdata:
+    # Nombre fijo: renombrar la carpeta del proyecto no crea un volumen vacío.
+    name: sig_jas_backend_pgdata

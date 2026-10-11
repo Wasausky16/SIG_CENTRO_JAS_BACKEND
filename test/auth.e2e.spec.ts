@@ -1,0 +1,208 @@
+import 'reflect-metadata'
+import { Test } from '@nestjs/testing'
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
+import { AppModule } from '../src/app.module'
+import { configureApp } from '../src/bootstrap'
+import {
+  PasswordHasher,
+  SessionRepository,
+  UserRepository
+} from '../src/modules/auth/application/ports/auth.ports'
+import { EstacaRepository } from '../src/modules/estacas/application/ports/estaca.repository'
+import { BcryptPasswordHasher } from '../src/modules/auth/infrastructure/security.adapters'
+import type { UserRole } from '../src/modules/auth/domain/auth.domain'
+import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
+
+const ORIGIN = 'http://localhost:4000'
+const PASSWORD = 'una-clave-larga-de-prueba'
+
+describe('Autenticación y autorización (HTTP)', () => {
+  let app: NestFastifyApplication
+  const users = new InMemoryUsers()
+  const sessions = new InMemorySessions()
+  const hasher = new BcryptPasswordHasher(4) // costo bajo solo para pruebas
+
+  const seed = async (email: string, role: UserRole) =>
+    users.create({
+      email,
+      displayName: `Usuario ${role}`,
+      passwordHash: await hasher.hash(PASSWORD),
+      role,
+      mustChangePassword: false
+    })
+
+  const login = (email: string, password = PASSWORD) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      headers: { origin: ORIGIN },
+      payload: { email, password }
+    })
+
+  const cookieFrom = (res: { headers: Record<string, unknown> }) => {
+    const raw = res.headers['set-cookie']
+    const first = Array.isArray(raw) ? raw[0] : String(raw)
+    return first.split(';')[0]
+  }
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(UserRepository)
+      .useValue(users)
+      .overrideProvider(SessionRepository)
+      .useValue(sessions)
+      .overrideProvider(PasswordHasher)
+      .useValue(hasher)
+      // Estacas sin BD: aquí solo se prueba autenticación y permisos.
+      .overrideProvider(EstacaRepository)
+      .useValue({ listar: async () => [], buscarPorNombre: async () => null, crear: async () => null })
+      .compile()
+    app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
+    await configureApp(app)
+    await app.init()
+    await app.getHttpAdapter().getInstance().ready()
+
+    await seed('presidenta@centrojas.pe', 'presidenta')
+    await seed('voluntario@centrojas.pe', 'voluntario')
+    await seed('bloqueada@centrojas.pe', 'coordinador')
+  })
+
+  afterAll(async () => {
+    await app.close()
+  })
+
+  it('rechaza sin sesión (401) y /health es público', async () => {
+    const me = await app.inject({ method: 'GET', url: '/api/v1/auth/me' })
+    const health = await app.inject({ method: 'GET', url: '/health' })
+    expect(me.statusCode).toBe(401)
+    expect(health.statusCode).toBe(200)
+  })
+
+  it('login correcto: cookie HttpOnly + /me devuelve el usuario sin el hash', async () => {
+    const res = await login('Presidenta@CentroJAS.pe')
+    expect(res.statusCode).toBe(200)
+    const setCookie = String(res.headers['set-cookie'])
+    expect(setCookie).toMatch(/HttpOnly/i)
+    expect(setCookie).toMatch(/SameSite=Lax/i)
+    expect(res.json().user).not.toHaveProperty('passwordHash')
+
+    const me = await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie: cookieFrom(res) } })
+    expect(me.statusCode).toBe(200)
+    expect(me.json()).toMatchObject({ email: 'presidenta@centrojas.pe', role: 'presidenta' })
+  })
+
+  it('credenciales inválidas: mismo 401 para clave mala y correo inexistente', async () => {
+    const badPassword = await login('presidenta@centrojas.pe', 'otra-clave-incorrecta')
+    const unknown = await login('no-existe@centrojas.pe')
+    expect(badPassword.statusCode).toBe(401)
+    expect(unknown.statusCode).toBe(401)
+    expect(badPassword.json().message).toBe(unknown.json().message)
+  })
+
+  it('bloquea la cuenta tras 5 fallos, incluso con la clave correcta', async () => {
+    for (let i = 0; i < 5; i++) await login('bloqueada@centrojas.pe', 'incorrecta-incorrecta')
+    const res = await login('bloqueada@centrojas.pe')
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('RBAC: un voluntario no puede crear Estacas (403)', async () => {
+    const voluntario = await login('voluntario@centrojas.pe')
+    const forbidden = await app.inject({
+      method: 'POST',
+      url: '/api/v1/estacas',
+      headers: { cookie: cookieFrom(voluntario), origin: ORIGIN },
+      payload: { nombre: 'Estaca de prueba' }
+    })
+    expect(forbidden.statusCode).toBe(403)
+  })
+
+  it('rechaza escrituras con Origin ajeno (CSRF)', async () => {
+    const session = await login('presidenta@centrojas.pe')
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/logout',
+      headers: { cookie: cookieFrom(session), origin: 'https://sitio-malicioso.example' }
+    })
+    expect(res.statusCode).toBe(403)
+  })
+
+  it('logout revoca la sesión: la misma cookie deja de servir', async () => {
+    const session = await login('presidenta@centrojas.pe')
+    const cookie = cookieFrom(session)
+    const out = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/logout',
+      headers: { cookie, origin: ORIGIN }
+    })
+    expect(out.statusCode).toBe(204)
+    const me = await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie } })
+    expect(me.statusCode).toBe(401)
+  })
+
+  it('un usuario desactivado pierde acceso en la siguiente petición', async () => {
+    const user = await seed('baja@centrojas.pe', 'secretaria')
+    const session = await login('baja@centrojas.pe')
+    const cookie = cookieFrom(session)
+    expect((await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie } })).statusCode).toBe(200)
+
+    user.isActive = false
+    expect((await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie } })).statusCode).toBe(401)
+  })
+
+  it('cambiar contraseña cierra las demás sesiones y exige la actual', async () => {
+    await seed('cambio@centrojas.pe', 'direccion')
+    const a = cookieFrom(await login('cambio@centrojas.pe'))
+    const b = cookieFrom(await login('cambio@centrojas.pe'))
+
+    const wrong = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/change-password',
+      headers: { cookie: a, origin: ORIGIN },
+      payload: { currentPassword: 'no-es-la-actual', newPassword: 'nueva-clave-muy-larga-1' }
+    })
+    expect(wrong.statusCode).toBe(400)
+
+    const ok = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/change-password',
+      headers: { cookie: a, origin: ORIGIN },
+      payload: { currentPassword: PASSWORD, newPassword: 'nueva-clave-muy-larga-1' }
+    })
+    expect(ok.statusCode).toBe(204)
+
+    expect((await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie: a } })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie: b } })).statusCode).toBe(401)
+  })
+
+  it('contraseña temporal: solo permite /me, cambiarla y salir; el resto da 403', async () => {
+    const user = await seed('temporal@centrojas.pe', 'secretaria')
+    user.mustChangePassword = true
+    const cookie = cookieFrom(await login('temporal@centrojas.pe'))
+
+    const blocked = await app.inject({ method: 'GET', url: '/api/v1/estacas', headers: { cookie } })
+    expect(blocked.statusCode).toBe(403)
+    const me = await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie } })
+    expect(me.statusCode).toBe(200)
+
+    const change = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/change-password',
+      headers: { cookie, origin: ORIGIN },
+      payload: { currentPassword: PASSWORD, newPassword: 'clave-definitiva-segura-9' }
+    })
+    expect(change.statusCode).toBe(204)
+    const allowed = await app.inject({ method: 'GET', url: '/api/v1/estacas', headers: { cookie } })
+    expect(allowed.statusCode).toBe(200)
+  })
+
+  it('valida la nueva contraseña (mínimo 12 caracteres)', async () => {
+    const cookie = cookieFrom(await login('presidenta@centrojas.pe'))
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/change-password',
+      headers: { cookie, origin: ORIGIN },
+      payload: { currentPassword: PASSWORD, newPassword: 'corta' }
+    })
+    expect(res.statusCode).toBe(400)
+  })
+})

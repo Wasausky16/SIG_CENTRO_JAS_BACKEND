@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { cleanupOpenApiDoc } from 'nestjs-zod'
+import cookie from '@fastify/cookie'
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
 import { AppModule } from './app.module'
@@ -28,6 +29,8 @@ export async function configureApp(app: NestFastifyApplication) {
 
   // La API solo responde JSON: CSP desactivado para que Swagger UI funcione en /docs.
   await app.register(helmet, { contentSecurityPolicy: false })
+  // Los tipos de @fastify/cookie y de Nest difieren en la versión de fastify; en ejecución son compatibles.
+  await app.register(cookie as unknown as Parameters<typeof app.register>[0])
   await app.register(rateLimit, { max: env.RATE_LIMIT_MAX, timeWindow: '1 minute' })
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: true })
 

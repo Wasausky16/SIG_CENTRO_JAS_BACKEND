@@ -1,6 +1,13 @@
-import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common'
-import { ApiCreatedResponse, ApiOkResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
-import { RequireAuthGuard } from '../../../common/auth.guard'
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common'
+import {
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse
+} from '@nestjs/swagger'
+import { Roles } from '../../auth/presentation/http'
 import { CrearEstaca } from '../application/crear-estaca.use-case'
 import { ListarEstacas } from '../application/listar-estacas.use-case'
 import type { Estaca } from '../domain/estaca'
@@ -13,6 +20,7 @@ const aRespuesta = (estaca: Estaca) => ({
 })
 
 @ApiTags('estacas')
+@ApiCookieAuth('session')
 @Controller('estacas')
 export class EstacasController {
   constructor(
@@ -21,7 +29,6 @@ export class EstacasController {
   ) {}
 
   @Get()
-  @UseGuards(RequireAuthGuard)
   @ApiOkResponse({ type: [EstacaDto] })
   @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })
   async listar() {
@@ -30,9 +37,10 @@ export class EstacasController {
 
   @Post()
   @HttpCode(201)
-  @UseGuards(RequireAuthGuard)
+  @Roles('admin', 'presidenta', 'secretaria')
   @ApiCreatedResponse({ type: EstacaDto })
   @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })
+  @ApiForbiddenResponse({ description: 'Rol no autorizado' })
   async crear(@Body() dto: CrearEstacaDto) {
     return aRespuesta(await this.crearEstaca.ejecutar(dto.nombre))
   }

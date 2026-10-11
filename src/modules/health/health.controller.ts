@@ -2,7 +2,9 @@ import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/co
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { sql } from 'drizzle-orm'
 import { DB, type Database } from '../../database/database.module'
+import { Public } from '../auth/presentation/http'
 
+@Public()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
