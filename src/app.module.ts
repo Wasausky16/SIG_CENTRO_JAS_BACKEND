@@ -1,0 +1,23 @@
+import { Module } from '@nestjs/common'
+import { APP_FILTER, APP_PIPE } from '@nestjs/core'
+import { ZodValidationPipe } from 'nestjs-zod'
+import { DomainErrorFilter } from './common/domain-error.filter'
+import { AppConfigModule } from './config/config.module'
+import { DatabaseModule } from './database/database.module'
+import { EstacasModule } from './modules/estacas/estacas.module'
+import { HealthModule } from './modules/health/health.module'
+
+@Module({
+  imports: [
+    AppConfigModule,
+    DatabaseModule,
+    HealthModule,
+    // Nuevos módulos de negocio se agregan aquí, uno por línea.
+    EstacasModule
+  ],
+  providers: [
+    { provide: APP_PIPE, useClass: ZodValidationPipe },
+    { provide: APP_FILTER, useClass: DomainErrorFilter }
+  ]
+})
+export class AppModule {}

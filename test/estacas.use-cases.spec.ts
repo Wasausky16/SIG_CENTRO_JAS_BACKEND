@@ -1,0 +1,40 @@
+import { CrearEstaca } from '../src/modules/estacas/application/crear-estaca.use-case'
+import { ListarEstacas } from '../src/modules/estacas/application/listar-estacas.use-case'
+import { EstacaRepository } from '../src/modules/estacas/application/ports/estaca.repository'
+import { type Estaca, EstacaDuplicadaError } from '../src/modules/estacas/domain/estaca'
+
+// Adaptador en memoria: los casos de uso se prueban sin BD ni framework.
+class EstacaEnMemoria extends EstacaRepository {
+  private readonly datos: Estaca[] = []
+
+  async listar() {
+    return [...this.datos].sort((a, b) => a.nombre.localeCompare(b.nombre))
+  }
+
+  async buscarPorNombre(nombre: string) {
+    return this.datos.find((e) => e.nombre.toLowerCase() === nombre.toLowerCase()) ?? null
+  }
+
+  async crear(nombre: string) {
+    const estaca = { id: crypto.randomUUID(), nombre, creadaEn: new Date() }
+    this.datos.push(estaca)
+    return estaca
+  }
+}
+
+describe('casos de uso de estacas', () => {
+  it('lista vacío al inicio y devuelve lo creado', async () => {
+    const repo = new EstacaEnMemoria()
+    expect(await new ListarEstacas(repo).ejecutar()).toEqual([])
+    const creada = await new CrearEstaca(repo).ejecutar('  Paucarpata ')
+    expect(creada.nombre).toBe('Paucarpata')
+    expect(await new ListarEstacas(repo).ejecutar()).toHaveLength(1)
+  })
+
+  it('rechaza nombres duplicados sin distinguir mayúsculas', async () => {
+    const repo = new EstacaEnMemoria()
+    const crear = new CrearEstaca(repo)
+    await crear.ejecutar('Paucarpata')
+    await expect(crear.ejecutar('PAUCARPATA')).rejects.toBeInstanceOf(EstacaDuplicadaError)
+  })
+})

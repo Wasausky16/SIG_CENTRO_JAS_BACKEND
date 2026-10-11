@@ -1,0 +1,22 @@
+# Postgres 16 para desarrollo. La API corre en el host (npm run start:dev).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sig_jas_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sig}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sig_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sig_jas}
+    ports:
+      - '5433:5432'
+    volumes:
+      - sig_jas_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-sig} -d ${POSTGRES_DB:-sig_jas}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sig_jas_pgdata:

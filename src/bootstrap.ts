@@ -1,0 +1,44 @@
+import { NestFactory } from '@nestjs/core'
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { cleanupOpenApiDoc } from 'nestjs-zod'
+import helmet from '@fastify/helmet'
+import rateLimit from '@fastify/rate-limit'
+import { AppModule } from './app.module'
+import { docsEnabled, loadEnv } from './config/env'
+
+export const API_PREFIX = 'api/v1'
+
+export function buildOpenApiDocument(app: NestFastifyApplication) {
+  const config = new DocumentBuilder()
+    .setTitle('SIG Centro JAS — API')
+    .setDescription('API del Sistema de Información Gerencial del Centro JAS Arequipa')
+    .setVersion('0.1.0')
+    .addCookieAuth('session')
+    .build()
+  return cleanupOpenApiDoc(SwaggerModule.createDocument(app, config))
+}
+
+// Configuración común a main.ts, a las pruebas y a la exportación de OpenAPI.
+export async function configureApp(app: NestFastifyApplication) {
+  const env = loadEnv()
+
+  app.setGlobalPrefix(API_PREFIX, { exclude: ['health', 'health/ready'] })
+  app.enableShutdownHooks()
+
+  // La API solo responde JSON: CSP desactivado para que Swagger UI funcione en /docs.
+  await app.register(helmet, { contentSecurityPolicy: false })
+  await app.register(rateLimit, { max: env.RATE_LIMIT_MAX, timeWindow: '1 minute' })
+  app.enableCors({ origin: env.CORS_ORIGINS, credentials: true })
+
+  if (docsEnabled(env)) {
+    SwaggerModule.setup('docs', app, buildOpenApiDocument(app))
+  }
+  return env
+}
+
+export async function createApp(logger: false | ('log' | 'error' | 'warn')[] = ['log', 'error', 'warn']) {
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), { logger })
+  await configureApp(app)
+  return app
+}
