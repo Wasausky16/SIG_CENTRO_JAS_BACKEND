@@ -83,8 +83,8 @@ export class AuthController {
   @HttpCode(204)
   @ApiCookieAuth('session')
   @ApiNoContentResponse({ description: 'Sesión cerrada y cookie eliminada' })
-  async cerrarSesion(@CurrentSessionId() sessionId: string, @Res({ passthrough: true }) reply: HttpReply) {
-    await this.logout.ejecutar(sessionId)
+  async cerrarSesion(@CurrentSessionId() sessionId: string, @CurrentUser() user: AuthUser, @Res({ passthrough: true }) reply: HttpReply) {
+    await this.logout.ejecutar(sessionId, user.id)
     reply.clearCookie(this.cookie.name, { path: '/', secure: this.cookie.secure, httpOnly: true, sameSite: 'lax' })
   }
 

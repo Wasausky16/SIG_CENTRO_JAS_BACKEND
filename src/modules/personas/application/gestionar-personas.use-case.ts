@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import { AccessDeniedError } from '../../../common/domain-error'
 import { canWriteStake, type AuthUser, type StakeScope } from '../../auth/domain/auth.domain'
 import { DocumentProtector } from '../../proteccion-datos/application/ports/document-protector'
@@ -25,7 +26,8 @@ export interface DatosPersona {
 
 @Injectable()
 export class GestionarPersonas {
-  constructor(private readonly personas: PersonaRepository, private readonly dni: DocumentProtector) {}
+  constructor(private readonly personas: PersonaRepository, private readonly dni: DocumentProtector,
+    private readonly auditLog: AuditLog) {}
 
   async listar(actor: AuthUser, scope: StakeScope, filtro: Omit<FiltroPersonas, 'qNombre' | 'qDniIndice' | 'personId'> & { q?: string }) {
     const personId = actor.role === 'voluntario' ? await this.personas.personaDeUsuario(actor.id) : undefined
@@ -62,6 +64,7 @@ export class GestionarPersonas {
       contactoEmergenciaTelefono: datos.contactoEmergenciaTelefono ?? null,
       estacaId: datos.estacaId, barrioId: datos.barrioId ?? null, notas: datos.notas ?? null, creadoPor: actor.id
     })
+    await this.auditLog.record({ actorUserId: actor.id, action: 'persona.creada', entity: 'persona', entityId: persona.id })
     return this.respuesta(persona, actor)
   }
 
@@ -90,6 +93,8 @@ export class GestionarPersonas {
     }
     const editada = await this.personas.editar(id, cambios, scope)
     if (!editada) throw new PersonaNoEncontrada()
+    await this.auditLog.record({ actorUserId: actor.id, action: 'persona.editada', entity: 'persona', entityId: id,
+      metadata: { campos: Object.keys(datos) } })
     return this.respuesta(editada, actor)
   }
 
@@ -98,6 +103,7 @@ export class GestionarPersonas {
     this.exigirEscritura(scope, actual.estacaId)
     const editada = await this.personas.editar(id, { activo: false }, scope)
     if (!editada) throw new PersonaNoEncontrada()
+    await this.auditLog.record({ actorUserId: actor.id, action: 'persona.desactivada', entity: 'persona', entityId: id })
     return this.respuesta(editada, actor)
   }
 

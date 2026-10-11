@@ -16,6 +16,8 @@ import {
   UsuariosRepository
 } from '../src/modules/usuarios/application/ports/usuarios.repository'
 import { AlcanceInvalido, validarAlcance } from '../src/modules/usuarios/domain/usuario'
+import { AuditLogService } from '../src/modules/auditoria/application/audit-log.service'
+import { InMemoryAuditRepository } from './support/in-memory-audit'
 
 const ESTACA_A = '11111111-1111-4111-8111-111111111111'
 const ESTACA_B = '22222222-2222-4222-8222-222222222222'
@@ -108,7 +110,8 @@ describe('asignación de Estaca al crear usuarios', () => {
       }
     } as unknown as UsuariosRepository
     const passwords = { hash: async () => 'h' } as CodificadorPassword
-    const gestion = new GestionarUsuarios(repositorio, passwords)
+    const gestion = new GestionarUsuarios(repositorio, passwords,
+      new AuditLogService(new InMemoryAuditRepository()))
     const actor = { id: 'a', role: 'admin' as const }
 
     await expect(

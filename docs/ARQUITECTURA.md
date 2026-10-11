@@ -119,6 +119,7 @@ por rol, auditoría de lecturas, derechos ARCO y consentimiento.
 ## 9. Modelo de datos
 
 Fuente de verdad: `src/database/schema/*.ts` (por dominio). Aquí solo se explica el porqué.
+`audit_log` registra actor, acción, entidad y fecha; su metadata solo contiene nombres de campos permitidos.
 
 ```mermaid
 erDiagram

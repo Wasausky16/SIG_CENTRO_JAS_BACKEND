@@ -10,6 +10,8 @@ import { BarrioRepository } from '../src/modules/barrios/application/ports/barri
 import { CatalogoRepository } from '../src/modules/catalogos/application/ports/catalogo.repository'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 import { EstacaEnMemoria, BarrioEnMemoria, CatalogoEnMemoria } from './support/in-memory-estructura'
+import { AuditLogRepository } from '../src/modules/auditoria/application/ports/audit-log'
+import { InMemoryAuditRepository } from './support/in-memory-audit'
 
 const ORIGEN = 'http://localhost:4000'
 const CLAVE = 'clave-sintetica-segura-1'
@@ -40,6 +42,7 @@ describe('estructura (HTTP)', () => {
       .overrideProvider(EstacaRepository).useValue(estacas)
       .overrideProvider(BarrioRepository).useValue(barrios)
       .overrideProvider(CatalogoRepository).useValue(catalogos)
+      .overrideProvider(AuditLogRepository).useValue(new InMemoryAuditRepository())
       .compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
     await configureApp(app)

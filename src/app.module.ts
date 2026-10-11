@@ -12,11 +12,13 @@ import { EstacasModule } from './modules/estacas/estacas.module'
 import { HealthModule } from './modules/health/health.module'
 import { UsuariosModule } from './modules/usuarios/usuarios.module'
 import { PersonasModule } from './modules/personas/personas.module'
+import { AuditoriaModule } from './modules/auditoria/auditoria.module'
 
 @Module({
   imports: [
     AppConfigModule,
     DatabaseModule,
+    AuditoriaModule,
     HealthModule,
     AuthModule,
     ProteccionDatosModule,

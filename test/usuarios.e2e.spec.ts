@@ -12,6 +12,8 @@ import {
 } from '../src/modules/usuarios/application/ports/usuarios.repository'
 import { CorreoDuplicado, UltimoAdminActivo, type Usuario } from '../src/modules/usuarios/domain/usuario'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
+import { AuditLogRepository } from '../src/modules/auditoria/application/ports/audit-log'
+import { InMemoryAuditRepository } from './support/in-memory-audit'
 
 const ESTACA_TEST = '11111111-1111-4111-8111-111111111111'
 
@@ -107,6 +109,7 @@ describe('usuarios (HTTP)', () => {
       .overrideProvider(SessionRepository).useValue(sessions)
       .overrideProvider(PasswordHasher).useValue(hasher)
       .overrideProvider(UsuariosRepository).useValue(repo)
+      .overrideProvider(AuditLogRepository).useValue(new InMemoryAuditRepository())
       .overrideProvider(CodificadorPassword).useValue({ hash: (plain: string) => hasher.hash(plain) })
       .overrideProvider(EstacaRepository).useValue({ listar: async () => [], buscarPorNombre: async () => null, crear: async () => null })
       .compile()

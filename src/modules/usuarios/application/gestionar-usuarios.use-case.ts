@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import { randomBytes } from 'node:crypto'
 import {
   AccionNoPermitida, AlcanceInvalido, CorreoDuplicado, normalizarCorreo, puedeAsignarRol,
@@ -12,7 +13,8 @@ export interface Actor { id: string; role: RolUsuario }
 export class GestionarUsuarios {
   constructor(
     private readonly usuarios: UsuariosRepository,
-    private readonly passwords: CodificadorPassword
+    private readonly passwords: CodificadorPassword,
+    private readonly auditLog: AuditLog
   ) {}
 
   listar(page: number, limit: number) { return this.usuarios.listar(page, limit) }
@@ -37,6 +39,7 @@ export class GestionarUsuarios {
       email, displayName: data.displayName.trim(), role: data.role, stakeId,
       passwordHash: await this.passwords.hash(passwordTemporal)
     })
+    await this.auditLog.record({ actorUserId: actor.id, action: 'usuario.creado', entity: 'usuario', entityId: usuario.id })
     return { usuario, passwordTemporal }
   }
 
@@ -65,6 +68,8 @@ export class GestionarUsuarios {
       ...(cambios.stakeId !== undefined ? { stakeId: cambios.stakeId } : {})
     })
     if (!actualizado) throw new UsuarioNoEncontrado()
+    await this.auditLog.record({ actorUserId: actor.id, action: 'usuario.editado', entity: 'usuario', entityId: id,
+      metadata: { campos: Object.keys(cambios) } })
     return actualizado
   }
 
@@ -74,6 +79,8 @@ export class GestionarUsuarios {
     if (!activo && id === actor.id) throw new AccionNoPermitida('No puedes desactivar tu propia cuenta')
     const actualizado = await this.usuarios.cambiarEstado(id, activo)
     if (!actualizado) throw new UsuarioNoEncontrado()
+    await this.auditLog.record({ actorUserId: actor.id, action: activo ? 'usuario.activado' : 'usuario.desactivado',
+      entity: 'usuario', entityId: id })
     return actualizado
   }
 

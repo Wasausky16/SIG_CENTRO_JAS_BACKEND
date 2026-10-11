@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import { InvalidCredentialsError, PasswordReusedError, WrongCurrentPasswordError } from '../domain/auth.domain'
 import { Clock, PasswordHasher, SessionRepository, UserRepository } from './ports/auth.ports'
 
@@ -15,7 +16,8 @@ export class ChangePassword {
     private readonly users: UserRepository,
     private readonly sessions: SessionRepository,
     private readonly hasher: PasswordHasher,
-    private readonly clock: Clock
+    private readonly clock: Clock,
+    private readonly auditLog: AuditLog
   ) {}
 
   async ejecutar(input: ChangePasswordInput): Promise<void> {
@@ -30,5 +32,6 @@ export class ChangePassword {
     await this.users.updatePassword(user.id, await this.hasher.hash(input.newPassword))
     // Al cambiar la clave se cierran todas las demás sesiones (por si estaba comprometida).
     await this.sessions.revokeAllForUser(user.id, this.clock.now(), input.sessionId)
+    await this.auditLog.record({ actorUserId: user.id, action: 'auth.password.changed', entity: 'auth' })
   }
 }

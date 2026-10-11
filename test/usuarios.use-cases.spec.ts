@@ -5,6 +5,8 @@ import {
 import {
   AccionNoPermitida, CorreoDuplicado, UltimoAdminActivo, type Usuario
 } from '../src/modules/usuarios/domain/usuario'
+import { AuditLogService } from '../src/modules/auditoria/application/audit-log.service'
+import { InMemoryAuditRepository } from './support/in-memory-audit'
 
 const ESTACA_TEST = '11111111-1111-4111-8111-111111111111'
 
@@ -67,10 +69,12 @@ describe('gestión de usuarios', () => {
   let admin: Usuario
   let presidenta: Usuario
   let secretaria: Usuario
+  let audit: InMemoryAuditRepository
 
   beforeEach(async () => {
     repo = new UsuariosEnMemoria()
-    gestion = new GestionarUsuarios(repo, new HashPrueba())
+    audit = new InMemoryAuditRepository()
+    gestion = new GestionarUsuarios(repo, new HashPrueba(), new AuditLogService(audit))
     admin = await repo.crear({ email: 'admin@example.test', displayName: 'Admin', role: 'admin', stakeId: null, passwordHash: 'x' })
     presidenta = await repo.crear({ email: 'presidenta@example.test', displayName: 'Presidenta', role: 'presidenta', stakeId: null, passwordHash: 'x' })
     secretaria = await repo.crear({ email: 'secretaria@example.test', displayName: 'Secretaria', role: 'secretaria', stakeId: null, passwordHash: 'x' })
@@ -133,5 +137,18 @@ describe('gestión de usuarios', () => {
   it('pagina con total consistente', async () => {
     expect(await gestion.listar(2, 2)).toMatchObject({ total: 3 })
     expect((await gestion.listar(2, 2)).items).toHaveLength(1)
+  })
+
+  it('audita creación, edición, desactivación y activación sin valores personales', async () => {
+    const creado = await gestion.crear(admin, { email: 'nuevo@example.test', displayName: 'Nuevo',
+      role: 'lectura', stakeId: ESTACA_TEST })
+    await gestion.editar(admin, creado.usuario.id, { email: 'editado@example.test' })
+    await gestion.cambiarEstado(admin, creado.usuario.id, false)
+    await gestion.cambiarEstado(admin, creado.usuario.id, true)
+    expect(audit.items.map((item) => item.action)).toEqual([
+      'usuario.creado', 'usuario.editado', 'usuario.desactivado', 'usuario.activado'
+    ])
+    expect(audit.items[1].metadata).toEqual({ campos: ['email'] })
+    expect(JSON.stringify(audit.items)).not.toContain('editado@example.test')
   })
 })

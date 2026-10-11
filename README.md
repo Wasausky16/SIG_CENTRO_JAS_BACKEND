@@ -74,7 +74,8 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Participantes, actividades, asistencia | 🔜 Planificado | Migración desde el sistema actual |
 | Finanzas, proveedores, reuniones, acuerdos | 🔜 Planificado | |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
-| Auditoría persistente y derechos ARCO | 🔜 Planificado | Ley 29733 |
+| Auditoría persistente | ✅ Listo | Eventos de autenticación, personas y usuarios; consulta para admin y presidenta |
+| Derechos ARCO | 🔜 Planificado | Ley 29733 |
 
 ## 🏛 Arquitectura
 
@@ -189,6 +190,7 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `DELETE` | `/api/v1/personas/:id/perfil-participante` | Roles de edición | Quita perfil participante |
 | `PUT` | `/api/v1/personas/:id/perfil-voluntario` | Roles de edición | Guarda perfil voluntario |
 | `POST` | `/api/v1/personas/:id/cargos` | Roles de edición | Agrega un cargo existente |
+| `GET` | `/api/v1/auditoria?actorId=&accion=&entidad=&desde=&hasta=&page=&limit=` | `admin`, `presidenta` | Consulta paginada de eventos de auditoría (máx. 100) |
 
 Ejemplo de sesión:
 

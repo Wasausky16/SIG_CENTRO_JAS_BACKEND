@@ -9,6 +9,8 @@ import { BcryptPasswordHasher } from '../src/modules/auth/infrastructure/securit
 import { PersonaRepository } from '../src/modules/personas/application/ports/persona.repository'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 import { PersonasEnMemoria } from './support/in-memory-personas'
+import { AuditLogRepository } from '../src/modules/auditoria/application/ports/audit-log'
+import { InMemoryAuditRepository } from './support/in-memory-audit'
 
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
@@ -26,6 +28,7 @@ describe('personas (HTTP)', () => {
   const sesiones = new InMemorySessions()
   const hasher = new BcryptPasswordHasher(4)
   const personas = new PersonasEnMemoria()
+  const audit = new InMemoryAuditRepository()
   const cookies: Record<string, string> = {}
   const ids: Record<string, string> = {}
 
@@ -47,6 +50,7 @@ describe('personas (HTTP)', () => {
       .overrideProvider(SessionRepository).useValue(sesiones)
       .overrideProvider(PasswordHasher).useValue(hasher)
       .overrideProvider(PersonaRepository).useValue(personas)
+      .overrideProvider(AuditLogRepository).useValue(audit)
       .compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
     await configureApp(app)
@@ -162,5 +166,11 @@ describe('personas (HTTP)', () => {
     expect((await pedir('DELETE', `/api/v1/personas/${id}/perfil-participante`, cookies.admin)).statusCode).toBe(204)
     expect((await pedir('POST', `/api/v1/personas/${id}/desactivar`, cookies.admin)).json().activo).toBe(false)
     expect((await pedir('GET', '/api/v1/personas?activo=false', cookies.admin)).json().total).toBe(1)
+    const eventos = audit.items.filter((item) => item.entityId === id)
+    expect(eventos.map((item) => item.action)).toEqual([
+      'persona.creada', 'persona.editada', 'persona.editada', 'persona.desactivada'
+    ])
+    expect(eventos[2].metadata).toEqual({ campos: ['nombreCompleto', 'dni'] })
+    expect(JSON.stringify(eventos)).not.toContain('10000005')
   })
 })

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import {
   type AuthUser,
   InvalidCredentialsError,
@@ -37,7 +38,8 @@ export class Login {
     private readonly hasher: PasswordHasher,
     private readonly tokens: SessionTokens,
     private readonly clock: Clock,
-    private readonly settings: AuthSettings
+    private readonly settings: AuthSettings,
+    private readonly auditLog: AuditLog
   ) {}
 
   async ejecutar(input: LoginInput): Promise<LoginResult> {
@@ -47,6 +49,7 @@ export class Login {
     // Cuenta inexistente, inactiva o bloqueada: mismo costo y mismo error que una clave incorrecta.
     if (!user || !user.isActive || (user.lockedUntil && user.lockedUntil > now)) {
       await this.hasher.verifyAgainstDummy(input.password)
+      await this.auditLog.record({ actorUserId: null, action: 'auth.login.failed', entity: 'auth', ip: input.ip })
       throw new InvalidCredentialsError()
     }
 
@@ -59,6 +62,7 @@ export class Login {
         lock ? 0 : attempts,
         lock ? new Date(now.getTime() + LOCK_DURATION_MS) : null
       )
+      await this.auditLog.record({ actorUserId: null, action: 'auth.login.failed', entity: 'auth', ip: input.ip })
       throw new InvalidCredentialsError()
     }
 
@@ -72,6 +76,8 @@ export class Login {
       ip: input.ip,
       userAgent: input.userAgent
     })
+
+    await this.auditLog.record({ actorUserId: user.id, action: 'auth.login.success', entity: 'auth', ip: input.ip })
 
     return { token, expiresAt, user: toAuthUser(user) }
   }

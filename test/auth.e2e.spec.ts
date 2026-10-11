@@ -12,6 +12,8 @@ import { EstacaRepository } from '../src/modules/estacas/application/ports/estac
 import { BcryptPasswordHasher } from '../src/modules/auth/infrastructure/security.adapters'
 import type { UserRole } from '../src/modules/auth/domain/auth.domain'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
+import { AuditLogRepository } from '../src/modules/auditoria/application/ports/audit-log'
+import { InMemoryAuditRepository } from './support/in-memory-audit'
 
 const ORIGIN = 'http://localhost:4000'
 const PASSWORD = 'una-clave-larga-de-prueba'
@@ -21,6 +23,7 @@ describe('Autenticación y autorización (HTTP)', () => {
   const users = new InMemoryUsers()
   const sessions = new InMemorySessions()
   const hasher = new BcryptPasswordHasher(4) // costo bajo solo para pruebas
+  const audit = new InMemoryAuditRepository()
 
   const seed = async (email: string, role: UserRole) =>
     users.create({
@@ -53,6 +56,8 @@ describe('Autenticación y autorización (HTTP)', () => {
       .useValue(sessions)
       .overrideProvider(PasswordHasher)
       .useValue(hasher)
+      .overrideProvider(AuditLogRepository)
+      .useValue(audit)
       // Estacas sin BD: aquí solo se prueba autenticación y permisos.
       .overrideProvider(EstacaRepository)
       .useValue({ listar: async () => [], buscarPorNombre: async () => null, buscarPorCodigo: async () => null, crear: async () => null })
@@ -204,5 +209,41 @@ describe('Autenticación y autorización (HTTP)', () => {
       payload: { currentPassword: PASSWORD, newPassword: 'corta' }
     })
     expect(res.statusCode).toBe(400)
+  })
+
+  it('registra una acción por autenticación sin datos personales', async () => {
+    const antes = audit.items.length
+    const session = await login('presidenta@centrojas.pe')
+    const fallido = await login('no-existe@centrojas.pe')
+    const cookie = cookieFrom(session)
+    const cambio = await app.inject({ method: 'POST', url: '/api/v1/auth/change-password',
+      headers: { cookie, origin: ORIGIN },
+      payload: { currentPassword: PASSWORD, newPassword: 'nueva-clave-sintetica-42' } })
+    const salida = await app.inject({ method: 'POST', url: '/api/v1/auth/logout',
+      headers: { cookie, origin: ORIGIN } })
+    expect([session.statusCode, fallido.statusCode, cambio.statusCode, salida.statusCode]).toEqual([200, 401, 204, 204])
+    expect(audit.items.slice(antes).map((item) => item.action)).toEqual([
+      'auth.login.success', 'auth.login.failed', 'auth.password.changed', 'auth.logout'
+    ])
+    expect(audit.items[antes + 1].actorUserId).toBeNull()
+    expect(audit.items[antes + 3].actorUserId).toBe(audit.items[antes].actorUserId)
+    expect(JSON.stringify(audit.items.slice(antes).map((item) => item.metadata))).not.toMatch(/@|password|dni/i)
+  })
+
+  it('limita la lectura de auditoría a admin y presidenta, con filtros y paginación', async () => {
+    expect((await app.inject({ method: 'GET', url: '/api/v1/auditoria' })).statusCode).toBe(401)
+    const voluntario = cookieFrom(await login('voluntario@centrojas.pe'))
+    expect((await app.inject({ method: 'GET', url: '/api/v1/auditoria',
+      headers: { cookie: voluntario } })).statusCode).toBe(403)
+    await seed('auditora@centrojas.pe', 'presidenta')
+    const presidenta = cookieFrom(await login('auditora@centrojas.pe'))
+    const res = await app.inject({ method: 'GET',
+      url: '/api/v1/auditoria?accion=auth.login.success&page=1&limit=2', headers: { cookie: presidenta } })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ page: 1, limit: 2 })
+    expect(res.json().items).toHaveLength(2)
+    expect(res.json().items.every((item: { action: string }) => item.action === 'auth.login.success')).toBe(true)
+    expect((await app.inject({ method: 'GET', url: '/api/v1/auditoria?limit=101',
+      headers: { cookie: presidenta } })).statusCode).toBe(400)
   })
 })
