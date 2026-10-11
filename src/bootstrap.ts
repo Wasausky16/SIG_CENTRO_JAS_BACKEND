@@ -31,6 +31,12 @@ export async function configureApp(app: NestFastifyApplication) {
   await app.register(helmet, { contentSecurityPolicy: false })
   // Los tipos de @fastify/cookie y de Nest difieren en la versión de fastify; en ejecución son compatibles.
   await app.register(cookie as unknown as Parameters<typeof app.register>[0])
+  // El hook debe registrarse antes del plugin para que este vea la cuota propia del login.
+  app.getHttpAdapter().getInstance().addHook('onRoute', (route) => {
+    if (route.method === 'POST' && route.url === `/${API_PREFIX}/auth/login`) {
+      route.config = { ...route.config, rateLimit: { max: env.LOGIN_RATE_LIMIT_MAX, timeWindow: '1 minute' } }
+    }
+  })
   await app.register(rateLimit, { max: env.RATE_LIMIT_MAX, timeWindow: '1 minute' })
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: true })
 

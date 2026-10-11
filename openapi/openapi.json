@@ -161,6 +161,9 @@
           },
           "401": {
             "description": "Credenciales inválidas (mismo mensaje para cualquier causa)"
+          },
+          "429": {
+            "description": "Límite de intentos de login por IP excedido"
           }
         },
         "tags": [

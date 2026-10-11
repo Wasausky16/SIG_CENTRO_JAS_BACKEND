@@ -15,6 +15,7 @@ import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse
 } from '@nestjs/swagger'
 import { ChangePassword } from '../application/change-password.use-case'
@@ -52,6 +53,7 @@ export class AuthController {
   @HttpCode(200)
   @ApiOkResponse({ type: LoginResponseDto, description: 'Sesión iniciada; la cookie HttpOnly viaja en Set-Cookie' })
   @ApiUnauthorizedResponse({ description: 'Credenciales inválidas (mismo mensaje para cualquier causa)' })
+  @ApiTooManyRequestsResponse({ description: 'Límite de intentos de login por IP excedido' })
   async iniciarSesion(
     @Body() dto: LoginDto,
     @Req() request: HttpRequest,

@@ -257,6 +257,7 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `SESSION_TTL_HOURS` | | Duración de la sesión, en horas (8) |
 | `ENABLE_DOCS` | | Swagger UI; activo salvo en producción |
 | `RATE_LIMIT_MAX` | | Peticiones por minuto por IP (120) |
+| `LOGIN_RATE_LIMIT_MAX` | | Intentos de login por minuto por IP (10) |
 | `TRELLO_API_KEY`, `TRELLO_TOKEN` | | Integración con Trello |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Integración con Google Calendar |
 
@@ -271,7 +272,7 @@ El diseño sigue el marco **OWASP** como medio para cumplir el principio de segu
 | **A02** Fallas criptográficas | Contraseñas con bcrypt; token de sesión de 256 bits guardado solo como HMAC; cookie `__Host-` + `Secure` en producción |
 | **A03** Inyección | Validación zod en toda entrada; consultas parametrizadas (Drizzle) |
 | **A05** Mala configuración | Helmet, CORS por lista, variables validadas, Swagger apagable |
-| **A07** Fallas de autenticación | Bloqueo tras 5 intentos, error único anti-enumeración, contraseña temporal obligatoria de cambiar, sesiones revocables |
+| **A07** Fallas de autenticación | Bloqueo tras 5 fallos por cuenta, límite de 10 intentos de login por minuto por IP (429 al excederlo), error único anti-enumeración, contraseña temporal obligatoria de cambiar, sesiones revocables |
 | **CSRF** | Cookie `SameSite=Lax` + verificación de `Origin` en escrituras |
 
 El módulo `proteccion-datos` ofrece cifrado AES-256-GCM del DNI, índice ciego HMAC-SHA256 con

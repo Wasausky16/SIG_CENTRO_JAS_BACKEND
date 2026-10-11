@@ -15,6 +15,7 @@ export const envSchema = z.object({
   APP_PUBLIC_URL: z.url().default('http://localhost:4001'),
   ENABLE_DOCS: booleanFromString.optional(),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
+  LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
 
   DATABASE_URL: z.string().min(1, 'DATABASE_URL es obligatoria'),
 

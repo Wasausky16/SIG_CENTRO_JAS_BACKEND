@@ -63,7 +63,15 @@ describe('Autenticación y autorización (HTTP)', () => {
       .useValue({ listar: async () => [], buscarPorNombre: async () => null, buscarPorCodigo: async () => null, crear: async () => null })
       .compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
-    await configureApp(app)
+    // Esta suite ejercita muchos logins desde la misma IP; la cuota se prueba aparte.
+    const limiteOriginal = process.env.LOGIN_RATE_LIMIT_MAX
+    process.env.LOGIN_RATE_LIMIT_MAX = '100'
+    try {
+      await configureApp(app)
+    } finally {
+      if (limiteOriginal === undefined) delete process.env.LOGIN_RATE_LIMIT_MAX
+      else process.env.LOGIN_RATE_LIMIT_MAX = limiteOriginal
+    }
     await app.init()
     await app.getHttpAdapter().getInstance().ready()
 
