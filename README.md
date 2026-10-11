@@ -192,6 +192,7 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `DATABASE_URL` | ✔ | Conexión a PostgreSQL |
 | `SESSION_SECRET` | ✔ | Firma el token de sesión (≥ 32 caracteres) |
 | `APP_ENCRYPTION_KEY` | ✔ | Cifrado de credenciales y datos sensibles (≥ 32 caracteres) |
+| `DOCUMENT_PEPPER` | ✔ | Secreto independiente para el índice ciego del DNI (≥ 32 caracteres) |
 | `PORT` | | Puerto de la API (4001) |
 | `CORS_ORIGINS` | | Orígenes del frontend, separados por coma |
 | `APP_PUBLIC_URL` | | URL pública de esta API |
@@ -215,7 +216,12 @@ El diseño sigue el marco **OWASP** como medio para cumplir el principio de segu
 | **A07** Fallas de autenticación | Bloqueo tras 5 intentos, error único anti-enumeración, contraseña temporal obligatoria de cambiar, sesiones revocables |
 | **CSRF** | Cookie `SameSite=Lax` + verificación de `Origin` en escrituras |
 
-**Pendiente:** cifrado del DNI, enmascarado por rol, auditoría persistente, derechos ARCO,
+El módulo `proteccion-datos` ofrece cifrado AES-256-GCM del DNI, índice ciego HMAC-SHA256 con
+`DOCUMENT_PEPPER` y enmascarado `****1234`. El texto cifrado usa el formato
+`v1:<nonce>:<tag>:<cipher>`; cada cifrado usa un nonce aleatorio. Los módulos que almacenen DNI
+deben usar este puerto y restringir el acceso al valor descifrado.
+
+**Pendiente:** integración del puerto con personas, enmascarado por rol, auditoría persistente, derechos ARCO,
 consentimiento y retención. Ver la [hoja de ruta](#-hoja-de-ruta).
 
 ## 🗂 Estructura del proyecto
@@ -324,7 +330,7 @@ Las reglas completas están en [`AGENTS.md`](AGENTS.md).
 - [ ] Entidad Estaca y alcance de permisos por Estaca
 - [ ] Migración de módulos: participantes, actividades, asistencia, finanzas, proveedores, reuniones
 - [ ] Acuerdos directivos → tarjetas de Trello (con reporte honesto de fallos)
-- [ ] Auditoría persistente, cifrado de DNI, enmascarado por rol y derechos ARCO
+- [ ] Integración del cifrado de DNI con personas, auditoría persistente, enmascarado por rol y derechos ARCO
 - [ ] Actas en PDF/Excel y carga masiva CSV con vista previa
 - [ ] Despliegue y respaldos
 

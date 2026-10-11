@@ -5,6 +5,7 @@ import { DomainErrorFilter } from './common/domain-error.filter'
 import { AppConfigModule } from './config/config.module'
 import { DatabaseModule } from './database/database.module'
 import { AuthModule } from './modules/auth/auth.module'
+import { ProteccionDatosModule } from './modules/proteccion-datos/proteccion-datos.module'
 import { EstacasModule } from './modules/estacas/estacas.module'
 import { HealthModule } from './modules/health/health.module'
 import { UsuariosModule } from './modules/usuarios/usuarios.module'
@@ -15,6 +16,7 @@ import { UsuariosModule } from './modules/usuarios/usuarios.module'
     DatabaseModule,
     HealthModule,
     AuthModule,
+    ProteccionDatosModule,
     // Nuevos módulos de negocio se agregan aquí, uno por línea.
     EstacasModule,
     UsuariosModule

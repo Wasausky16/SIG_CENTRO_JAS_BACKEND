@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 process.env.DATABASE_URL ??= 'postgres://export:export@localhost:5432/export'
 process.env.SESSION_SECRET ??= 'x'.repeat(32)
 process.env.APP_ENCRYPTION_KEY ??= 'y'.repeat(32)
+process.env.DOCUMENT_PEPPER ??= 'p'.repeat(32)
 process.env.ENABLE_DOCS = 'false'
 
 async function main() {
