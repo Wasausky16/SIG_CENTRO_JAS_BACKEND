@@ -14,6 +14,7 @@ import { UsuariosModule } from './modules/usuarios/usuarios.module'
 import { PersonasModule } from './modules/personas/personas.module'
 import { AuditoriaModule } from './modules/auditoria/auditoria.module'
 import { ActividadesModule } from './modules/actividades/actividades.module'
+import { AsistenciaModule } from './modules/asistencia/asistencia.module'
 
 @Module({
   imports: [
@@ -29,7 +30,8 @@ import { ActividadesModule } from './modules/actividades/actividades.module'
     CatalogosModule,
     UsuariosModule,
     PersonasModule,
-    ActividadesModule
+    ActividadesModule,
+    AsistenciaModule
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

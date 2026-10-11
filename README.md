@@ -72,7 +72,7 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Personas y perfiles | ✅ Listo | Padrón único, DNI protegido, búsqueda y alcance por Estaca |
 | Actividades | ✅ Listo | Asignaciones, checklist, estados y presupuesto derivado |
 | Usuarios (CRUD) | 🔜 Siguiente | Con reglas anti escalada de privilegios |
-| Participantes y asistencia | 🔜 Planificado | Migración desde el sistema actual |
+| Participantes y asistencia | ✅ Asistencia lista | Registro por sesión, historial e instantáneas agregadas; migración de datos pendiente |
 | Finanzas, proveedores, reuniones, acuerdos | 🔜 Planificado | |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
 | Auditoría persistente | ✅ Listo | Eventos de autenticación, personas y usuarios; consulta para admin y presidenta |
@@ -201,6 +201,11 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `PUT` | `/api/v1/actividades/:id/asignaciones` | Roles de edición | Reemplaza personas asignadas |
 | `PUT` | `/api/v1/actividades/:id/checklist` | Roles de edición | Reemplaza el checklist |
 | `POST` | `/api/v1/actividades/:id/estado` | Roles de edición | Cambia el estado según las transiciones permitidas |
+| `PUT` | `/api/v1/actividades/:id/sesiones/:fecha/asistencia` | Roles de edición | Reemplaza los registros de una sesión |
+| `GET` | `/api/v1/actividades/:id/sesiones/:fecha/asistencia` | Centro, coordinador y lectura | Consulta la sesión |
+| `POST` | `/api/v1/actividades/:id/sesiones/:fecha/reporte` | Roles de edición | Guarda una instantánea agregada por barrio |
+| `GET` | `/api/v1/reportes-asistencia` | Centro, coordinador y lectura | Lista reportes visibles |
+| `GET` | `/api/v1/personas/:id/asistencia` | Sesión; voluntario solo su historial | Historial y conteo de asistencia |
 
 Ejemplo de sesión:
 

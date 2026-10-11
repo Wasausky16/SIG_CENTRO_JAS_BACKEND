@@ -163,6 +163,7 @@ erDiagram
 | 7 | **`external_sync_status`** en tareas | El sistema anterior marcaba "sincronizado" con un id falso; ahora el estado es honesto (`fallida` guarda el error) |
 | 8 | **Catálogos editables en `catalog_items`** (áreas, roles, categorías, tipos) | Una sola tabla para listas que el negocio edita; los enums quedan solo para estados cerrados (estado, prioridad, tipo de movimiento) |
 | 9 | **`attendance.ward_id` es una instantánea** | Si la persona cambia de barrio, el histórico de asistencia no se reescribe |
+| 9a | **Reporte de asistencia por sesión** | Cada generación guarda esperados, presentes, porcentaje y desglose por barrio calculados en SQL, sin nombres ni DNI |
 | 10 | **Reporte guardado = instantánea jsonb sin datos personales** | Es un registro histórico inmutable; el sistema anterior copiaba nombre y DNI en cada reporte |
 | 11 | **`consents` y `data_subject_requests`** | Soporte estructural de consentimiento y derechos ARCO de la Ley 29733 |
 | 12 | **Integraciones a nivel Centro/Estaca** (`integration_connections`) | Antes cada usuario tenía su propia conexión a Trello/Google (INT-03) |
