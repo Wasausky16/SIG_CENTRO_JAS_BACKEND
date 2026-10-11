@@ -70,8 +70,9 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Estacas | ✅ Listo | Alta, consulta, edición y desactivación lógica |
 | Barrios y catálogos | ✅ Listo | Gestión territorial y listas editables |
 | Personas y perfiles | ✅ Listo | Padrón único, DNI protegido, búsqueda y alcance por Estaca |
+| Actividades | ✅ Listo | Asignaciones, checklist, estados y presupuesto derivado |
 | Usuarios (CRUD) | 🔜 Siguiente | Con reglas anti escalada de privilegios |
-| Participantes, actividades, asistencia | 🔜 Planificado | Migración desde el sistema actual |
+| Participantes y asistencia | 🔜 Planificado | Migración desde el sistema actual |
 | Finanzas, proveedores, reuniones, acuerdos | 🔜 Planificado | |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
 | Auditoría persistente | ✅ Listo | Eventos de autenticación, personas y usuarios; consulta para admin y presidenta |
@@ -191,6 +192,14 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `PUT` | `/api/v1/personas/:id/perfil-voluntario` | Roles de edición | Guarda perfil voluntario |
 | `POST` | `/api/v1/personas/:id/cargos` | Roles de edición | Agrega un cargo existente |
 | `GET` | `/api/v1/auditoria?actorId=&accion=&entidad=&desde=&hasta=&page=&limit=` | `admin`, `presidenta` | Consulta paginada de eventos de auditoría (máx. 100) |
+| `GET` | `/api/v1/actividades?estacaId=&estado=&desde=&hasta=&page=&limit=` | Sesión | Lista actividades visibles y su presupuesto |
+| `GET` | `/api/v1/actividades/:id` | Sesión | Consulta actividad, asignaciones y checklist |
+| `POST` | `/api/v1/actividades` | Roles de edición | Crea actividad con código generado |
+| `PATCH` | `/api/v1/actividades/:id` | Roles de edición | Edita actividad |
+| `DELETE` | `/api/v1/actividades/:id` | Roles de edición | Elimina una actividad planificada |
+| `PUT` | `/api/v1/actividades/:id/asignaciones` | Roles de edición | Reemplaza personas asignadas |
+| `PUT` | `/api/v1/actividades/:id/checklist` | Roles de edición | Reemplaza el checklist |
+| `POST` | `/api/v1/actividades/:id/estado` | Roles de edición | Cambia el estado según las transiciones permitidas |
 
 Ejemplo de sesión:
 

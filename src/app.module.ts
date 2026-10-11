@@ -13,6 +13,7 @@ import { HealthModule } from './modules/health/health.module'
 import { UsuariosModule } from './modules/usuarios/usuarios.module'
 import { PersonasModule } from './modules/personas/personas.module'
 import { AuditoriaModule } from './modules/auditoria/auditoria.module'
+import { ActividadesModule } from './modules/actividades/actividades.module'
 
 @Module({
   imports: [
@@ -27,7 +28,8 @@ import { AuditoriaModule } from './modules/auditoria/auditoria.module'
     BarriosModule,
     CatalogosModule,
     UsuariosModule,
-    PersonasModule
+    PersonasModule,
+    ActividadesModule
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },
