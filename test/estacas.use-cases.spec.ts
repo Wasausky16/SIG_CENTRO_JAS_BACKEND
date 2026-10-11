@@ -7,8 +7,13 @@ import { type Estaca, EstacaDuplicadaError } from '../src/modules/estacas/domain
 class EstacaEnMemoria extends EstacaRepository {
   private readonly datos: Estaca[] = []
 
-  async listar() {
-    return [...this.datos].sort((a, b) => a.nombre.localeCompare(b.nombre))
+  async listar(incluirInactivas = false) {
+    return this.datos.filter((e) => incluirInactivas || e.activa)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre))
+  }
+
+  async buscarPorId(id: string) {
+    return this.datos.find((e) => e.id === id) ?? null
   }
 
   async buscarPorNombre(nombre: string) {
@@ -22,6 +27,18 @@ class EstacaEnMemoria extends EstacaRepository {
   async crear(datos: { codigo: string; nombre: string }) {
     const estaca = { id: crypto.randomUUID(), ...datos, activa: true, creadaEn: new Date() }
     this.datos.push(estaca)
+    return estaca
+  }
+
+  async editar(id: string, datos: { codigo?: string; nombre?: string }) {
+    const estaca = await this.buscarPorId(id)
+    if (estaca) Object.assign(estaca, datos)
+    return estaca
+  }
+
+  async desactivar(id: string) {
+    const estaca = await this.buscarPorId(id)
+    if (estaca) estaca.activa = false
     return estaca
   }
 }

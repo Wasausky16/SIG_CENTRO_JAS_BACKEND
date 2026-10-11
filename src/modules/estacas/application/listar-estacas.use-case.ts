@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import type { StakeScope } from '../../auth/domain/auth.domain'
 import type { Estaca } from '../domain/estaca'
 import { EstacaRepository } from './ports/estaca.repository'
 
@@ -6,7 +7,7 @@ import { EstacaRepository } from './ports/estaca.repository'
 export class ListarEstacas {
   constructor(private readonly estacas: EstacaRepository) {}
 
-  ejecutar(): Promise<Estaca[]> {
-    return this.estacas.listar()
+  ejecutar(incluirInactivas = false, scope: StakeScope = { kind: 'all' }): Promise<Estaca[]> {
+    return this.estacas.listar(incluirInactivas, scope)
   }
 }

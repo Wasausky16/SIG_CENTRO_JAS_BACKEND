@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { asc, sql } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
+import type { StakeScope } from '../../auth/domain/auth.domain'
 import { EstacaRepository } from '../application/ports/estaca.repository'
-import type { Estaca } from '../domain/estaca'
+import { type Estaca, EstacaDuplicadaError } from '../domain/estaca'
 import { DB, type Database } from '../../../database/database.module'
 import { stakes } from '../../../database/schema'
+import { stakeFilter } from '../../../database/stake-scope'
 
 type Fila = typeof stakes.$inferSelect
 
@@ -22,9 +24,16 @@ export class EstacaDrizzleRepository extends EstacaRepository {
     super()
   }
 
-  async listar(): Promise<Estaca[]> {
-    const filas = await this.db.select().from(stakes).orderBy(asc(stakes.name))
+  async listar(incluirInactivas = false, scope: StakeScope = { kind: 'all' }): Promise<Estaca[]> {
+    const filas = await this.db.select().from(stakes)
+      .where(and(incluirInactivas ? undefined : eq(stakes.isActive, true), stakeFilter(stakes.id, scope)))
+      .orderBy(asc(stakes.name))
     return filas.map(aDominio)
+  }
+
+  async buscarPorId(id: string): Promise<Estaca | null> {
+    const [fila] = await this.db.select().from(stakes).where(eq(stakes.id, id)).limit(1)
+    return fila ? aDominio(fila) : null
   }
 
   async buscarPorNombre(nombre: string): Promise<Estaca | null> {
@@ -46,10 +55,33 @@ export class EstacaDrizzleRepository extends EstacaRepository {
   }
 
   async crear(datos: { codigo: string; nombre: string }): Promise<Estaca> {
-    const [fila] = await this.db
-      .insert(stakes)
-      .values({ code: datos.codigo, name: datos.nombre })
-      .returning()
-    return aDominio(fila)
+    try {
+      const [fila] = await this.db.insert(stakes)
+        .values({ code: datos.codigo, name: datos.nombre }).returning()
+      return aDominio(fila)
+    } catch (error) { this.duplicado(error); throw error }
+  }
+
+  async editar(id: string, datos: { codigo?: string; nombre?: string }): Promise<Estaca | null> {
+    try {
+      const [fila] = await this.db.update(stakes)
+        .set({ ...(datos.codigo && { code: datos.codigo }), ...(datos.nombre && { name: datos.nombre }), updatedAt: new Date() })
+        .where(eq(stakes.id, id)).returning()
+      return fila ? aDominio(fila) : null
+    } catch (error) { this.duplicado(error); throw error }
+  }
+
+  async desactivar(id: string): Promise<Estaca | null> {
+    const [fila] = await this.db.update(stakes).set({ isActive: false, updatedAt: new Date() })
+      .where(eq(stakes.id, id)).returning()
+    return fila ? aDominio(fila) : null
+  }
+
+  private duplicado(error: unknown): void {
+    const codigo = (error as { code?: string; cause?: { code?: string } })?.code ??
+      (error as { cause?: { code?: string } })?.cause?.code
+    if (codigo === '23505') {
+      throw new EstacaDuplicadaError('nombre o código')
+    }
   }
 }

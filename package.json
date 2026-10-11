@@ -17,6 +17,7 @@
     "openapi:export": "ts-node --transpile-only scripts/export-openapi.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:seed:estructura": "ts-node --transpile-only scripts/seed-estructura.ts",
     "auth:create-admin": "ts-node --transpile-only scripts/create-admin.ts"
   },
   "dependencies": {

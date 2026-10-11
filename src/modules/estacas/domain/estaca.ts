@@ -14,3 +14,7 @@ export class EstacaDuplicadaError extends DomainError {
     super(`Ya existe una Estaca con el nombre o código "${valor}"`)
   }
 }
+
+export class EstacaNoEncontrada extends Error {
+  constructor() { super('Estaca no encontrada') }
+}

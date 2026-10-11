@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { CrearEstaca } from './application/crear-estaca.use-case'
 import { ListarEstacas } from './application/listar-estacas.use-case'
+import { GestionarEstacas } from './application/gestionar-estacas.use-case'
 import { EstacaRepository } from './application/ports/estaca.repository'
 import { EstacaDrizzleRepository } from './infrastructure/estaca.drizzle.repository'
 import { EstacasController } from './presentation/estacas.controller'
@@ -11,6 +12,7 @@ import { EstacasController } from './presentation/estacas.controller'
   controllers: [EstacasController],
   providers: [
     ListarEstacas,
+    GestionarEstacas,
     CrearEstaca,
     { provide: EstacaRepository, useClass: EstacaDrizzleRepository }
   ]

@@ -67,7 +67,8 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Esqueleto, configuración validada, CI | ✅ Listo | Variables validadas al arrancar |
 | Autenticación y sesiones | ✅ Listo | Cookie HttpOnly, bloqueo anti fuerza bruta |
 | Autorización por roles (RBAC) | ✅ Listo | 7 roles, guardias globales |
-| Estacas | ✅ Referencia | Módulo plantilla para los demás |
+| Estacas | ✅ Listo | Alta, consulta, edición y desactivación lógica |
+| Barrios y catálogos | ✅ Listo | Gestión territorial y listas editables |
 | Usuarios (CRUD) | 🔜 Siguiente | Con reglas anti escalada de privilegios |
 | Participantes, actividades, asistencia | 🔜 Planificado | Migración desde el sistema actual |
 | Finanzas, proveedores, reuniones, acuerdos | 🔜 Planificado | |
@@ -166,8 +167,18 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `POST` | `/api/v1/auth/logout` | Sesión | Cierra y revoca la sesión |
 | `GET` | `/api/v1/auth/me` | Sesión | Usuario actual |
 | `POST` | `/api/v1/auth/change-password` | Sesión | Cambia la contraseña y cierra las demás sesiones |
-| `GET` | `/api/v1/estacas` | Sesión | Lista las Estacas |
+| `GET` | `/api/v1/estacas` | `admin`, `presidenta`, `secretaria` | Lista las Estacas activas |
 | `POST` | `/api/v1/estacas` | `admin`, `presidenta`, `secretaria` | Crea una Estaca |
+| `GET` | `/api/v1/estacas/:id` | `admin`, `presidenta`, `secretaria` | Consulta una Estaca |
+| `PATCH` | `/api/v1/estacas/:id` | `admin`, `presidenta`, `secretaria` | Edita una Estaca |
+| `POST` | `/api/v1/estacas/:id/desactivar` | `admin`, `presidenta`, `secretaria` | Desactiva una Estaca |
+| `GET` | `/api/v1/barrios?estacaId=` | `admin`, `presidenta`, `secretaria` | Lista barrios activos |
+| `POST` | `/api/v1/barrios` | `admin`, `presidenta`, `secretaria` | Crea un barrio |
+| `PATCH` | `/api/v1/barrios/:id` | `admin`, `presidenta`, `secretaria` | Edita un barrio |
+| `POST` | `/api/v1/barrios/:id/desactivar` | `admin`, `presidenta`, `secretaria` | Desactiva un barrio |
+| `GET` | `/api/v1/catalogos?tipo=` | Sesión | Lista elementos de catálogo activos |
+| `POST` | `/api/v1/catalogos` | `admin`, `presidenta`, `secretaria` | Crea un elemento de catálogo |
+| `PATCH` | `/api/v1/catalogos/:id` | `admin`, `presidenta`, `secretaria` | Edita un elemento de catálogo |
 
 Ejemplo de sesión:
 

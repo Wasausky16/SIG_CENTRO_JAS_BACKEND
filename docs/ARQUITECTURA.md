@@ -38,6 +38,7 @@ Con ~900 usuarios es un costo sin beneficio. La estructura modular deja la puert
 | **Infraestructura** | `modules/<x>/infrastructure` | Cómo se resuelve en la práctica: BD, Trello, Google | `EstacaDrizzleRepository` |
 | **Base de datos** | `database/` | Definición única de tablas y conexión | `schema.ts` |
 | **Configuración** | `config/` | Variables de entorno validadas | `env.ts` |
+| **Estructura y catálogos** | `modules/estacas`, `modules/barrios`, `modules/catalogos` | Gestionan Estacas, barrios y listas editables | `GestionarBarrios` |
 | **Común** | `common/` | Piezas compartidas: errores, guardias | `RequireAuthGuard` |
 
 Regla de dependencia (la única que hay que recordar): **las flechas apuntan hacia el centro**.
