@@ -343,12 +343,17 @@ carga de archivos separada y no se copian como si fueran claves privadas.
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Verificación de tipos |
 | `npm test` | Pruebas (casos de uso y flujo HTTP completo) |
+| `npm run test:integration` | Crea y migra `sig_jas_test`, y prueba repositorios Drizzle con PostgreSQL real |
 | `npm run db:generate` | Genera una migración desde `src/database/schema.ts` |
 | `npm run db:migrate` | Aplica migraciones |
 | `npm run openapi:export` | Regenera `openapi/openapi.json` |
 | `npm run auth:create-admin` | Crea el primer administrador |
 
 El CI ejecuta lint, tipos, pruebas, build y comprueba que `openapi/openapi.json` esté al día.
+Para las pruebas de integración locales, inicia PostgreSQL con `docker compose up -d db` y ejecuta
+`npm run test:integration`. El comando usa solo `sig_jas_test`, limpia los datos sintéticos entre
+pruebas y nunca migra `sig_jas`. Si cambian las credenciales o el puerto, define `DATABASE_URL`
+con una URL cuyo nombre de base sea exactamente `sig_jas_test`. En CI se usa PostgreSQL 16.
 
 ## 🌿 Flujo de trabajo
 

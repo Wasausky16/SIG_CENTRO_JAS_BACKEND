@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:integration": "ts-node --transpile-only test/integration/run.ts",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "openapi:export": "ts-node --transpile-only scripts/export-openapi.ts",
     "db:generate": "drizzle-kit generate",
