@@ -7,6 +7,7 @@ import { DatabaseModule } from './database/database.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { EstacasModule } from './modules/estacas/estacas.module'
 import { HealthModule } from './modules/health/health.module'
+import { UsuariosModule } from './modules/usuarios/usuarios.module'
 
 @Module({
   imports: [
@@ -15,7 +16,8 @@ import { HealthModule } from './modules/health/health.module'
     HealthModule,
     AuthModule,
     // Nuevos módulos de negocio se agregan aquí, uno por línea.
-    EstacasModule
+    EstacasModule,
+    UsuariosModule
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

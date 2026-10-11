@@ -1,0 +1,135 @@
+import { GestionarUsuarios } from '../src/modules/usuarios/application/gestionar-usuarios.use-case'
+import {
+  CodificadorPassword, type CambiosUsuario, type NuevoUsuario, UsuariosRepository
+} from '../src/modules/usuarios/application/ports/usuarios.repository'
+import {
+  AccionNoPermitida, CorreoDuplicado, UltimoAdminActivo, type Usuario
+} from '../src/modules/usuarios/domain/usuario'
+
+class UsuariosEnMemoria extends UsuariosRepository {
+  readonly datos = new Map<string, Usuario>()
+  readonly hashes = new Map<string, string>()
+  readonly revocados: string[] = []
+
+  async listar(page: number, limit: number) {
+    const todos = [...this.datos.values()].sort((a, b) => a.email.localeCompare(b.email))
+    return { items: todos.slice((page - 1) * limit, page * limit), total: todos.length }
+  }
+  async buscarPorId(id: string) { return this.datos.get(id) ?? null }
+  async buscarPorCorreo(email: string) {
+    return [...this.datos.values()].find((u) => u.email.toLowerCase() === email.toLowerCase()) ?? null
+  }
+  async crear(nuevo: NuevoUsuario) {
+    if (await this.buscarPorCorreo(nuevo.email)) throw new CorreoDuplicado()
+    const ahora = new Date()
+    const usuario: Usuario = {
+      id: crypto.randomUUID(), email: nuevo.email, displayName: nuevo.displayName,
+      role: nuevo.role, isActive: true, mustChangePassword: true,
+      createdAt: ahora, updatedAt: ahora
+    }
+    this.datos.set(usuario.id, usuario)
+    this.hashes.set(usuario.id, nuevo.passwordHash)
+    return usuario
+  }
+  async editar(id: string, cambios: CambiosUsuario) {
+    const usuario = this.datos.get(id)
+    if (!usuario) return null
+    if (usuario.role === 'admin' && usuario.isActive && cambios.role && cambios.role !== 'admin' &&
+      [...this.datos.values()].filter((u) => u.role === 'admin' && u.isActive).length === 1) {
+      throw new UltimoAdminActivo()
+    }
+    if (cambios.role && cambios.role !== usuario.role) this.revocados.push(id)
+    Object.assign(usuario, cambios, { updatedAt: new Date() })
+    return usuario
+  }
+  async cambiarEstado(id: string, activo: boolean) {
+    const usuario = this.datos.get(id)
+    if (!usuario) return null
+    if (!activo && usuario.role === 'admin' && usuario.isActive &&
+      [...this.datos.values()].filter((u) => u.role === 'admin' && u.isActive).length === 1) {
+      throw new UltimoAdminActivo()
+    }
+    usuario.isActive = activo
+    if (!activo) this.revocados.push(id)
+    return usuario
+  }
+}
+
+class HashPrueba extends CodificadorPassword {
+  async hash(password: string) { return `hash:${password}` }
+}
+
+describe('gestión de usuarios', () => {
+  let repo: UsuariosEnMemoria
+  let gestion: GestionarUsuarios
+  let admin: Usuario
+  let presidenta: Usuario
+  let secretaria: Usuario
+
+  beforeEach(async () => {
+    repo = new UsuariosEnMemoria()
+    gestion = new GestionarUsuarios(repo, new HashPrueba())
+    admin = await repo.crear({ email: 'admin@example.test', displayName: 'Admin', role: 'admin', passwordHash: 'x' })
+    presidenta = await repo.crear({ email: 'presidenta@example.test', displayName: 'Presidenta', role: 'presidenta', passwordHash: 'x' })
+    secretaria = await repo.crear({ email: 'secretaria@example.test', displayName: 'Secretaria', role: 'secretaria', passwordHash: 'x' })
+  })
+
+  it('crea una clave aleatoria solo en el resultado inicial y fuerza su cambio', async () => {
+    const primero = await gestion.crear(admin, { email: ' Persona@Example.Test ', displayName: ' Persona ', role: 'lectura' })
+    const segundo = await gestion.crear(admin, { email: 'otra@example.test', displayName: 'Otra', role: 'lectura' })
+    expect(primero.usuario).toMatchObject({ email: 'persona@example.test', displayName: 'Persona', mustChangePassword: true })
+    expect(primero.passwordTemporal).not.toBe(segundo.passwordTemporal)
+    expect(repo.hashes.get(primero.usuario.id)).toBe(`hash:${primero.passwordTemporal}`)
+    expect(primero.usuario).not.toHaveProperty('passwordHash')
+    expect(await gestion.obtener(primero.usuario.id)).not.toHaveProperty('passwordTemporal')
+  })
+
+  it('rechaza correo repetido sin distinguir mayúsculas', async () => {
+    await expect(gestion.crear(admin, {
+      email: 'ADMIN@EXAMPLE.TEST', displayName: 'Repetido', role: 'lectura'
+    })).rejects.toBeInstanceOf(CorreoDuplicado)
+    await expect(gestion.editar(admin, secretaria.id, { email: 'ADMIN@example.test' }))
+      .rejects.toBeInstanceOf(CorreoDuplicado)
+  })
+
+  it('impide asignar roles superiores y reservar admin para admin', async () => {
+    await expect(gestion.crear(secretaria, {
+      email: 'alto@example.test', displayName: 'Alto', role: 'presidenta'
+    })).rejects.toBeInstanceOf(AccionNoPermitida)
+    await expect(gestion.crear(presidenta, {
+      email: 'nuevo@example.test', displayName: 'Nuevo', role: 'admin'
+    })).rejects.toBeInstanceOf(AccionNoPermitida)
+    await expect(gestion.editar(secretaria, presidenta.id, { role: 'lectura' }))
+      .rejects.toBeInstanceOf(AccionNoPermitida)
+  })
+
+  it('impide cambiar el propio rol y desactivarse', async () => {
+    await expect(gestion.editar(admin, admin.id, { role: 'admin' }))
+      .rejects.toBeInstanceOf(AccionNoPermitida)
+    await expect(gestion.cambiarEstado(admin, admin.id, false))
+      .rejects.toBeInstanceOf(AccionNoPermitida)
+  })
+
+  it('conserva al último admin activo y revoca sesiones al cambiar rol o desactivar', async () => {
+    await expect(repo.cambiarEstado(admin.id, false)).rejects.toBeInstanceOf(UltimoAdminActivo)
+    await expect(repo.editar(admin.id, { role: 'lectura' })).rejects.toBeInstanceOf(UltimoAdminActivo)
+    await expect(gestion.editar(admin, admin.id, { role: 'lectura' }))
+      .rejects.toBeInstanceOf(AccionNoPermitida)
+    const otroAdmin = await repo.crear({
+      email: 'admin2@example.test', displayName: 'Segundo', role: 'admin', passwordHash: 'x'
+    })
+    await gestion.editar(admin, otroAdmin.id, { role: 'lectura' })
+    expect(repo.revocados).toContain(otroAdmin.id)
+    await expect(gestion.cambiarEstado(admin, admin.id, false))
+      .rejects.toBeInstanceOf(AccionNoPermitida)
+    await gestion.cambiarEstado(admin, secretaria.id, false)
+    expect(repo.revocados).toContain(secretaria.id)
+    await gestion.cambiarEstado(admin, secretaria.id, true)
+    expect((await gestion.obtener(secretaria.id)).isActive).toBe(true)
+  })
+
+  it('pagina con total consistente', async () => {
+    expect(await gestion.listar(2, 2)).toMatchObject({ total: 3 })
+    expect((await gestion.listar(2, 2)).items).toHaveLength(1)
+  })
+})
