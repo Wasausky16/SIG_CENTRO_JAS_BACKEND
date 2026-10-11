@@ -1,8 +1,9 @@
 # Postgres 16 para desarrollo. La API corre en el host (npm run start:dev).
+name: sig_jas_backend
 services:
   db:
     image: postgres:16-alpine
-    container_name: sig_jas_db
+    container_name: sig_jas_backend_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sig}
