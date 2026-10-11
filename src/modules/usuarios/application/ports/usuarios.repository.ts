@@ -4,6 +4,7 @@ export interface NuevoUsuario {
   email: string
   displayName: string
   role: RolUsuario
+  stakeId: string | null
   passwordHash: string
 }
 
@@ -11,6 +12,7 @@ export interface CambiosUsuario {
   email?: string
   displayName?: string
   role?: RolUsuario
+  stakeId?: string | null
 }
 
 export abstract class UsuariosRepository {

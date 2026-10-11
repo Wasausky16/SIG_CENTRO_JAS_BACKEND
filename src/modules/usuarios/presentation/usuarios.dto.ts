@@ -10,7 +10,9 @@ export const listarUsuariosSchema = z.object({
 export const crearUsuarioSchema = z.strictObject({
   email: z.email().max(254),
   displayName: z.string().trim().min(2).max(120),
-  role: z.enum(ROLES_USUARIO)
+  role: z.enum(ROLES_USUARIO),
+  // Obligatoria para roles de Estaca (coordinador, voluntario, lectura); nula para roles de Centro.
+  stakeId: z.uuid().nullable().optional()
 })
 export const editarUsuarioSchema = crearUsuarioSchema.partial().refine(
   (valor) => Object.keys(valor).length > 0, 'Se requiere al menos un cambio'
@@ -20,6 +22,7 @@ export const usuarioSchema = z.object({
   email: z.email(),
   displayName: z.string(),
   role: z.enum(ROLES_USUARIO),
+  stakeId: z.uuid().nullable(),
   isActive: z.boolean(),
   mustChangePassword: z.boolean(),
   createdAt: z.iso.datetime(),

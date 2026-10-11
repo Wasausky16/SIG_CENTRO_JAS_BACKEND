@@ -1,5 +1,5 @@
 import { createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common'
-import type { AuthUser, UserRole } from '../domain/auth.domain'
+import { type AuthUser, type StakeScope, scopeOf, type UserRole } from '../domain/auth.domain'
 
 // Formas mínimas de petición/respuesta de Fastify: la capa HTTP no depende de los tipos del servidor.
 export interface HttpRequest {
@@ -44,4 +44,11 @@ export const CurrentSessionId = createParamDecorator((_: unknown, context: Execu
   const request = context.switchToHttp().getRequest<HttpRequest>()
   if (!request.auth) throw new Error('CurrentSessionId usado en una ruta pública')
   return request.auth.sessionId
+})
+
+// Alcance por Estaca del usuario autenticado. Todo repositorio con datos por Estaca debe recibirlo.
+export const CurrentScope = createParamDecorator((_: unknown, context: ExecutionContext): StakeScope => {
+  const request = context.switchToHttp().getRequest<HttpRequest>()
+  if (!request.auth) throw new Error('CurrentScope usado en una ruta pública')
+  return scopeOf(request.auth.user)
 })

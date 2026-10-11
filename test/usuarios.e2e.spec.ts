@@ -13,6 +13,8 @@ import {
 import { CorreoDuplicado, UltimoAdminActivo, type Usuario } from '../src/modules/usuarios/domain/usuario'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 
+const ESTACA_TEST = '11111111-1111-4111-8111-111111111111'
+
 const ORIGIN = 'http://localhost:4000'
 const PASSWORD = 'clave-sintetica-segura-1'
 
@@ -23,7 +25,7 @@ class UsuariosHttpMemoria extends UsuariosRepository {
   private salida(fila: UserRecord): Usuario {
     const fecha = this.fechas.get(fila.id) ?? new Date()
     return {
-      id: fila.id, email: fila.email, displayName: fila.displayName, role: fila.role,
+      id: fila.id, email: fila.email, displayName: fila.displayName, role: fila.role, stakeId: fila.stakeId,
       isActive: fila.isActive, mustChangePassword: fila.mustChangePassword,
       createdAt: fecha, updatedAt: fecha
     }
@@ -142,7 +144,7 @@ describe('usuarios (HTTP)', () => {
     expect(JSON.stringify(lista.json())).not.toContain('passwordHash')
 
     const creado = await request('POST', '/api/v1/usuarios', sid, {
-      email: 'NUEVA@example.test', displayName: 'Nueva Cuenta', role: 'lectura'
+      email: 'NUEVA@example.test', displayName: 'Nueva Cuenta', role: 'lectura', stakeId: ESTACA_TEST
     })
     expect(creado.statusCode).toBe(201)
     expect(creado.json()).toMatchObject({ usuario: { email: 'nueva@example.test', mustChangePassword: true } })
@@ -171,26 +173,26 @@ describe('usuarios (HTTP)', () => {
     expect((await request('POST', '/api/v1/usuarios', sidPres, {
       email: 'otroadmin@example.test', displayName: 'Otro Admin', role: 'admin'
     })).statusCode).toBe(403)
-    expect((await request('PATCH', `/api/v1/usuarios/${secretaria.id}`, sidSec, { role: 'lectura' })).statusCode).toBe(403)
+    expect((await request('PATCH', `/api/v1/usuarios/${secretaria.id}`, sidSec, { role: 'lectura', stakeId: ESTACA_TEST })).statusCode).toBe(403)
     expect((await request('POST', `/api/v1/usuarios/${secretaria.id}/desactivar`, sidSec)).statusCode).toBe(403)
     expect((await request('POST', '/api/v1/usuarios', sidAdmin, {
-      email: 'ADMIN@EXAMPLE.TEST', displayName: 'Duplicado', role: 'lectura'
+      email: 'ADMIN@EXAMPLE.TEST', displayName: 'Duplicado', role: 'lectura', stakeId: ESTACA_TEST
     })).statusCode).toBe(409)
     expect((await request('GET', '/api/v1/usuarios?limit=101', sidAdmin)).statusCode).toBe(400)
     expect((await request('GET', '/api/v1/usuarios/no-uuid', sidAdmin)).statusCode).toBe(400)
     expect((await request('POST', `/api/v1/usuarios/${admin.id}/desactivar`, sidAdmin)).statusCode).toBe(403)
     const segundo = await repo.crear({
-      email: 'segundo@example.test', displayName: 'Segundo Admin', role: 'admin',
+      email: 'segundo@example.test', displayName: 'Segundo Admin', role: 'admin', stakeId: null,
       passwordHash: await hasher.hash(PASSWORD)
     })
     expect((await request('POST', `/api/v1/usuarios/${segundo.id}/desactivar`, sidAdmin)).statusCode).toBe(200)
-    expect((await request('PATCH', `/api/v1/usuarios/${admin.id}`, sidPres, { role: 'lectura' })).statusCode).toBe(403)
+    expect((await request('PATCH', `/api/v1/usuarios/${admin.id}`, sidPres, { role: 'lectura', stakeId: ESTACA_TEST })).statusCode).toBe(403)
   })
 
   it('revoca sesiones al cambiar rol y desactivar', async () => {
     const sidAdmin = await login(admin.email)
     const sidVol = await login(voluntario.email)
-    const cambio = await request('PATCH', `/api/v1/usuarios/${voluntario.id}`, sidAdmin, { role: 'lectura' })
+    const cambio = await request('PATCH', `/api/v1/usuarios/${voluntario.id}`, sidAdmin, { role: 'lectura', stakeId: ESTACA_TEST })
     expect(cambio.statusCode).toBe(200)
     expect((await request('GET', '/api/v1/auth/me', sidVol)).statusCode).toBe(401)
     const nueva = await login(voluntario.email)

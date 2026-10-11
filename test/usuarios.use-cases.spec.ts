@@ -6,6 +6,8 @@ import {
   AccionNoPermitida, CorreoDuplicado, UltimoAdminActivo, type Usuario
 } from '../src/modules/usuarios/domain/usuario'
 
+const ESTACA_TEST = '11111111-1111-4111-8111-111111111111'
+
 class UsuariosEnMemoria extends UsuariosRepository {
   readonly datos = new Map<string, Usuario>()
   readonly hashes = new Map<string, string>()
@@ -24,7 +26,7 @@ class UsuariosEnMemoria extends UsuariosRepository {
     const ahora = new Date()
     const usuario: Usuario = {
       id: crypto.randomUUID(), email: nuevo.email, displayName: nuevo.displayName,
-      role: nuevo.role, isActive: true, mustChangePassword: true,
+      role: nuevo.role, stakeId: nuevo.stakeId, isActive: true, mustChangePassword: true,
       createdAt: ahora, updatedAt: ahora
     }
     this.datos.set(usuario.id, usuario)
@@ -69,14 +71,14 @@ describe('gestión de usuarios', () => {
   beforeEach(async () => {
     repo = new UsuariosEnMemoria()
     gestion = new GestionarUsuarios(repo, new HashPrueba())
-    admin = await repo.crear({ email: 'admin@example.test', displayName: 'Admin', role: 'admin', passwordHash: 'x' })
-    presidenta = await repo.crear({ email: 'presidenta@example.test', displayName: 'Presidenta', role: 'presidenta', passwordHash: 'x' })
-    secretaria = await repo.crear({ email: 'secretaria@example.test', displayName: 'Secretaria', role: 'secretaria', passwordHash: 'x' })
+    admin = await repo.crear({ email: 'admin@example.test', displayName: 'Admin', role: 'admin', stakeId: null, passwordHash: 'x' })
+    presidenta = await repo.crear({ email: 'presidenta@example.test', displayName: 'Presidenta', role: 'presidenta', stakeId: null, passwordHash: 'x' })
+    secretaria = await repo.crear({ email: 'secretaria@example.test', displayName: 'Secretaria', role: 'secretaria', stakeId: null, passwordHash: 'x' })
   })
 
   it('crea una clave aleatoria solo en el resultado inicial y fuerza su cambio', async () => {
-    const primero = await gestion.crear(admin, { email: ' Persona@Example.Test ', displayName: ' Persona ', role: 'lectura' })
-    const segundo = await gestion.crear(admin, { email: 'otra@example.test', displayName: 'Otra', role: 'lectura' })
+    const primero = await gestion.crear(admin, { email: ' Persona@Example.Test ', displayName: ' Persona ', role: 'lectura', stakeId: ESTACA_TEST })
+    const segundo = await gestion.crear(admin, { email: 'otra@example.test', displayName: 'Otra', role: 'lectura', stakeId: ESTACA_TEST })
     expect(primero.usuario).toMatchObject({ email: 'persona@example.test', displayName: 'Persona', mustChangePassword: true })
     expect(primero.passwordTemporal).not.toBe(segundo.passwordTemporal)
     expect(repo.hashes.get(primero.usuario.id)).toBe(`hash:${primero.passwordTemporal}`)
@@ -86,7 +88,7 @@ describe('gestión de usuarios', () => {
 
   it('rechaza correo repetido sin distinguir mayúsculas', async () => {
     await expect(gestion.crear(admin, {
-      email: 'ADMIN@EXAMPLE.TEST', displayName: 'Repetido', role: 'lectura'
+      email: 'ADMIN@EXAMPLE.TEST', displayName: 'Repetido', role: 'lectura', stakeId: ESTACA_TEST
     })).rejects.toBeInstanceOf(CorreoDuplicado)
     await expect(gestion.editar(admin, secretaria.id, { email: 'ADMIN@example.test' }))
       .rejects.toBeInstanceOf(CorreoDuplicado)
@@ -99,7 +101,7 @@ describe('gestión de usuarios', () => {
     await expect(gestion.crear(presidenta, {
       email: 'nuevo@example.test', displayName: 'Nuevo', role: 'admin'
     })).rejects.toBeInstanceOf(AccionNoPermitida)
-    await expect(gestion.editar(secretaria, presidenta.id, { role: 'lectura' }))
+    await expect(gestion.editar(secretaria, presidenta.id, { role: 'lectura', stakeId: ESTACA_TEST }))
       .rejects.toBeInstanceOf(AccionNoPermitida)
   })
 
@@ -113,12 +115,12 @@ describe('gestión de usuarios', () => {
   it('conserva al último admin activo y revoca sesiones al cambiar rol o desactivar', async () => {
     await expect(repo.cambiarEstado(admin.id, false)).rejects.toBeInstanceOf(UltimoAdminActivo)
     await expect(repo.editar(admin.id, { role: 'lectura' })).rejects.toBeInstanceOf(UltimoAdminActivo)
-    await expect(gestion.editar(admin, admin.id, { role: 'lectura' }))
+    await expect(gestion.editar(admin, admin.id, { role: 'lectura', stakeId: ESTACA_TEST }))
       .rejects.toBeInstanceOf(AccionNoPermitida)
     const otroAdmin = await repo.crear({
-      email: 'admin2@example.test', displayName: 'Segundo', role: 'admin', passwordHash: 'x'
+      email: 'admin2@example.test', displayName: 'Segundo', role: 'admin', stakeId: null, passwordHash: 'x'
     })
-    await gestion.editar(admin, otroAdmin.id, { role: 'lectura' })
+    await gestion.editar(admin, otroAdmin.id, { role: 'lectura', stakeId: ESTACA_TEST })
     expect(repo.revocados).toContain(otroAdmin.id)
     await expect(gestion.cambiarEstado(admin, admin.id, false))
       .rejects.toBeInstanceOf(AccionNoPermitida)

@@ -1,5 +1,5 @@
 import {
-  Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Patch, Post, Query
+  BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Patch, Post, Query
 } from '@nestjs/common'
 import {
   ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse,
@@ -8,7 +8,7 @@ import {
 } from '@nestjs/swagger'
 import { CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarUsuarios, type Actor } from '../application/gestionar-usuarios.use-case'
-import { AccionNoPermitida, type Usuario, UsuarioNoEncontrado } from '../domain/usuario'
+import { AccionNoPermitida, AlcanceInvalido, type Usuario, UsuarioNoEncontrado } from '../domain/usuario'
 import {
   CrearUsuarioDto, EditarUsuarioDto, ListaUsuariosDto, ListarUsuariosDto,
   UsuarioCreadoDto, UsuarioDto, UsuarioIdDto
@@ -89,6 +89,7 @@ export class UsuariosController {
     try { return await accion() } catch (error) {
       if (error instanceof UsuarioNoEncontrado) throw new NotFoundException(error.message)
       if (error instanceof AccionNoPermitida) throw new ForbiddenException(error.message)
+      if (error instanceof AlcanceInvalido) throw new BadRequestException(error.message)
       throw error
     }
   }

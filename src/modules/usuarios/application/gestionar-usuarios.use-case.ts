@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common'
 import { randomBytes } from 'node:crypto'
 import {
-  AccionNoPermitida, CorreoDuplicado, normalizarCorreo, puedeAsignarRol,
-  type RolUsuario, type Usuario, UsuarioNoEncontrado
+  AccionNoPermitida, AlcanceInvalido, CorreoDuplicado, normalizarCorreo, puedeAsignarRol,
+  type RolUsuario, type Usuario, UsuarioNoEncontrado, validarAlcance
 } from '../domain/usuario'
 import { CodificadorPassword, type CambiosUsuario, UsuariosRepository } from './ports/usuarios.repository'
 
@@ -23,13 +23,18 @@ export class GestionarUsuarios {
     return usuario
   }
 
-  async crear(actor: Actor, data: { email: string; displayName: string; role: RolUsuario }) {
+  async crear(
+    actor: Actor,
+    data: { email: string; displayName: string; role: RolUsuario; stakeId?: string | null }
+  ) {
     this.verificarAsignacion(actor, data.role)
+    const stakeId = data.stakeId ?? null
+    this.verificarAlcance(data.role, stakeId)
     const email = normalizarCorreo(data.email)
     if (await this.usuarios.buscarPorCorreo(email)) throw new CorreoDuplicado()
     const passwordTemporal = randomBytes(24).toString('base64url')
     const usuario = await this.usuarios.crear({
-      email, displayName: data.displayName.trim(), role: data.role,
+      email, displayName: data.displayName.trim(), role: data.role, stakeId,
       passwordHash: await this.passwords.hash(passwordTemporal)
     })
     return { usuario, passwordTemporal }
@@ -42,6 +47,13 @@ export class GestionarUsuarios {
       if (id === actor.id) throw new AccionNoPermitida('No puedes cambiar tu propio rol')
       this.verificarAsignacion(actor, cambios.role)
     }
+    // El alcance final (rol + Estaca) debe seguir siendo coherente aunque solo cambie uno de los dos.
+    if (cambios.role !== undefined || cambios.stakeId !== undefined) {
+      this.verificarAlcance(
+        cambios.role ?? actual.role,
+        cambios.stakeId !== undefined ? cambios.stakeId : actual.stakeId
+      )
+    }
     const email = cambios.email === undefined ? undefined : normalizarCorreo(cambios.email)
     if (email && email !== normalizarCorreo(actual.email) && await this.usuarios.buscarPorCorreo(email)) {
       throw new CorreoDuplicado()
@@ -49,7 +61,8 @@ export class GestionarUsuarios {
     const actualizado = await this.usuarios.editar(id, {
       ...(email !== undefined ? { email } : {}),
       ...(cambios.displayName !== undefined ? { displayName: cambios.displayName.trim() } : {}),
-      ...(cambios.role !== undefined ? { role: cambios.role } : {})
+      ...(cambios.role !== undefined ? { role: cambios.role } : {}),
+      ...(cambios.stakeId !== undefined ? { stakeId: cambios.stakeId } : {})
     })
     if (!actualizado) throw new UsuarioNoEncontrado()
     return actualizado
@@ -62,6 +75,11 @@ export class GestionarUsuarios {
     const actualizado = await this.usuarios.cambiarEstado(id, activo)
     if (!actualizado) throw new UsuarioNoEncontrado()
     return actualizado
+  }
+
+  private verificarAlcance(role: RolUsuario, stakeId: string | null) {
+    const problema = validarAlcance(role, stakeId)
+    if (problema) throw new AlcanceInvalido(problema)
   }
 
   private verificarAsignacion(actor: Actor, nuevo: RolUsuario) {

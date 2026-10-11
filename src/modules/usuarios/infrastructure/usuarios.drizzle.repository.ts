@@ -5,7 +5,7 @@ import { sessions, users } from '../../../database/schema'
 import {
   type CambiosUsuario, type NuevoUsuario, UsuariosRepository
 } from '../application/ports/usuarios.repository'
-import { CorreoDuplicado, UltimoAdminActivo, type Usuario } from '../domain/usuario'
+import { AlcanceInvalido, CorreoDuplicado, UltimoAdminActivo, type Usuario } from '../domain/usuario'
 
 type Fila = typeof users.$inferSelect
 
@@ -15,6 +15,7 @@ const aUsuario = (fila: Fila): Usuario => ({
   email: fila.email,
   displayName: fila.displayName,
   role: fila.role,
+  stakeId: fila.stakeId,
   isActive: fila.isActive,
   mustChangePassword: fila.mustChangePassword,
   createdAt: fila.createdAt,
@@ -25,6 +26,7 @@ function traducirCorreoDuplicado(error: unknown): never {
   const codigo = (error as { code?: string; cause?: { code?: string } })?.code ??
     (error as { cause?: { code?: string } })?.cause?.code
   if (codigo === '23505') throw new CorreoDuplicado()
+  if (codigo === '23503') throw new AlcanceInvalido('La Estaca indicada no existe')
   throw error
 }
 
@@ -76,7 +78,9 @@ export class UsuariosDrizzleRepository extends UsuariosRepository {
         }
         const [fila] = await tx.update(users).set({ ...cambios, updatedAt: new Date() })
           .where(eq(users.id, id)).returning()
-        if (cambios.role && cambios.role !== actual.role) {
+        const cambioAlcance = (cambios.role && cambios.role !== actual.role) ||
+          (cambios.stakeId !== undefined && cambios.stakeId !== actual.stakeId)
+        if (cambioAlcance) {
           await tx.update(sessions).set({ revokedAt: new Date() })
             .where(and(eq(sessions.userId, id), isNull(sessions.revokedAt)))
         }

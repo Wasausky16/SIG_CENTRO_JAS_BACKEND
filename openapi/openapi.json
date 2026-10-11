@@ -599,6 +599,12 @@
                   "lectura"
                 ]
               },
+              "stakeId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "nullable": true
+              },
               "mustChangePassword": {
                 "type": "boolean"
               }
@@ -608,6 +614,7 @@
               "email",
               "displayName",
               "role",
+              "stakeId",
               "mustChangePassword"
             ]
           }
@@ -644,6 +651,12 @@
               "lectura"
             ]
           },
+          "stakeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
           "mustChangePassword": {
             "type": "boolean"
           }
@@ -653,6 +666,7 @@
           "email",
           "displayName",
           "role",
+          "stakeId",
           "mustChangePassword"
         ]
       },
@@ -759,6 +773,12 @@
                     "lectura"
                   ]
                 },
+                "stakeId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "nullable": true
+                },
                 "isActive": {
                   "type": "boolean"
                 },
@@ -781,6 +801,7 @@
                 "email",
                 "displayName",
                 "role",
+                "stakeId",
                 "isActive",
                 "mustChangePassword",
                 "createdAt",
@@ -839,6 +860,12 @@
               "lectura"
             ]
           },
+          "stakeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
           "isActive": {
             "type": "boolean"
           },
@@ -861,6 +888,7 @@
           "email",
           "displayName",
           "role",
+          "stakeId",
           "isActive",
           "mustChangePassword",
           "createdAt",
@@ -892,6 +920,12 @@
               "voluntario",
               "lectura"
             ]
+          },
+          "stakeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
           }
         },
         "required": [
@@ -932,6 +966,12 @@
                   "lectura"
                 ]
               },
+              "stakeId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "nullable": true
+              },
               "isActive": {
                 "type": "boolean"
               },
@@ -954,6 +994,7 @@
               "email",
               "displayName",
               "role",
+              "stakeId",
               "isActive",
               "mustChangePassword",
               "createdAt",
@@ -994,6 +1035,12 @@
               "voluntario",
               "lectura"
             ]
+          },
+          "stakeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
           }
         },
         "additionalProperties": false

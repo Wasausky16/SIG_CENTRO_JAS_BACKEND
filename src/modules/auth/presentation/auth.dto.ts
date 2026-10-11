@@ -18,6 +18,7 @@ export const authUserSchema = z.object({
   email: z.email(),
   displayName: z.string(),
   role: z.enum(USER_ROLES),
+  stakeId: z.uuid().nullable(),
   mustChangePassword: z.boolean()
 })
 

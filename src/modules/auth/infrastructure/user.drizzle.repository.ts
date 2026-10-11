@@ -13,6 +13,7 @@ const toRecord = (row: Row): UserRecord => ({
   displayName: row.displayName,
   passwordHash: row.passwordHash,
   role: row.role,
+  stakeId: row.stakeId,
   isActive: row.isActive,
   mustChangePassword: row.mustChangePassword,
   failedLoginAttempts: row.failedLoginAttempts,

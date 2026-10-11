@@ -21,6 +21,7 @@ export class InMemoryUsers extends UserRepository {
   async create(user: NewUser) {
     const record: UserRecord = {
       id: crypto.randomUUID(),
+      stakeId: null,
       ...user,
       isActive: true,
       failedLoginAttempts: 0,

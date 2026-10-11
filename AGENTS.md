@@ -43,6 +43,16 @@ Commits *Conventional Commits* en español. `git checkout dev && git pull` antes
 - No leas `role` de la cookie ni del cliente: el guardia lo carga de la BD en cada petición.
 - Roles válidos: `admin`, `presidenta`, `secretaria`, `direccion`, `coordinador`, `voluntario`, `lectura` (`USER_ROLES`).
 
+### Alcance por Estaca (obligatorio en todo módulo con datos por Estaca)
+- Roles de **Centro** (`admin`, `presidenta`, `secretaria`, `direccion`) ven todas las Estacas; roles de **Estaca**
+  (`coordinador`, `voluntario`, `lectura`) solo la suya. Un rol de Estaca sin Estaca asignada **no ve nada** (falla cerrado).
+- El controlador recibe el alcance con `@CurrentScope()` (`StakeScope`) y lo pasa al caso de uso y al repositorio.
+- **El filtro vive en el repositorio**, no en el controlador: `.where(and(stakeFilter(tabla.stakeId, scope), ...))`
+  (`src/database/stake-scope.ts`; con `{ includeCenter: true }` también devuelve los datos del Centro, `stake_id` nulo).
+- Para escrituras valida con `canWriteStake(scope, recurso.stakeId)` y lanza `AccessDeniedError` (→ 403).
+  Datos del Centro (`stake_id` nulo) solo los escriben roles de Centro.
+- Una prueba por módulo debe demostrar que un usuario de la Estaca A **no** lee ni escribe datos de la Estaca B.
+
 ## Cómo tomar una tarea (issues)
 1. Cada tarea es un *issue* con: objetivo, archivos que **sí** puedes tocar, archivos que **no**, criterios de aceptación y comandos.
 2. Lee **solo** `AGENTS.md`, el issue y los archivos que nombra; no explores el repo entero.

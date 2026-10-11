@@ -173,8 +173,14 @@ erDiagram
 | `admin`, `presidenta`, `secretaria`, `direccion` | `NULL` | Todas las Estacas |
 | `coordinador`, `voluntario`, `lectura` | **obligatorio** | Solo datos de su Estaca (y los del Centro en modo lectura) |
 
-Las filas con `stake_id = NULL` (actividades, reuniones, transacciones) son **del Centro**. El filtro por Estaca se aplica
-en el repositorio (nunca solo en el controlador), para que ningún módulo nuevo pueda olvidarlo.
+Las filas con `stake_id = NULL` (actividades, reuniones, transacciones) son **del Centro**: las leen todos, solo los roles de
+Centro las escriben. El filtro por Estaca se aplica en el repositorio (nunca solo en el controlador), para que ningún módulo
+nuevo pueda olvidarlo.
+
+**Cómo se aplica (código):** `scopeOf(usuario)` → `StakeScope` (`all` / `stake` / `none`), `@CurrentScope()` en el controlador,
+`stakeFilter(columna, scope)` en las consultas Drizzle y `canReadStake`/`canWriteStake` para decisiones puntuales.
+Un rol de Estaca sin `stake_id` resuelve a `none` y no ve nada. Al crear o editar usuarios se valida la coherencia
+rol ↔ Estaca (los roles de Estaca la exigen; los de Centro no la tienen).
 
 ### Qué NO está resuelto todavía
 - `activities.approvals` sigue como `jsonb` hasta portar la regla de aprobaciones.

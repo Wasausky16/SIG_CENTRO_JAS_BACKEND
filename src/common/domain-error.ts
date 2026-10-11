@@ -6,3 +6,10 @@ export class DomainError extends Error {
     this.name = new.target.name
   }
 }
+
+// El actor no puede acceder a ese recurso (p. ej. datos de otra Estaca). Se traduce a 403.
+export class AccessDeniedError extends DomainError {
+  constructor(message = 'No tienes acceso a este recurso') {
+    super(message)
+  }
+}

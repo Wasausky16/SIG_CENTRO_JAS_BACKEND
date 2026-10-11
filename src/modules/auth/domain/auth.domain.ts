@@ -12,6 +12,36 @@ export const USER_ROLES = [
 ] as const
 export type UserRole = (typeof USER_ROLES)[number]
 
+// Alcance por Estaca: los roles de Centro ven todas las Estacas; los demás, solo la suya.
+export const CENTER_ROLES: readonly UserRole[] = ['admin', 'presidenta', 'secretaria', 'direccion']
+export const STAKE_ROLES: readonly UserRole[] = ['coordinador', 'voluntario', 'lectura']
+export const isStakeRole = (role: UserRole) => STAKE_ROLES.includes(role)
+
+// 'none' = rol de Estaca sin Estaca asignada: falla cerrado (no ve nada).
+export type StakeScope =
+  | { kind: 'all' }
+  | { kind: 'stake'; stakeId: string }
+  | { kind: 'none' }
+
+export function scopeOf(user: { role: UserRole; stakeId: string | null }): StakeScope {
+  if (!isStakeRole(user.role)) return { kind: 'all' }
+  return user.stakeId ? { kind: 'stake', stakeId: user.stakeId } : { kind: 'none' }
+}
+
+// Lectura: los datos del Centro (stakeId nulo) los puede leer cualquiera con alcance.
+export function canReadStake(scope: StakeScope, stakeId: string | null): boolean {
+  if (scope.kind === 'all') return true
+  if (scope.kind === 'none') return false
+  return stakeId === null || stakeId === scope.stakeId
+}
+
+// Escritura: solo en su propia Estaca; los datos del Centro los escriben solo roles de Centro.
+export function canWriteStake(scope: StakeScope, stakeId: string | null): boolean {
+  if (scope.kind === 'all') return true
+  if (scope.kind === 'none') return false
+  return stakeId !== null && stakeId === scope.stakeId
+}
+
 // Política de bloqueo de cuenta frente a fuerza bruta (OWASP A07).
 export const MAX_FAILED_LOGIN_ATTEMPTS = 5
 export const LOCK_DURATION_MS = 15 * 60 * 1000
@@ -26,6 +56,7 @@ export interface UserRecord {
   displayName: string
   passwordHash: string
   role: UserRole
+  stakeId: string | null
   isActive: boolean
   mustChangePassword: boolean
   failedLoginAttempts: number
@@ -39,6 +70,7 @@ export interface AuthUser {
   email: string
   displayName: string
   role: UserRole
+  stakeId: string | null
   mustChangePassword: boolean
 }
 
@@ -57,6 +89,7 @@ export function toAuthUser(user: UserRecord): AuthUser {
     email: user.email,
     displayName: user.displayName,
     role: user.role,
+    stakeId: user.stakeId,
     mustChangePassword: user.mustChangePassword
   }
 }
