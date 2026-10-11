@@ -310,6 +310,32 @@ AGENTS.md · GEMINI.md             reglas para agentes de IA
 
 ## ✅ Pruebas y calidad
 
+### Migración desde el sistema anterior
+
+Con la BD destino migrada y `npm run db:seed:estructura` ejecutado, prepara una vista previa:
+
+```bash
+npm run etl:legacy -- --source "<DATABASE_URL_DEL_ORIGEN>" --dry-run --report .local/etl-preview.json
+```
+
+Revisa `tablas` y `rechazos` antes de cargar. El reporte solo contiene conteos, ID legado,
+motivo y, para líderes, rol y barrio; nunca nombre, contacto ni DNI. `--dry-run` no escribe en
+la BD destino. Para cargar, repite sin `--dry-run` y con otra ruta de reporte. La carga usa una
+transacción y se puede repetir sin duplicar filas. Los reportes existentes no se sobrescriben.
+
+Los líderes del origen no tienen DNI y se rechazan con `sin_documento`. Cuando haya documentos
+verificados, guarda `legacy_id,documento` en un CSV dentro de `scripts/etl/local/` (ignorado por
+git) y añade `--document-map scripts/etl/local/lideres.csv`. Un DNI inválido se rechaza. El
+script cifra el DNI con `DocumentProtector` y fusiona perfiles por su índice ciego.
+
+La estructura territorial del origen corresponde a la Estaca PAU y sus barrios ya cargados.
+No se migran cuentas de `users`; las referencias a usuarios quedan vacías. Las referencias
+textuales de líder y responsable que no se pueden verificar se informan como rechazos de
+asociación. Las tarjetas de Trello legadas no se marcan como sincronizadas sin confirmación
+externa; se informa cada caso en el reporte. Las URL de fotos legadas también se informan:
+`photo_key` exige una clave de almacenamiento privado, por lo que esas URL requieren una
+carga de archivos separada y no se copian como si fueran claves privadas.
+
 | Comando | Qué hace |
 |---|---|
 | `npm run start:dev` | API con recarga automática |

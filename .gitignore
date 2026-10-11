@@ -8,3 +8,5 @@ coverage/
 .local/
 .DS_Store
 scripts/data/
+scripts/etl/local/
+scripts/etl/reports/

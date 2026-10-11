@@ -119,6 +119,7 @@ por rol, auditoría de lecturas, derechos ARCO y consentimiento.
 ## 9. Modelo de datos
 
 Fuente de verdad: `src/database/schema/*.ts` (por dominio). Aquí solo se explica el porqué.
+El ETL legado vive en `scripts/etl/`: une personas por índice ciego de DNI, informa rechazos y permite vista previa sin escrituras.
 `audit_log` registra actor, acción, entidad y fecha; su metadata solo contiene nombres de campos permitidos.
 Finanzas suma importes `NUMERIC` en SQL y divide los egresos entre los registros de asistencia presente o tarde de las actividades con gasto; sin asistentes, el costo es `null`.
 
