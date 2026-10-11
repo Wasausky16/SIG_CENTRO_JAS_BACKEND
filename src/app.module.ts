@@ -11,6 +11,7 @@ import { CatalogosModule } from './modules/catalogos/catalogos.module'
 import { EstacasModule } from './modules/estacas/estacas.module'
 import { HealthModule } from './modules/health/health.module'
 import { UsuariosModule } from './modules/usuarios/usuarios.module'
+import { PersonasModule } from './modules/personas/personas.module'
 
 @Module({
   imports: [
@@ -23,7 +24,8 @@ import { UsuariosModule } from './modules/usuarios/usuarios.module'
     EstacasModule,
     BarriosModule,
     CatalogosModule,
-    UsuariosModule
+    UsuariosModule,
+    PersonasModule
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

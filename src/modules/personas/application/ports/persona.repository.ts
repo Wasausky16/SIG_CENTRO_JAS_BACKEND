@@ -1,0 +1,36 @@
+import type { StakeScope } from '../../../auth/domain/auth.domain'
+import type { Cargo, PerfilParticipante, PerfilVoluntario, Persona } from '../../domain/persona'
+
+export interface FiltroPersonas {
+  qNombre?: string
+  qDniIndice?: string
+  estacaId?: string
+  barrioId?: string
+  perfil?: 'participante' | 'voluntario' | 'lider'
+  activo?: boolean
+  personId?: string
+  page: number
+  limit: number
+}
+export type NuevaPersona = Omit<Persona, 'id' | 'activo' | 'creadoEn' | 'actualizadoEn'> & { creadoPor: string }
+export type CambiosPersona = Partial<Omit<NuevaPersona, 'creadoPor'>> & { activo?: boolean }
+
+export abstract class PersonaRepository {
+  abstract listar(filtro: FiltroPersonas, scope: StakeScope): Promise<{ items: Persona[]; total: number }>
+  abstract buscar(id: string, scope: StakeScope): Promise<Persona | null>
+  abstract buscarPorIndice(indice: string): Promise<{ id: string } | null>
+  abstract personaDeUsuario(usuarioId: string): Promise<string | null>
+  abstract estacaActiva(id: string): Promise<boolean>
+  abstract barrioValido(id: string, estacaId: string): Promise<boolean>
+  abstract catalogoValido(id: string, tipo: 'volunteer_area' | 'volunteer_role'): Promise<boolean>
+  abstract cargoValido(id: string): Promise<boolean>
+  abstract crear(datos: NuevaPersona): Promise<Persona>
+  abstract editar(id: string, cambios: CambiosPersona, scope: StakeScope): Promise<Persona | null>
+  abstract participante(id: string): Promise<PerfilParticipante | null>
+  abstract guardarParticipante(id: string, datos: PerfilParticipante): Promise<PerfilParticipante>
+  abstract quitarParticipante(id: string): Promise<void>
+  abstract voluntario(id: string): Promise<PerfilVoluntario | null>
+  abstract guardarVoluntario(id: string, datos: PerfilVoluntario): Promise<PerfilVoluntario>
+  abstract cargos(id: string): Promise<Cargo[]>
+  abstract agregarCargo(id: string, datos: Omit<Cargo, 'id'>): Promise<Cargo>
+}

@@ -69,6 +69,7 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Autorización por roles (RBAC) | ✅ Listo | 7 roles, guardias globales |
 | Estacas | ✅ Listo | Alta, consulta, edición y desactivación lógica |
 | Barrios y catálogos | ✅ Listo | Gestión territorial y listas editables |
+| Personas y perfiles | ✅ Listo | Padrón único, DNI protegido, búsqueda y alcance por Estaca |
 | Usuarios (CRUD) | 🔜 Siguiente | Con reglas anti escalada de privilegios |
 | Participantes, actividades, asistencia | 🔜 Planificado | Migración desde el sistema actual |
 | Finanzas, proveedores, reuniones, acuerdos | 🔜 Planificado | |
@@ -179,6 +180,15 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `GET` | `/api/v1/catalogos?tipo=` | Sesión | Lista elementos de catálogo activos |
 | `POST` | `/api/v1/catalogos` | `admin`, `presidenta`, `secretaria` | Crea un elemento de catálogo |
 | `PATCH` | `/api/v1/catalogos/:id` | `admin`, `presidenta`, `secretaria` | Edita un elemento de catálogo |
+| `GET` | `/api/v1/personas?q=&estacaId=&barrioId=&perfil=&activo=&page=&limit=` | Sesión; voluntario solo ficha propia | Busca y pagina personas; DNI siempre enmascarado |
+| `GET` | `/api/v1/personas/:id` | Sesión; voluntario solo ficha propia | Consulta una persona y sus perfiles |
+| `POST` | `/api/v1/personas` | Roles de edición | Crea una persona |
+| `PATCH` | `/api/v1/personas/:id` | Roles de edición | Edita una persona |
+| `POST` | `/api/v1/personas/:id/desactivar` | Roles de edición | Desactiva una persona |
+| `PUT` | `/api/v1/personas/:id/perfil-participante` | Roles de edición | Guarda perfil participante |
+| `DELETE` | `/api/v1/personas/:id/perfil-participante` | Roles de edición | Quita perfil participante |
+| `PUT` | `/api/v1/personas/:id/perfil-voluntario` | Roles de edición | Guarda perfil voluntario |
+| `POST` | `/api/v1/personas/:id/cargos` | Roles de edición | Agrega un cargo existente |
 
 Ejemplo de sesión:
 

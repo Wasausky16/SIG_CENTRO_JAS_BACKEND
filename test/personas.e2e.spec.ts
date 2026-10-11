@@ -1,0 +1,166 @@
+import 'reflect-metadata'
+import { Test } from '@nestjs/testing'
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
+import { AppModule } from '../src/app.module'
+import { configureApp } from '../src/bootstrap'
+import { PasswordHasher, SessionRepository, UserRepository } from '../src/modules/auth/application/ports/auth.ports'
+import type { UserRole } from '../src/modules/auth/domain/auth.domain'
+import { BcryptPasswordHasher } from '../src/modules/auth/infrastructure/security.adapters'
+import { PersonaRepository } from '../src/modules/personas/application/ports/persona.repository'
+import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
+import { PersonasEnMemoria } from './support/in-memory-personas'
+
+const A = '11111111-1111-4111-8111-111111111111'
+const B = '22222222-2222-4222-8222-222222222222'
+const BARRIO_A = '33333333-3333-4333-8333-333333333333'
+const BARRIO_B = '44444444-4444-4444-8444-444444444444'
+const AREA = '55555555-5555-4555-8555-555555555555'
+const ROL = '66666666-6666-4666-8666-666666666666'
+const CARGO = '77777777-7777-4777-8777-777777777777'
+const ORIGEN = 'http://localhost:4000'
+const CLAVE = 'clave-sintetica-segura-1'
+
+describe('personas (HTTP)', () => {
+  let app: NestFastifyApplication
+  const usuarios = new InMemoryUsers()
+  const sesiones = new InMemorySessions()
+  const hasher = new BcryptPasswordHasher(4)
+  const personas = new PersonasEnMemoria()
+  const cookies: Record<string, string> = {}
+  const ids: Record<string, string> = {}
+
+  const pedir = (method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string,
+    cookie?: string, payload?: object) => app.inject({
+      method, url, headers: { origin: ORIGEN, ...(cookie ? { cookie } : {}) }, payload
+    })
+  const crear = (dni: string, nombreCompleto: string, estacaId = A, barrioId: string | null = BARRIO_A) => ({
+    dni, nombreCompleto, estacaId, barrioId, telefono: '900000001', correo: 'persona@example.test'
+  })
+
+  beforeAll(async () => {
+    personas.estacas.add(A); personas.estacas.add(B)
+    personas.barrios.set(BARRIO_A, A); personas.barrios.set(BARRIO_B, B)
+    personas.catalogos.set(AREA, 'volunteer_area'); personas.catalogos.set(ROL, 'volunteer_role')
+    personas.posiciones.add(CARGO)
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(UserRepository).useValue(usuarios)
+      .overrideProvider(SessionRepository).useValue(sesiones)
+      .overrideProvider(PasswordHasher).useValue(hasher)
+      .overrideProvider(PersonaRepository).useValue(personas)
+      .compile()
+    app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
+    await configureApp(app)
+    await app.init()
+    await app.getHttpAdapter().getInstance().ready()
+    for (const [rol, estacaId] of [
+      ['admin', null], ['coordinador', A], ['voluntario', A], ['lectura', A], ['sinestaca', null]
+    ] as const) {
+      const role: UserRole = rol === 'sinestaca' ? 'lectura' : rol
+      const usuario = await usuarios.create({ email: `${rol}@example.test`, displayName: rol,
+        role, passwordHash: await hasher.hash(CLAVE), mustChangePassword: false })
+      usuario.stakeId = estacaId
+      ids[rol] = usuario.id
+      const login = await pedir('POST', '/api/v1/auth/login', undefined,
+        { email: usuario.email, password: CLAVE })
+      cookies[rol] = String(login.headers['set-cookie']).split(';')[0]
+    }
+  })
+  afterAll(async () => { await app.close() })
+
+  it('exige sesión, impide escrituras de lectura y permite las rutas al editor', async () => {
+    const id = crypto.randomUUID()
+    const rutas = [
+      ['GET', '/api/v1/personas'], ['GET', `/api/v1/personas/${id}`],
+      ['POST', '/api/v1/personas'], ['PATCH', `/api/v1/personas/${id}`],
+      ['POST', `/api/v1/personas/${id}/desactivar`],
+      ['PUT', `/api/v1/personas/${id}/perfil-participante`],
+      ['PUT', `/api/v1/personas/${id}/perfil-voluntario`],
+      ['POST', `/api/v1/personas/${id}/cargos`],
+      ['DELETE', `/api/v1/personas/${id}/perfil-participante`]
+    ] as const
+    for (const [metodo, ruta] of rutas) {
+      expect((await pedir(metodo, ruta)).statusCode).toBe(401)
+      if (metodo !== 'GET') expect((await pedir(metodo, ruta, cookies.lectura)).statusCode).toBe(403)
+    }
+    expect((await pedir('GET', '/api/v1/personas', cookies.admin)).statusCode).toBe(200)
+  })
+
+  it('cifra, enmascara, busca por índice, pagina y protege duplicados', async () => {
+    const uno = await pedir('POST', '/api/v1/personas', cookies.admin, crear('10000001', 'Persona Uno'))
+    expect(uno.statusCode).toBe(201)
+    expect(uno.json().dni).toBe('****0001')
+    expect(JSON.stringify(uno.json())).not.toContain('10000001')
+    const id: string = uno.json().id
+    const cifrado = personas.datos.find((p) => p.id === id)!
+    expect(cifrado.dniCifrado).toMatch(/^v1:/)
+    expect(cifrado.dniCifrado).not.toContain('10000001')
+    expect(cifrado.dniIndice).toMatch(/^[0-9a-f]{64}$/)
+    const dos = await pedir('POST', '/api/v1/personas', cookies.admin,
+      crear('10000002', 'Persona Dos', B, BARRIO_B))
+    expect(dos.statusCode).toBe(201)
+    const duplicado = await pedir('POST', '/api/v1/personas', cookies.admin, crear('10000001', 'Otra Persona'))
+    expect(duplicado.statusCode).toBe(409)
+    expect(JSON.stringify(duplicado.json())).not.toContain(id)
+    const busqueda = await pedir('GET', '/api/v1/personas?q=10000001', cookies.admin)
+    expect(busqueda.json().items.map((p: { id: string }) => p.id)).toEqual([id])
+    const nombre = await pedir('GET', '/api/v1/personas?q=persona&limit=1', cookies.admin)
+    expect(nombre.json()).toMatchObject({ total: 2, limit: 1 })
+    expect(nombre.json().items).toHaveLength(1)
+    expect((await pedir('GET', '/api/v1/personas?limit=101', cookies.admin)).statusCode).toBe(400)
+    expect((await pedir('GET', '/api/v1/personas/no-uuid', cookies.admin)).statusCode).toBe(400)
+    expect((await pedir('GET', '/api/v1/personas', cookies.sinestaca)).json().items).toHaveLength(0)
+    expect((await pedir('GET', `/api/v1/personas/${id}`, cookies.lectura)).json())
+      .toMatchObject({ dni: '****0001', telefono: '****', correo: '****', direccion: null })
+    ids.personaA = id
+    ids.personaB = dos.json().id
+  })
+
+  it('limita a la Estaca propia y el voluntario solo ve su ficha', async () => {
+    const a = ids.personaA; const b = ids.personaB
+    expect((await pedir('GET', '/api/v1/personas', cookies.coordinador)).json().items)
+      .toHaveLength(1)
+    expect((await pedir('GET', `/api/v1/personas/${b}`, cookies.coordinador)).statusCode).toBe(404)
+    expect((await pedir('PATCH', `/api/v1/personas/${a}`, cookies.coordinador,
+      { nombreCompleto: 'Persona Propia' })).statusCode).toBe(200)
+    expect((await pedir('PATCH', `/api/v1/personas/${b}`, cookies.coordinador,
+      { nombreCompleto: 'Intento' })).statusCode).toBe(404)
+    expect((await pedir('POST', '/api/v1/personas', cookies.coordinador,
+      crear('10000003', 'Persona Ajena', B, BARRIO_B))).statusCode).toBe(403)
+    expect((await pedir('PATCH', `/api/v1/personas/${a}`, cookies.coordinador,
+      { estacaId: B, barrioId: BARRIO_B })).statusCode).toBe(403)
+    personas.cuentas.set(ids.voluntario, a)
+    expect((await pedir('GET', '/api/v1/personas', cookies.voluntario)).json().items).toHaveLength(1)
+    expect((await pedir('GET', `/api/v1/personas/${a}`, cookies.voluntario)).statusCode).toBe(200)
+    expect((await pedir('GET', `/api/v1/personas/${b}`, cookies.voluntario)).statusCode).toBe(404)
+  })
+
+  it('valida territorio, edita DNI, administra perfiles y desactiva', async () => {
+    const id = ids.personaA
+    expect((await pedir('POST', '/api/v1/personas', cookies.admin,
+      crear('10000004', 'Barrio Errado', A, BARRIO_B))).statusCode).toBe(400)
+    expect((await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
+      { dni: '10000002' })).statusCode).toBe(409)
+    const editada = await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
+      { dni: '10000005', nombreCompleto: 'Persona Editada' })
+    expect(editada.statusCode).toBe(200)
+    expect(editada.json().dni).toBe('****0005')
+    expect((await pedir('GET', '/api/v1/personas?q=10000005', cookies.admin)).json().total).toBe(1)
+    expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-participante`, cookies.admin,
+      { estado: 'Activo', talentos: ['Música'] })).statusCode).toBe(200)
+    expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin,
+      { areaId: ROL, rolId: AREA })).statusCode).toBe(400)
+    expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin,
+      { areaId: AREA, rolId: ROL })).statusCode).toBe(200)
+    expect((await pedir('POST', `/api/v1/personas/${id}/cargos`, cookies.admin,
+      { positionId: crypto.randomUUID() })).statusCode).toBe(404)
+    expect((await pedir('POST', `/api/v1/personas/${id}/cargos`, cookies.admin,
+      { positionId: CARGO, estacaId: A, barrioId: BARRIO_A })).statusCode).toBe(201)
+    const detalle = await pedir('GET', `/api/v1/personas/${id}`, cookies.admin)
+    expect(detalle.json()).toMatchObject({ participante: { estado: 'Activo' },
+      voluntario: { areaId: AREA }, cargos: [{ positionId: CARGO }] })
+    expect((await pedir('GET', '/api/v1/personas?perfil=participante', cookies.admin)).json().total).toBe(1)
+    expect((await pedir('DELETE', `/api/v1/personas/${id}/perfil-participante`, cookies.admin)).statusCode).toBe(204)
+    expect((await pedir('POST', `/api/v1/personas/${id}/desactivar`, cookies.admin)).json().activo).toBe(false)
+    expect((await pedir('GET', '/api/v1/personas?activo=false', cookies.admin)).json().total).toBe(1)
+  })
+})
