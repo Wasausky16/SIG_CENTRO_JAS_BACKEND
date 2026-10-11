@@ -55,7 +55,7 @@ describe('Autenticación y autorización (HTTP)', () => {
       .useValue(hasher)
       // Estacas sin BD: aquí solo se prueba autenticación y permisos.
       .overrideProvider(EstacaRepository)
-      .useValue({ listar: async () => [], buscarPorNombre: async () => null, crear: async () => null })
+      .useValue({ listar: async () => [], buscarPorNombre: async () => null, buscarPorCodigo: async () => null, crear: async () => null })
       .compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
     await configureApp(app)
@@ -111,7 +111,7 @@ describe('Autenticación y autorización (HTTP)', () => {
       method: 'POST',
       url: '/api/v1/estacas',
       headers: { cookie: cookieFrom(voluntario), origin: ORIGIN },
-      payload: { nombre: 'Estaca de prueba' }
+      payload: { codigo: 'TST', nombre: 'Estaca de prueba' }
     })
     expect(forbidden.statusCode).toBe(403)
   })

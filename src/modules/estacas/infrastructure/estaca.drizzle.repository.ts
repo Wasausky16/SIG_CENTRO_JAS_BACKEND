@@ -9,7 +9,9 @@ type Fila = typeof stakes.$inferSelect
 
 const aDominio = (fila: Fila): Estaca => ({
   id: fila.id,
+  codigo: fila.code,
   nombre: fila.name,
+  activa: fila.isActive,
   creadaEn: fila.createdAt
 })
 
@@ -34,8 +36,20 @@ export class EstacaDrizzleRepository extends EstacaRepository {
     return fila ? aDominio(fila) : null
   }
 
-  async crear(nombre: string): Promise<Estaca> {
-    const [fila] = await this.db.insert(stakes).values({ name: nombre }).returning()
+  async buscarPorCodigo(codigo: string): Promise<Estaca | null> {
+    const [fila] = await this.db
+      .select()
+      .from(stakes)
+      .where(sql`lower(${stakes.code}) = lower(${codigo})`)
+      .limit(1)
+    return fila ? aDominio(fila) : null
+  }
+
+  async crear(datos: { codigo: string; nombre: string }): Promise<Estaca> {
+    const [fila] = await this.db
+      .insert(stakes)
+      .values({ code: datos.codigo, name: datos.nombre })
+      .returning()
     return aDominio(fila)
   }
 }

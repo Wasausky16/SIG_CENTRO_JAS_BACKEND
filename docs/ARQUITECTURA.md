@@ -115,7 +115,73 @@ Lo que el esqueleto ya aplica, y por qué importa para la Ley 29733:
 Pendiente (ver README, "Estado"): autenticación y roles, alcance por Estaca, cifrado de DNI, enmascarado
 por rol, auditoría de lecturas, derechos ARCO y consentimiento.
 
-## 9. Decisiones registradas
+## 9. Modelo de datos
+
+Fuente de verdad: `src/database/schema/*.ts` (por dominio). Aquí solo se explica el porqué.
+
+```mermaid
+erDiagram
+    STAKES ||--o{ WARDS : "tiene"
+    STAKES ||--o{ PEOPLE : "agrupa"
+    WARDS  ||--o{ PEOPLE : "pertenece"
+    PEOPLE ||--o| PARTICIPANT_PROFILES : "es"
+    PEOPLE ||--o| VOLUNTEER_PROFILES : "es"
+    PEOPLE ||--o{ LEADER_ASSIGNMENTS : "ocupa"
+    LEADERSHIP_POSITIONS ||--o{ LEADER_ASSIGNMENTS : "define"
+    USERS  }o--o| PEOPLE : "cuenta de"
+    USERS  }o--o| STAKES : "alcance"
+    USERS  ||--o{ SESSIONS : "abre"
+
+    STAKES ||--o{ ACTIVITIES : "organiza"
+    ACTIVITIES ||--o{ ACTIVITY_ASSIGNMENTS : "asigna"
+    PEOPLE ||--o{ ACTIVITY_ASSIGNMENTS : "participa"
+    ACTIVITIES ||--o{ ATTENDANCE : "registra"
+    PEOPLE ||--o{ ATTENDANCE : "asiste"
+    ACTIVITIES ||--o{ FINANCIAL_TRANSACTIONS : "gasta"
+    ACTIVITIES ||--o{ TASKS : "genera"
+
+    MEETINGS ||--o{ AGREEMENTS : "produce"
+    AGREEMENTS }o--o| TASKS : "se ejecuta en"
+    PEOPLE ||--o{ AGREEMENTS : "responsable"
+    SUPPLIERS ||--o{ SUPPLIER_PRICING_ITEMS : "cotiza"
+    PEOPLE ||--o{ CONSENTS : "otorga"
+    PEOPLE ||--o{ DATA_SUBJECT_REQUESTS : "ejerce ARCO"
+```
+
+### Decisiones
+
+| # | Decisión | Por qué |
+|---|---|---|
+| 1 | **`stakes` y `wards` son tablas**, no enums | Hay 7 Estacas y ~56 barrios; agregar uno no debe exigir una migración. Reemplaza al enum `jas_barrio` |
+| 2 | **Persona única (`people`)** con perfiles (`participant_profiles`, `volunteer_profiles`, `leader_assignments`) | Antes eran 4 tablas con el DNI duplicado y sin relación; una persona puede ser participante, voluntaria y líder a la vez |
+| 3 | **DNI cifrado + índice ciego HMAC** (`document_number_encrypted`, `document_number_hash`) | Permite buscar y garantizar unicidad sin guardar el DNI en claro (un SHA-256 simple de 8 dígitos se revierte por fuerza bruta) |
+| 4 | **Nada derivado se guarda**: asistencias de una persona, horas de voluntario, gasto de una actividad | Un contador guardado se desincroniza; se calcula en SQL |
+| 5 | **Relaciones reales en vez de arreglos** (`activity_assignments`, `meeting_attendees`) | Integridad referencial; los `text[]` de ids no pueden tener llaves foráneas |
+| 6 | **Acuerdos con responsable por FK y vínculo a tarea** | Es el problema central del PFC: dar seguimiento a lo acordado y llevarlo a Trello |
+| 7 | **`external_sync_status`** en tareas | El sistema anterior marcaba "sincronizado" con un id falso; ahora el estado es honesto (`fallida` guarda el error) |
+| 8 | **Catálogos editables en `catalog_items`** (áreas, roles, categorías, tipos) | Una sola tabla para listas que el negocio edita; los enums quedan solo para estados cerrados (estado, prioridad, tipo de movimiento) |
+| 9 | **`attendance.ward_id` es una instantánea** | Si la persona cambia de barrio, el histórico de asistencia no se reescribe |
+| 10 | **Reporte guardado = instantánea jsonb sin datos personales** | Es un registro histórico inmutable; el sistema anterior copiaba nombre y DNI en cada reporte |
+| 11 | **`consents` y `data_subject_requests`** | Soporte estructural de consentimiento y derechos ARCO de la Ley 29733 |
+| 12 | **Integraciones a nivel Centro/Estaca** (`integration_connections`) | Antes cada usuario tenía su propia conexión a Trello/Google (INT-03) |
+| 13 | **Restricciones en la BD**: importes > 0, calificación 1–5, unicidad sin distinguir mayúsculas | Los datos inválidos no deben poder entrar ni por error de código |
+
+### Alcance por Estaca (regla de permisos)
+
+| Rol | `users.stake_id` | Puede ver y editar |
+|---|---|---|
+| `admin`, `presidenta`, `secretaria`, `direccion` | `NULL` | Todas las Estacas |
+| `coordinador`, `voluntario`, `lectura` | **obligatorio** | Solo datos de su Estaca (y los del Centro en modo lectura) |
+
+Las filas con `stake_id = NULL` (actividades, reuniones, transacciones) son **del Centro**. El filtro por Estaca se aplica
+en el repositorio (nunca solo en el controlador), para que ningún módulo nuevo pueda olvidarlo.
+
+### Qué NO está resuelto todavía
+- `activities.approvals` sigue como `jsonb` hasta portar la regla de aprobaciones.
+- Las 7 Estacas y sus barrios reales deben cargarse con un *seed* (hoy solo se conoce Paucarpata y sus barrios).
+- La migración de datos desde el sistema anterior es una tarea aparte (ETL con *dry-run*).
+
+## 10. Decisiones registradas
 
 | # | Decisión | Alternativas descartadas |
 |---|---|---|

@@ -15,6 +15,13 @@
       "when": 1791708538445,
       "tag": "0001_mute_pride",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791710263295,
+      "tag": "0002_boring_dracula",
+      "breakpoints": true
     }
   ]
 }

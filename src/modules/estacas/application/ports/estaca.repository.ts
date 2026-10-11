@@ -5,5 +5,6 @@ import type { Estaca } from '../../domain/estaca'
 export abstract class EstacaRepository {
   abstract listar(): Promise<Estaca[]>
   abstract buscarPorNombre(nombre: string): Promise<Estaca | null>
-  abstract crear(nombre: string): Promise<Estaca>
+  abstract buscarPorCodigo(codigo: string): Promise<Estaca | null>
+  abstract crear(datos: { codigo: string; nombre: string }): Promise<Estaca>
 }

@@ -1,0 +1,128 @@
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid
+} from 'drizzle-orm/pg-core'
+import { catalogItems, people, stakes, users, wards } from './identity'
+
+export const activityStatus = pgEnum('activity_status', ['Planificada', 'En Curso', 'Finalizada', 'Cancelada'])
+
+export const activities = pgTable(
+  'activities',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    title: text('title').notNull(),
+    description: text('description'),
+    typeId: uuid('type_id').references(() => catalogItems.id),
+    // NULL = actividad del Centro (todas las Estacas).
+    stakeId: uuid('stake_id').references(() => stakes.id, { onDelete: 'restrict' }),
+    startDate: date('start_date'),
+    endDate: date('end_date'),
+    location: text('location'),
+    status: activityStatus('status').notNull().default('Planificada'),
+    coordinatorUserId: uuid('coordinator_user_id').references(() => users.id, { onDelete: 'set null' }),
+    // Presupuesto estimado. El gastado NO se guarda: se calcula en SQL desde las transacciones.
+    budgetEstimated: numeric('budget_estimated', { precision: 12, scale: 2 }),
+    targetBeneficiaries: integer('target_beneficiaries'),
+    objectives: text('objectives').array(),
+    // Pendiente de modelar cuando se porte la regla de aprobaciones (hoy es jsonb libre en el sistema anterior).
+    approvals: jsonb('approvals'),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    index('activities_stake_idx').on(t.stakeId),
+    index('activities_start_date_idx').on(t.startDate),
+    index('activities_status_idx').on(t.status)
+  ]
+)
+
+// Voluntarios asignados a una actividad (antes: arreglo de ids de texto sin integridad).
+export const activityAssignments = pgTable(
+  'activity_assignments',
+  {
+    activityId: uuid('activity_id')
+      .notNull()
+      .references(() => activities.id, { onDelete: 'cascade' }),
+    personId: uuid('person_id')
+      .notNull()
+      .references(() => people.id, { onDelete: 'cascade' }),
+    roleLabel: text('role_label')
+  },
+  (t) => [primaryKey({ columns: [t.activityId, t.personId] })]
+)
+
+export const activityChecklistItems = pgTable(
+  'activity_checklist_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    activityId: uuid('activity_id')
+      .notNull()
+      .references(() => activities.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    isDone: boolean('is_done').notNull().default(false),
+    position: integer('position').notNull().default(0)
+  },
+  (t) => [index('activity_checklist_activity_idx').on(t.activityId)]
+)
+
+export const attendanceStatus = pgEnum('attendance_status', ['Presente', 'Tarde', 'Ausente', 'Justificado'])
+
+export const attendance = pgTable(
+  'attendance',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    activityId: uuid('activity_id')
+      .notNull()
+      .references(() => activities.id, { onDelete: 'cascade' }),
+    personId: uuid('person_id')
+      .notNull()
+      .references(() => people.id, { onDelete: 'cascade' }),
+    sessionDate: date('session_date').notNull(),
+    // Barrio de la persona EN ESE MOMENTO (si luego cambia de barrio, el histórico no se altera).
+    wardId: uuid('ward_id').references(() => wards.id, { onDelete: 'set null' }),
+    status: attendanceStatus('status').notNull(),
+    notes: text('notes'),
+    recordedBy: uuid('recorded_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    uniqueIndex('attendance_activity_person_session_unique').on(t.activityId, t.personId, t.sessionDate),
+    index('attendance_person_idx').on(t.personId),
+    index('attendance_session_idx').on(t.sessionDate)
+  ]
+)
+
+// Reporte guardado: instantánea inmutable (aquí SÍ corresponde jsonb: es un registro histórico).
+// Sin DNI ni nombres: solo agregados por barrio.
+export const attendanceReports = pgTable(
+  'attendance_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    activityId: uuid('activity_id')
+      .notNull()
+      .references(() => activities.id, { onDelete: 'cascade' }),
+    sessionDate: date('session_date').notNull(),
+    totalExpected: integer('total_expected').notNull().default(0),
+    totalPresent: integer('total_present').notNull().default(0),
+    attendancePercentage: numeric('attendance_percentage', { precision: 5, scale: 2 }).notNull().default('0'),
+    wardBreakdown: jsonb('ward_breakdown').notNull().default([]),
+    notes: text('notes'),
+    generatedBy: uuid('generated_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [index('attendance_reports_activity_idx').on(t.activityId)]
+)

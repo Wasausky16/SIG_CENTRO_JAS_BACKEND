@@ -15,7 +15,9 @@ import { CrearEstacaDto, EstacaDto } from './estaca.dto'
 
 const aRespuesta = (estaca: Estaca) => ({
   id: estaca.id,
+  codigo: estaca.codigo,
   nombre: estaca.nombre,
+  activa: estaca.activa,
   creadaEn: estaca.creadaEn.toISOString()
 })
 
@@ -42,6 +44,6 @@ export class EstacasController {
   @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })
   @ApiForbiddenResponse({ description: 'Rol no autorizado' })
   async crear(@Body() dto: CrearEstacaDto) {
-    return aRespuesta(await this.crearEstaca.ejecutar(dto.nombre))
+    return aRespuesta(await this.crearEstaca.ejecutar({ codigo: dto.codigo, nombre: dto.nombre }))
   }
 }
