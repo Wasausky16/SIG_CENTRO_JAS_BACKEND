@@ -52,3 +52,6 @@ export class TerritorioInvalido extends Error {
 export class CatalogoInvalido extends Error {
   constructor() { super('El área o rol de voluntario no está activo o no corresponde') }
 }
+export class LimiteRevelacionesAlcanzado extends Error {
+  constructor() { super('Límite de revelaciones de documento alcanzado') }
+}

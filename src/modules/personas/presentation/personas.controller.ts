@@ -1,19 +1,20 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode,
-  NotFoundException, Param, Patch, Post, Put, Query
+  BadRequestException, Body, ConflictException, Controller, Delete, Get, Header, HttpCode,
+  HttpException, HttpStatus, NotFoundException, Param, Patch, Post, Put, Query, Req
 } from '@nestjs/common'
 import {
   ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse,
   ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery,
-  ApiTags, ApiUnauthorizedResponse
+  ApiTags, ApiUnauthorizedResponse, ApiResponse
 } from '@nestjs/swagger'
 import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
 import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarPersonas } from '../application/gestionar-personas.use-case'
-import { CatalogoInvalido, PersonaDuplicada, PersonaNoEncontrada, ReferenciaNoEncontrada, TerritorioInvalido } from '../domain/persona'
+import { CatalogoInvalido, LimiteRevelacionesAlcanzado, PersonaDuplicada, PersonaNoEncontrada, ReferenciaNoEncontrada, TerritorioInvalido } from '../domain/persona'
 import {
-  CargoDto, CargoRespuestaDto, CrearPersonaDto, EditarPersonaDto, ListaPersonasDto, ListarPersonasDto,
-  ParticipanteDto, PersonaDetalleDto, PersonaIdDto, PersonaRespuestaDto, VoluntarioDto
+  CargoDto, CargoRespuestaDto, CrearPersonaDto, DocumentoReveladoDto, EditarPersonaDto, ListaPersonasDto,
+  ListarPersonasDto, ParticipanteDto, PersonaDetalleDto, PersonaIdDto, PersonaRespuestaDto,
+  RevelarDocumentoDto, VoluntarioDto
 } from './persona.dto'
 
 const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
@@ -46,6 +47,20 @@ export class PersonasController {
   @ApiNotFoundResponse({ description: 'Persona no encontrada o fuera de alcance' })
   obtener(@Param() params: PersonaIdDto, @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
     return this.resolver(() => this.gestionar.obtener(params.id, actor, scope))
+  }
+
+  @Post(':id/revelar-documento')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Roles('admin', 'presidenta', 'secretaria')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: DocumentoReveladoDto, description: 'DNI completo; acceso auditado',
+    headers: { 'Cache-Control': { schema: { type: 'string', example: 'no-store' } } } })
+  @ApiNotFoundResponse({ description: 'Persona no encontrada o fuera de alcance' })
+  @ApiResponse({ status: 429, description: 'Más de 30 revelaciones en la última hora' })
+  revelarDocumento(@Param() params: PersonaIdDto, @Body() dto: RevelarDocumentoDto,
+    @Req() request: { ip: string }, @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
+    return this.resolver(() => this.gestionar.revelarDocumento(params.id, dto.motivo, request.ip, actor, scope))
   }
 
   @Post()
@@ -118,6 +133,9 @@ export class PersonasController {
         throw new NotFoundException(error.message)
       }
       if (error instanceof PersonaDuplicada) throw new ConflictException(error.message)
+      if (error instanceof LimiteRevelacionesAlcanzado) {
+        throw new HttpException(error.message, HttpStatus.TOO_MANY_REQUESTS)
+      }
       if (error instanceof TerritorioInvalido || error instanceof CatalogoInvalido) {
         throw new BadRequestException(error.message)
       }

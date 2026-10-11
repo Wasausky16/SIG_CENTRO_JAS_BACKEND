@@ -184,6 +184,7 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `PATCH` | `/api/v1/catalogos/:id` | `admin`, `presidenta`, `secretaria` | Edita un elemento de catálogo |
 | `GET` | `/api/v1/personas?q=&estacaId=&barrioId=&perfil=&activo=&page=&limit=` | Sesión; voluntario solo ficha propia | Busca y pagina personas; DNI siempre enmascarado |
 | `GET` | `/api/v1/personas/:id` | Sesión; voluntario solo ficha propia | Consulta una persona y sus perfiles |
+| `POST` | `/api/v1/personas/:id/revelar-documento` | `admin`, `presidenta`, `secretaria` | Revela el DNI completo con motivo obligatorio, auditoría persistente y límite de 30 por usuario/hora |
 | `POST` | `/api/v1/personas` | Roles de edición | Crea una persona |
 | `PATCH` | `/api/v1/personas/:id` | Roles de edición | Edita una persona |
 | `POST` | `/api/v1/personas/:id/desactivar` | Roles de edición | Desactiva una persona |

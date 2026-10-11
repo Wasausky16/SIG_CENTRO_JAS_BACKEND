@@ -4,7 +4,7 @@ import { AccessDeniedError } from '../../../common/domain-error'
 import { canWriteStake, type AuthUser, type StakeScope } from '../../auth/domain/auth.domain'
 import { DocumentProtector } from '../../proteccion-datos/application/ports/document-protector'
 import {
-  CatalogoInvalido, type Cargo, type PerfilParticipante, type PerfilVoluntario,
+  CatalogoInvalido, LimiteRevelacionesAlcanzado, type Cargo, type PerfilParticipante, type PerfilVoluntario,
   PersonaDuplicada, PersonaNoEncontrada, ReferenciaNoEncontrada, TerritorioInvalido, type Persona
 } from '../domain/persona'
 import { type CambiosPersona, type FiltroPersonas, PersonaRepository } from './ports/persona.repository'
@@ -49,6 +49,20 @@ export class GestionarPersonas {
       this.personas.participante(id), this.personas.voluntario(id), this.personas.cargos(id)
     ])
     return { ...this.respuesta(persona, actor), participante, voluntario, cargos }
+  }
+
+  async revelarDocumento(id: string, motivo: string, ip: string, actor: AuthUser, scope: StakeScope) {
+    const persona = await this.buscarVisible(id, actor, scope)
+    const desde = new Date(Date.now() - 60 * 60 * 1000)
+    const revelaciones = await this.auditLog.listar({
+      actorId: actor.id, accion: 'persona.documento.revelado', desde, page: 1, limit: 1
+    })
+    if (revelaciones.total >= 30) throw new LimiteRevelacionesAlcanzado()
+    await this.auditLog.recordOrFail({
+      actorUserId: actor.id, action: 'persona.documento.revelado', entity: 'persona', entityId: id,
+      metadata: { motivo }, ip
+    })
+    return { documento: this.dni.decrypt(persona.dniCifrado) }
   }
 
   async crear(datos: DatosPersona, actor: AuthUser, scope: StakeScope) {

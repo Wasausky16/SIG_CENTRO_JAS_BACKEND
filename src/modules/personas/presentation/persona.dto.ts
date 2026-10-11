@@ -4,6 +4,7 @@ import { z } from 'zod'
 const uuid = z.uuid()
 const fecha = z.iso.date()
 export const personaIdSchema = z.object({ id: uuid })
+export const revelarDocumentoSchema = z.strictObject({ motivo: z.string().trim().min(10).max(200) })
 export const listarPersonasSchema = z.object({
   q: z.string().trim().min(1).max(120).optional(),
   estacaId: uuid.optional(), barrioId: uuid.optional(),
@@ -59,6 +60,8 @@ const respuestaDetalle = respuestaPersona.extend({
 })
 
 export class PersonaIdDto extends createZodDto(personaIdSchema) {}
+export class RevelarDocumentoDto extends createZodDto(revelarDocumentoSchema) {}
+export class DocumentoReveladoDto extends createZodDto(z.object({ documento: z.string().regex(/^[0-9]{8}$/) })) {}
 export class ListarPersonasDto extends createZodDto(listarPersonasSchema) {}
 export class CrearPersonaDto extends createZodDto(crearPersonaSchema) {}
 export class EditarPersonaDto extends createZodDto(editarPersonaSchema) {}

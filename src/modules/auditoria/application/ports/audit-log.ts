@@ -3,13 +3,13 @@ export interface AuditEvent {
   action: string
   entity: string
   entityId?: string | null
-  metadata?: { campos?: string[] }
+  metadata?: { campos?: string[]; motivo?: string }
   ip?: string | null
 }
 
 export interface AuditEntry extends Required<Omit<AuditEvent, 'metadata'>> {
   id: string
-  metadata: { campos?: string[] }
+  metadata: { campos?: string[]; motivo?: string }
   createdAt: Date
 }
 

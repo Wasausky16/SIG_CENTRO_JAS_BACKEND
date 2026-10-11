@@ -4,9 +4,12 @@ const camposPermitidos = new Set([
   'email', 'displayName', 'role', 'stakeId'
 ])
 
-export function validarMetadata(metadata: { campos?: string[] } | undefined): void {
+export function validarMetadata(metadata: { campos?: string[]; motivo?: string } | undefined): void {
   if (!metadata) return
-  if (Object.keys(metadata).some((clave) => clave !== 'campos') ||
+  if (Object.keys(metadata).some((clave) => clave !== 'campos' && clave !== 'motivo') ||
+    (metadata.motivo !== undefined &&
+      (typeof metadata.motivo !== 'string' || metadata.motivo.trim().length < 10 ||
+        metadata.motivo.trim().length > 200)) ||
     (metadata.campos !== undefined &&
       (!Array.isArray(metadata.campos) || metadata.campos.some((campo) => !camposPermitidos.has(campo))))) {
     throw new Error('Metadata de auditoría no permitida')

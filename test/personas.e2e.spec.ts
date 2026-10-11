@@ -7,6 +7,7 @@ import { PasswordHasher, SessionRepository, UserRepository } from '../src/module
 import type { UserRole } from '../src/modules/auth/domain/auth.domain'
 import { BcryptPasswordHasher } from '../src/modules/auth/infrastructure/security.adapters'
 import { PersonaRepository } from '../src/modules/personas/application/ports/persona.repository'
+import { GestionarPersonas } from '../src/modules/personas/application/gestionar-personas.use-case'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 import { PersonasEnMemoria } from './support/in-memory-personas'
 import { AuditLogRepository } from '../src/modules/auditoria/application/ports/audit-log'
@@ -172,5 +173,57 @@ describe('personas (HTTP)', () => {
     ])
     expect(eventos[2].metadata).toEqual({ campos: ['nombreCompleto', 'dni'] })
     expect(JSON.stringify(eventos)).not.toContain('10000005')
+  })
+
+  it('revela el documento solo con sesión, rol, motivo y auditoría previa', async () => {
+    const ruta = `/api/v1/personas/${ids.personaA}/revelar-documento`
+    const motivo = 'Validación presencial de identidad'
+    expect((await pedir('POST', ruta, undefined, { motivo })).statusCode).toBe(401)
+    for (const rol of ['coordinador', 'voluntario', 'lectura']) {
+      expect((await pedir('POST', ruta, cookies[rol], { motivo })).statusCode).toBe(403)
+    }
+    for (const invalido of [{}, { motivo: 'corto' }, { motivo: 'a'.repeat(201) },
+      { motivo, dni: '10000005' }]) {
+      expect((await pedir('POST', ruta, cookies.admin, invalido)).statusCode).toBe(400)
+    }
+    expect((await pedir('POST', `/api/v1/personas/${crypto.randomUUID()}/revelar-documento`,
+      cookies.admin, { motivo })).statusCode).toBe(404)
+    expect((await pedir('POST', '/api/v1/personas/no-uuid/revelar-documento',
+      cookies.admin, { motivo })).statusCode).toBe(400)
+    const cantidad = audit.items.length
+    const respuesta = await pedir('POST', ruta, cookies.admin, { motivo })
+    expect(respuesta.statusCode).toBe(200)
+    expect(respuesta.headers['cache-control']).toBe('no-store')
+    expect(respuesta.json()).toEqual({ documento: '10000005' })
+    expect(audit.items).toHaveLength(cantidad + 1)
+    expect(audit.items.at(-1)).toMatchObject({
+      actorUserId: ids.admin, action: 'persona.documento.revelado', entity: 'persona',
+      entityId: ids.personaA, metadata: { motivo }, ip: '127.0.0.1'
+    })
+    expect(JSON.stringify(audit.items)).not.toContain('10000005')
+    audit.fallar = true
+    try {
+      const fallo = await pedir('POST', ruta, cookies.admin, { motivo })
+      expect(fallo.statusCode).toBe(500)
+      expect(fallo.body).not.toContain('10000005')
+      expect(audit.items).toHaveLength(cantidad + 1)
+    } finally { audit.fallar = false }
+  })
+
+  it('aplica alcance en la búsqueda y limita a 30 revelaciones por usuario por hora', async () => {
+    const gestionar = app.get(GestionarPersonas)
+    await expect(gestionar.revelarDocumento(ids.personaB, 'Validación de identidad', '127.0.0.1',
+      { id: ids.admin, role: 'admin', stakeId: null, email: 'admin@example.test',
+        displayName: 'admin', mustChangePassword: false }, { kind: 'stake', stakeId: A }))
+      .rejects.toThrow('Persona no encontrada')
+    const ruta = `/api/v1/personas/${ids.personaA}/revelar-documento`
+    for (let i = 1; i < 30; i++) {
+      expect((await pedir('POST', ruta, cookies.admin,
+        { motivo: 'Validación de identidad' })).statusCode).toBe(200)
+    }
+    const limitada = await pedir('POST', ruta, cookies.admin, { motivo: 'Validación de identidad' })
+    expect(limitada.statusCode).toBe(429)
+    expect(limitada.body).not.toContain('10000005')
+    expect(audit.items.filter((item) => item.action === 'persona.documento.revelado')).toHaveLength(30)
   })
 })
