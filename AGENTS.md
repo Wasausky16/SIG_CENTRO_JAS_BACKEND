@@ -35,9 +35,27 @@ Commits *Conventional Commits* en español. `git checkout dev && git pull` antes
 6. Si cambia lo descrito en `docs/` o el README, se actualiza en el mismo PR.
 7. Un solo documento de arquitectura: no se crean más `.md` sin necesidad.
 
+## Autenticación y permisos (ya implementados)
+- **Todo endpoint exige sesión por defecto.** `@Public()` solo para rutas públicas (login, health).
+- Restringe por rol con `@Roles('admin', 'presidenta', …)`. Sin `@Roles`, basta estar autenticado.
+- Obtén el usuario con `@CurrentUser()` y la sesión con `@CurrentSessionId()` (en `modules/auth/presentation/http.ts`).
+- Un usuario con `mustChangePassword` solo accede a rutas con `@AllowPendingPassword()`.
+- No leas `role` de la cookie ni del cliente: el guardia lo carga de la BD en cada petición.
+- Roles válidos: `admin`, `presidenta`, `secretaria`, `direccion`, `coordinador`, `voluntario`, `lectura` (`USER_ROLES`).
+
+## Cómo tomar una tarea (issues)
+1. Cada tarea es un *issue* con: objetivo, archivos que **sí** puedes tocar, archivos que **no**, criterios de aceptación y comandos.
+2. Lee **solo** `AGENTS.md`, el issue y los archivos que nombra; no explores el repo entero.
+3. `git checkout dev && git pull && git checkout -b agent/<tu-nombre>/<tarea>`.
+4. Implementa, corre `npm run lint && npm run typecheck && npm test`, y abre un PR hacia `dev` enlazando el issue (`Closes #N`).
+5. Si el issue pide algo fuera de tu alcance o ves un problema de diseño, **detente y coméntalo en el issue**; no lo resuelvas por tu cuenta.
+6. Nunca toques `.env`, secretos ni `main`/`dev`. No agregues dependencias sin que el issue lo diga.
+
 ## Reparto entre IAs
-| Agente | Responsabilidad |
-|---|---|
-| **Claude Code** | Contratos y arquitectura, autenticación/roles, modelo de datos, integraciones, revisión y fusión |
-| **Codex** | Módulos, endpoints, servicios, migraciones, importaciones/exportaciones, pruebas de API |
-| **Gemini (Antigravity)** | Verificación contra el frontend, pruebas de contrato en navegador, documentación de uso |
+| Agente | Responsabilidad | Etiqueta de issue |
+|---|---|---|
+| **Claude Code** | Contratos, arquitectura, seguridad y auth, modelo de datos, integraciones, revisión y fusión | `agente:claude` |
+| **Codex** | Módulos de negocio, endpoints, servicios, migraciones, importación/exportación, pruebas de API | `agente:codex` |
+| **Gemini (Antigravity)** | Verificación contra el frontend y el navegador, pruebas de contrato, documentación de uso | `agente:gemini` |
+
+Conflictos: quien es dueño de un archivo (ver issue) lo modifica; los demás piden el cambio en el issue.

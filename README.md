@@ -1,145 +1,344 @@
-# SIG CENTRO JAS — Backend
+<div align="center">
 
-API del **Sistema de Información Gerencial (SIG)** del Centro JAS Arequipa
-(JAS = Jóvenes Adultos Solteros). Gestiona participantes, actividades, asistencia, finanzas,
-proveedores, reuniones y acuerdos, y se integra con Trello y Google Calendar.
+<img src="docs/assets/banner.png" alt="SIG JAS — Sistema de Información Gerencial del Centro JAS Arequipa" width="100%">
 
-> Este repositorio es **solo el backend**. La interfaz web vive en
-> [`SIG_CENTRO_JAS_FRONTEND`](https://github.com/fransvargas/SIG_CENTRO_JAS_FRONTEND).
-> Se comunican únicamente por HTTP usando el contrato OpenAPI de este repo.
+# SIG CENTRO JAS · Backend
 
-## Tecnologías
+**API REST del Sistema de Información Gerencial del Centro JAS Arequipa.**
+Planes, asistencia, presupuesto y acuerdos directivos en un solo lugar, con seguridad por diseño.
 
-| Pieza | Tecnología | Para qué sirve |
+[![CI](https://github.com/fransvargas/SIG_CENTRO_JAS_BACKEND/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/fransvargas/SIG_CENTRO_JAS_BACKEND/actions/workflows/ci.yml)
+![Node](https://img.shields.io/badge/node-%E2%89%A522-5FA04E?logo=node.js&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![OpenAPI](https://img.shields.io/badge/OpenAPI-3-6BA539?logo=openapiinitiative&logoColor=white)
+![Licencia](https://img.shields.io/badge/licencia-propietaria-lightgrey)
+
+[Inicio rápido](#-inicio-rápido) ·
+[API](#-api) ·
+[Arquitectura](#-arquitectura) ·
+[Seguridad](#-seguridad) ·
+[Contribuir](#-flujo-de-trabajo) ·
+[Frontend](https://github.com/fransvargas/SIG_CENTRO_JAS_FRONTEND)
+
+</div>
+
+---
+
+## Tabla de contenidos
+
+- [Qué es](#-qué-es)
+- [Estado del proyecto](#-estado-del-proyecto)
+- [Arquitectura](#-arquitectura)
+- [Tecnologías](#-tecnologías)
+- [Inicio rápido](#-inicio-rápido)
+- [API](#-api)
+- [Configuración](#-configuración)
+- [Seguridad](#-seguridad)
+- [Estructura del proyecto](#-estructura-del-proyecto)
+- [Pruebas y calidad](#-pruebas-y-calidad)
+- [Flujo de trabajo](#-flujo-de-trabajo)
+- [Trabajo con agentes de IA](#-trabajo-con-agentes-de-ia)
+- [Hoja de ruta](#-hoja-de-ruta)
+
+## 📌 Qué es
+
+El Centro JAS Arequipa coordina a cerca de **871 voluntarios en 7 Estacas**. Este backend es el
+núcleo del sistema que les permite planificar actividades, registrar asistencia, controlar el
+presupuesto en soles y dar seguimiento a los acuerdos de las reuniones directivas.
+
+Es una **API REST** independiente: la interfaz web ([`SIG_CENTRO_JAS_FRONTEND`](https://github.com/fransvargas/SIG_CENTRO_JAS_FRONTEND))
+y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un contrato OpenAPI.
+
+**Principios**
+
+| | |
+|---|---|
+| **Modular** | Cada módulo es una carpeta autocontenida; agregar uno no obliga a tocar los demás. |
+| **Seguro por defecto** | Todo endpoint exige sesión salvo que se marque público explícitamente. |
+| **Contrato primero** | El OpenAPI se genera del código y es la única fuente de verdad del frontend. |
+| **Datos personales protegidos** | Pensado para la Ley 29733 dentro del marco OWASP. |
+
+## 🚦 Estado del proyecto
+
+| Módulo | Estado | Notas |
 |---|---|---|
-| Lenguaje | TypeScript | Código tipado, menos errores |
-| Framework | **NestJS 11** (sobre Fastify) | Organiza el código en módulos independientes |
-| Base de datos | **PostgreSQL 16** (SQL relacional) | Guarda los datos con integridad y consultas de reportes |
-| Acceso a datos | **Drizzle ORM** + drizzle-kit | Tablas y migraciones versionadas |
-| Validación | **zod** (+ nestjs-zod) | Valida entradas y genera la documentación de la API |
-| Documentación | **OpenAPI / Swagger UI** | Ver y probar los endpoints en el navegador |
-| Seguridad | helmet, rate-limit, CORS por lista | Cabeceras seguras y límite de peticiones (OWASP) |
-| Pruebas | Jest | Casos de uso y API |
-| CI | GitHub Actions | Lint, tipos, pruebas, build y contrato |
+| Esqueleto, configuración validada, CI | ✅ Listo | Variables validadas al arrancar |
+| Autenticación y sesiones | ✅ Listo | Cookie HttpOnly, bloqueo anti fuerza bruta |
+| Autorización por roles (RBAC) | ✅ Listo | 7 roles, guardias globales |
+| Estacas | ✅ Referencia | Módulo plantilla para los demás |
+| Usuarios (CRUD) | 🔜 Siguiente | Con reglas anti escalada de privilegios |
+| Participantes, actividades, asistencia | 🔜 Planificado | Migración desde el sistema actual |
+| Finanzas, proveedores, reuniones, acuerdos | 🔜 Planificado | |
+| Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
+| Auditoría persistente y derechos ARCO | 🔜 Planificado | Ley 29733 |
 
-## Requisitos
+## 🏛 Arquitectura
 
-- Node.js 22 o superior
-- Docker Desktop (para PostgreSQL local)
+El backend es un **monolito modular**: una sola aplicación desplegable, organizada en módulos
+aislados. Cada módulo sigue una arquitectura hexagonal pragmática.
 
-## Inicio rápido
+```mermaid
+flowchart LR
+    U([Navegador]) --> F[Frontend<br/>Nuxt]
+    F -- "HTTP · cookie de sesión" --> A
+
+    subgraph A [Backend · NestJS]
+        direction TB
+        G[Guardias globales<br/>origen → sesión → rol]
+        M1[auth]
+        M2[estacas]
+        M3[…nuevos módulos]
+        G --> M1 & M2 & M3
+    end
+
+    A --> DB[(PostgreSQL 16)]
+    A -. "puertos" .-> T[Trello]
+    A -. "puertos" .-> C[Google Calendar]
+```
+
+**Dentro de cada módulo** las dependencias apuntan hacia el dominio:
+
+```mermaid
+flowchart LR
+    P[presentation<br/>controladores · DTOs] --> AP[application<br/>casos de uso]
+    AP --> D[domain<br/>reglas del negocio]
+    AP -- puerto --> I[infrastructure<br/>Drizzle · bcrypt · Trello]
+```
+
+Más detalle y la guía para agregar un módulo: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+
+## 🧰 Tecnologías
+
+| Capa | Tecnología | Por qué |
+|---|---|---|
+| Lenguaje | TypeScript | Tipos de punta a punta |
+| Framework | NestJS 11 + Fastify | Módulos, inyección de dependencias, rendimiento |
+| Base de datos | PostgreSQL 16 (**SQL**) | Datos relacionados, integridad y reportes |
+| Acceso a datos | Drizzle ORM + drizzle-kit | Esquema y migraciones versionadas, SQL tipado |
+| Validación | zod + nestjs-zod | Una sola definición para validar y documentar |
+| Documentación | OpenAPI + Swagger UI | Endpoints visibles y probables |
+| Seguridad | bcryptjs, helmet, rate-limit, CORS | OWASP |
+| Pruebas | Jest | Casos de uso y flujo HTTP |
+| CI | GitHub Actions | Lint, tipos, pruebas, build, contrato |
+
+## 🚀 Inicio rápido
+
+**Requisitos:** Node.js ≥ 22 y Docker Desktop.
 
 ```bash
 git clone https://github.com/fransvargas/SIG_CENTRO_JAS_BACKEND.git
 cd SIG_CENTRO_JAS_BACKEND
 git checkout dev
 
-cp .env.example .env          # y completa los secretos (ver tabla abajo)
+cp .env.example .env              # completa SESSION_SECRET y APP_ENCRYPTION_KEY
 npm install
-docker compose up -d db       # PostgreSQL en el puerto 5433
-npm run db:migrate            # crea las tablas
-npm run start:dev             # API en http://localhost:4001
+docker compose up -d db           # PostgreSQL en el puerto 5433
+npm run db:migrate                # crea las tablas
+npm run auth:create-admin -- --email tu@correo.pe --name "Tu Nombre"
+npm run start:dev                 # http://localhost:4001
 ```
 
-Comprueba que funciona:
+El último comando de creación imprime una **contraseña temporal una sola vez**; al primer ingreso
+el sistema obliga a cambiarla.
+
+Comprueba que todo responde:
 
 | URL | Qué es |
 |---|---|
-| http://localhost:4001/health | El servicio está vivo |
-| http://localhost:4001/health/ready | Servicio + base de datos responden |
-| http://localhost:4001/docs | **Swagger UI**: todos los endpoints, probables desde el navegador |
+| <http://localhost:4001/health> | El servicio está vivo |
+| <http://localhost:4001/health/ready> | Servicio y base de datos responden |
+| <http://localhost:4001/docs> | **Swagger UI**: todos los endpoints, probables desde el navegador |
 
-## Variables de entorno
+> Genera secretos seguros con `openssl rand -base64 48`.
 
-Se definen en `.env` (copia de `.env.example`). Al arrancar, el backend **valida** todas y no inicia
-si falta una obligatoria (ver `src/config/env.ts`).
+## 🔌 API
+
+Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está en
+[`openapi/openapi.json`](openapi/openapi.json) y en `/docs`.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/health` | Público | Servicio vivo |
+| `GET` | `/health/ready` | Público | Servicio + base de datos |
+| `POST` | `/api/v1/auth/login` | Público | Inicia sesión (cookie HttpOnly) |
+| `POST` | `/api/v1/auth/logout` | Sesión | Cierra y revoca la sesión |
+| `GET` | `/api/v1/auth/me` | Sesión | Usuario actual |
+| `POST` | `/api/v1/auth/change-password` | Sesión | Cambia la contraseña y cierra las demás sesiones |
+| `GET` | `/api/v1/estacas` | Sesión | Lista las Estacas |
+| `POST` | `/api/v1/estacas` | `admin`, `presidenta`, `secretaria` | Crea una Estaca |
+
+Ejemplo de sesión:
+
+```bash
+# 1) Iniciar sesión y guardar la cookie
+curl -c cookies.txt -H "content-type: application/json" -H "origin: http://localhost:4000" \
+  -d '{"email":"tu@correo.pe","password":"…"}' http://localhost:4001/api/v1/auth/login
+
+# 2) Usar la sesión
+curl -b cookies.txt http://localhost:4001/api/v1/auth/me
+```
+
+**Roles:** `admin` · `presidenta` · `secretaria` · `direccion` · `coordinador` · `voluntario` · `lectura`.
+
+## ⚙️ Configuración
+
+Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend las valida al arrancar y
+**no inicia** si falta una obligatoria.
 
 | Variable | Obligatoria | Descripción |
-|---|---|---|
-| `DATABASE_URL` | Sí | Conexión a PostgreSQL |
-| `SESSION_SECRET` | Sí | Firma de sesiones (mín. 32 caracteres) |
-| `APP_ENCRYPTION_KEY` | Sí | Cifrado de credenciales y datos sensibles (mín. 32 caracteres) |
-| `PORT` | No (4001) | Puerto de la API |
-| `CORS_ORIGINS` | No | Orígenes del frontend permitidos, separados por coma |
-| `APP_PUBLIC_URL` | No | URL pública de esta API (redirect de OAuth) |
-| `ENABLE_DOCS` | No | Swagger UI; por defecto activo salvo en producción |
-| `RATE_LIMIT_MAX` | No (120) | Peticiones por minuto por IP |
-| `TRELLO_API_KEY`, `TRELLO_TOKEN` | No | Integración con Trello |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Integración con Google Calendar |
+|---|:---:|---|
+| `DATABASE_URL` | ✔ | Conexión a PostgreSQL |
+| `SESSION_SECRET` | ✔ | Firma el token de sesión (≥ 32 caracteres) |
+| `APP_ENCRYPTION_KEY` | ✔ | Cifrado de credenciales y datos sensibles (≥ 32 caracteres) |
+| `PORT` | | Puerto de la API (4001) |
+| `CORS_ORIGINS` | | Orígenes del frontend, separados por coma |
+| `APP_PUBLIC_URL` | | URL pública de esta API |
+| `SESSION_TTL_HOURS` | | Duración de la sesión, en horas (8) |
+| `ENABLE_DOCS` | | Swagger UI; activo salvo en producción |
+| `RATE_LIMIT_MAX` | | Peticiones por minuto por IP (120) |
+| `TRELLO_API_KEY`, `TRELLO_TOKEN` | | Integración con Trello |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Integración con Google Calendar |
 
-**Los secretos nunca se suben a git** (`.env` está ignorado). Genera uno con `openssl rand -base64 48`.
+## 🔐 Seguridad
 
-## Comandos
+El diseño sigue el marco **OWASP** como medio para cumplir el principio de seguridad de la
+**Ley 29733** (Protección de Datos Personales del Perú).
 
-| Comando | Qué hace |
+| Riesgo OWASP | Control implementado |
 |---|---|
-| `npm run start:dev` | API en modo desarrollo con recarga |
-| `npm run build` / `npm start` | Compila y ejecuta la versión de producción |
-| `npm run lint` | Revisa el estilo del código |
-| `npm run typecheck` | Revisa los tipos |
-| `npm test` | Ejecuta las pruebas |
-| `npm run db:generate` | Genera una migración a partir de `src/database/schema.ts` |
-| `npm run db:migrate` | Aplica las migraciones |
-| `npm run openapi:export` | Escribe el contrato en `openapi/openapi.json` (lo usa el frontend) |
+| **A01** Control de acceso roto | Todo endpoint exige sesión por defecto; roles con guardia global; rol leído de la BD en cada petición |
+| **A02** Fallas criptográficas | Contraseñas con bcrypt; token de sesión de 256 bits guardado solo como HMAC; cookie `__Host-` + `Secure` en producción |
+| **A03** Inyección | Validación zod en toda entrada; consultas parametrizadas (Drizzle) |
+| **A05** Mala configuración | Helmet, CORS por lista, variables validadas, Swagger apagable |
+| **A07** Fallas de autenticación | Bloqueo tras 5 intentos, error único anti-enumeración, contraseña temporal obligatoria de cambiar, sesiones revocables |
+| **CSRF** | Cookie `SameSite=Lax` + verificación de `Origin` en escrituras |
 
-## Estructura
+**Pendiente:** cifrado del DNI, enmascarado por rol, auditoría persistente, derechos ARCO,
+consentimiento y retención. Ver la [hoja de ruta](#-hoja-de-ruta).
+
+## 🗂 Estructura del proyecto
 
 ```
 src/
-  main.ts, bootstrap.ts     arranque y configuración global
-  app.module.ts             lista de módulos (aquí se registra uno nuevo)
-  config/                   variables de entorno validadas
-  common/                   piezas compartidas (errores, guardias)
-  database/                 schema Drizzle y conexión
-  modules/
-    health/                 estado del servicio
-    estacas/                módulo de referencia (copiar para uno nuevo)
-      domain/               reglas del negocio puras
-      application/          casos de uso + puertos (interfaces)
-      infrastructure/       adaptadores (base de datos, Trello, etc.)
-      presentation/         controladores HTTP y DTOs
-drizzle/                    migraciones generadas
-openapi/openapi.json        contrato de la API
-test/                       pruebas
-docs/ARQUITECTURA.md        la arquitectura explicada en simple
+├── main.ts · bootstrap.ts        arranque y configuración global
+├── app.module.ts                 aquí se registra cada módulo nuevo
+├── config/                       variables de entorno validadas (zod)
+├── common/                       errores de dominio y filtros
+├── database/                     schema Drizzle y conexión
+└── modules/
+    ├── auth/                     sesiones, login, guardias, roles
+    ├── estacas/                  módulo de referencia (copiar para uno nuevo)
+    │   ├── domain/               reglas del negocio puras
+    │   ├── application/          casos de uso + puertos
+    │   ├── infrastructure/       adaptadores (BD, servicios externos)
+    │   └── presentation/         controladores HTTP y DTOs
+    └── health/
+drizzle/                          migraciones generadas
+openapi/openapi.json              contrato de la API
+test/                             pruebas (casos de uso y HTTP)
+scripts/                          utilidades (crear admin, exportar OpenAPI)
+docs/ARQUITECTURA.md              arquitectura explicada en simple
+AGENTS.md · GEMINI.md             reglas para agentes de IA
 ```
 
-La arquitectura completa, cómo agregar un módulo y cómo escalar está en
-[`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+## ✅ Pruebas y calidad
 
-## Flujo de ramas
+| Comando | Qué hace |
+|---|---|
+| `npm run start:dev` | API con recarga automática |
+| `npm run build` · `npm start` | Compila y ejecuta producción |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Verificación de tipos |
+| `npm test` | Pruebas (casos de uso y flujo HTTP completo) |
+| `npm run db:generate` | Genera una migración desde `src/database/schema.ts` |
+| `npm run db:migrate` | Aplica migraciones |
+| `npm run openapi:export` | Regenera `openapi/openapi.json` |
+| `npm run auth:create-admin` | Crea el primer administrador |
 
+El CI ejecuta lint, tipos, pruebas, build y comprueba que `openapi/openapi.json` esté al día.
+
+## 🌿 Flujo de trabajo
+
+```mermaid
+gitGraph
+    commit id: "v0.1"
+    branch dev
+    checkout dev
+    commit id: "integración"
+    branch feat/usuarios
+    checkout feat/usuarios
+    commit id: "caso de uso"
+    commit id: "pruebas"
+    checkout dev
+    merge feat/usuarios
+    branch fix/bloqueo
+    checkout fix/bloqueo
+    commit id: "corrección"
+    checkout dev
+    merge fix/bloqueo
+    checkout main
+    merge dev tag: "v0.2.0"
 ```
-main   ← producción: solo recibe versiones estables desde dev (y se etiqueta vX.Y.Z)
- └─ dev ← integración: aquí se junta todo el trabajo
-     ├─ feat/<modulo>-<descripcion>     funcionalidad nueva
-     ├─ fix/<descripcion>               corrección de errores
-     ├─ refactor/…  test/…  docs/…  chore/…
-     └─ agent/<claude|codex|gemini>/<tarea>   trabajo de un agente de IA
+
+| Rama | Propósito |
+|---|---|
+| `main` | Producción. Solo recibe versiones estables desde `dev`, etiquetadas `vX.Y.Z` |
+| `dev` | Integración. Aquí se junta todo el trabajo |
+| `feat/…` `fix/…` `refactor/…` `test/…` `docs/…` `chore/…` | Una tarea pequeña, creada desde `dev` |
+| `agent/<claude\|codex\|gemini>/<tarea>` | Trabajo de un agente de IA |
+
+**Reglas**
+
+1. Nadie trabaja directo en `main` ni en `dev`: siempre una rama nueva desde `dev`.
+2. Una rama = una tarea. Se abre un **Pull Request hacia `dev`**.
+3. El PR pasa el CI y se fusiona con *squash*.
+4. Todo bug corregido incluye su prueba de regresión.
+5. Commits en [Conventional Commits](https://www.conventionalcommits.org/): `feat(asistencia): …`, `fix(auth): …`.
+
+## 🤖 Trabajo con agentes de IA
+
+Este repo está preparado para que **Claude Code, Codex y Gemini (Antigravity)** trabajen en paralelo sin
+pisarse. Cada tarea es un *issue* con alcance, archivos permitidos y criterios de aceptación.
+
+| Agente | Rol | Etiqueta |
+|---|---|---|
+| **Claude Code** | Arquitectura, seguridad, contratos, revisión | `agente:claude` |
+| **Codex** | Módulos, endpoints, migraciones, pruebas | `agente:codex` |
+| **Gemini (Antigravity)** | Verificación contra el frontend y documentación | `agente:gemini` |
+
+Para delegar una tarea, abre el CLI en la raíz del repo y pide:
+
+```text
+Lee AGENTS.md y resuelve el issue #<número>. Trabaja en una rama agent/<tu-nombre>/<tarea> desde dev.
 ```
 
-Reglas:
+Las reglas completas están en [`AGENTS.md`](AGENTS.md).
 
-1. **Nadie trabaja directo en `main` ni en `dev`.** Siempre una rama nueva desde `dev`.
-2. Una rama = una tarea pequeña. Se abre un **Pull Request hacia `dev`**.
-3. El PR debe pasar el CI (lint, tipos, pruebas, build) antes de fusionarse (*squash*).
-4. Cada corrección de bug lleva su prueba de regresión.
-5. Cuando `dev` está estable, se hace un PR `dev → main` y se etiqueta la versión.
-6. Commits en formato *Conventional Commits*: `feat(asistencia): …`, `fix(auth): …`, `docs: …`.
-7. Antes de empezar: `git checkout dev && git pull`.
+## 🗺 Hoja de ruta
 
-## Cómo conectar el frontend
-
-1. El frontend apunta a esta API con su variable `NUXT_PUBLIC_API_BASE_URL`.
-2. Esta API acepta al frontend con `CORS_ORIGINS`.
-3. El contrato es `openapi/openapi.json`: el frontend genera de él su cliente tipado, así un cambio de
-   contrato rompe el *typecheck* del frontend y no llega a producción.
-
-## Estado y próximos pasos
-
-- [x] Esqueleto: módulos, validación de entorno, OpenAPI, seguridad base, CI
-- [ ] Autenticación y roles (reemplaza la guardia que hoy responde 401)
-- [ ] Migrar módulos desde el sistema actual: usuarios, participantes, actividades, asistencia, finanzas…
+- [x] Esqueleto del backend, validación de entorno, OpenAPI y CI
+- [x] Autenticación, sesiones y RBAC
+- [ ] Gestión de usuarios con reglas anti escalada de privilegios
 - [ ] Entidad Estaca y alcance de permisos por Estaca
-- [ ] Integraciones (Trello, Google Calendar) detrás de puertos
-- [ ] Controles de privacidad (Ley 29733 dentro del marco OWASP): cifrado de DNI, enmascarado por rol, ARCO
+- [ ] Migración de módulos: participantes, actividades, asistencia, finanzas, proveedores, reuniones
+- [ ] Acuerdos directivos → tarjetas de Trello (con reporte honesto de fallos)
+- [ ] Auditoría persistente, cifrado de DNI, enmascarado por rol y derechos ARCO
+- [ ] Actas en PDF/Excel y carga masiva CSV con vista previa
+- [ ] Despliegue y respaldos
+
+## 🔗 Repositorios relacionados
+
+| Repo | Contenido |
+|---|---|
+| [`SIG_CENTRO_JAS_FRONTEND`](https://github.com/fransvargas/SIG_CENTRO_JAS_FRONTEND) | Interfaz web (Nuxt) |
+| `SIG_CENTRO_JAS_BACKEND` (este) | API REST |
+
+---
+
+<div align="center">
+
+Proyecto de fin de carrera · Universidad Católica de Santa María · Centro JAS Arequipa
+
+</div>
