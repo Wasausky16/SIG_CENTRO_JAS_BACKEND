@@ -10,7 +10,7 @@ export function crearBaseDePrueba() {
   const client = postgres(url, { max: 2, onnotice: () => undefined })
   const db = drizzle(client, { schema })
   const limpiar = async () => {
-    await client.unsafe('truncate table stakes, catalog_items, users, activities, financial_transactions, people restart identity cascade')
+    await client.unsafe('truncate table stakes, catalog_items, leadership_positions, users, activities, financial_transactions, people restart identity cascade')
   }
   return { db, limpiar, cerrar: () => client.end() }
 }

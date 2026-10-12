@@ -1,0 +1,38 @@
+import { createZodDto } from 'nestjs-zod'
+import { z } from 'zod'
+
+const uuid = z.uuid()
+const fecha = z.iso.date()
+export const comiteIdSchema = z.object({ id: uuid })
+export const listarComiteSchema = z.object({
+  q: z.string().trim().min(1).max(120).optional(),
+  cargo: uuid.optional(), activo: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20)
+})
+export const crearCargoComiteSchema = z.strictObject({
+  personaId: uuid, positionId: uuid, estacaId: uuid.nullable(), barrioId: uuid.nullable().default(null),
+  iniciaEn: fecha.nullable().default(null), terminaEn: fecha.nullable().default(null),
+  activo: z.boolean().default(true)
+}).refine((v) => !v.iniciaEn || !v.terminaEn || v.iniciaEn <= v.terminaEn,
+  'La fecha final debe ser posterior a la inicial')
+export const editarCargoComiteSchema = z.strictObject({
+  personaId: uuid.optional(), positionId: uuid.optional(), estacaId: uuid.nullable().optional(),
+  barrioId: uuid.nullable().optional(), iniciaEn: fecha.nullable().optional(),
+  terminaEn: fecha.nullable().optional(), activo: z.boolean().optional()
+}).refine((v) => Object.keys(v).length > 0, 'Se requiere al menos un cambio')
+const cargoRespuesta = z.object({
+  id: uuid, personaId: uuid, nombreCompleto: z.string(), positionId: uuid, cargo: z.string(),
+  estacaId: uuid.nullable(), barrioId: uuid.nullable(), iniciaEn: fecha.nullable(),
+  terminaEn: fecha.nullable(), activo: z.boolean()
+})
+const posicionRespuesta = z.object({ id: uuid, nombre: z.string(),
+  alcance: z.enum(['centro', 'estaca', 'barrio']), exclusiva: z.boolean() })
+export class ComiteIdDto extends createZodDto(comiteIdSchema) {}
+export class ListarComiteDto extends createZodDto(listarComiteSchema) {}
+export class CrearCargoComiteDto extends createZodDto(crearCargoComiteSchema) {}
+export class EditarCargoComiteDto extends createZodDto(editarCargoComiteSchema) {}
+export class CargoComiteRespuestaDto extends createZodDto(cargoRespuesta) {}
+export class ListaComiteDto extends createZodDto(z.object({ items: z.array(cargoRespuesta),
+  total: z.number().int(), page: z.number().int(), limit: z.number().int() })) {}
+export class PosicionComiteDto extends createZodDto(posicionRespuesta) {}

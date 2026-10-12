@@ -118,7 +118,7 @@ export class PersonasController {
   }
 
   @Post(':id/cargos')
-  @Roles(...EDITORES)
+  @Roles('admin', 'presidenta', 'secretaria')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiCreatedResponse({ type: CargoRespuestaDto })
   @ApiNotFoundResponse({ description: 'Persona o cargo no encontrado' })

@@ -32,5 +32,5 @@ export abstract class PersonaRepository {
   abstract voluntario(id: string): Promise<PerfilVoluntario | null>
   abstract guardarVoluntario(id: string, datos: PerfilVoluntario): Promise<PerfilVoluntario>
   abstract cargos(id: string): Promise<Cargo[]>
-  abstract agregarCargo(id: string, datos: Omit<Cargo, 'id'>): Promise<Cargo>
+  abstract agregarCargo(id: string, datos: Omit<Cargo, 'id'>, actorId: string): Promise<Cargo>
 }

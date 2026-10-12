@@ -150,7 +150,8 @@ export class GestionarPersonas {
     if (datos.barrioId && !await this.personas.barrioValido(datos.barrioId, persona.estacaId)) {
       throw new TerritorioInvalido()
     }
-    return this.personas.agregarCargo(id, datos)
+    if (!canWriteStake(scope, datos.estacaId)) throw new AccessDeniedError()
+    return this.personas.agregarCargo(id, datos, actor.id)
   }
 
   private async validarTerritorio(estacaId: string, barrioId: string | null) {

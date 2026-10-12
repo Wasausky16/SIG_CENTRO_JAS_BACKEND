@@ -1,0 +1,1 @@
+ALTER TABLE "leadership_positions" ADD COLUMN "is_exclusive" boolean DEFAULT false NOT NULL;

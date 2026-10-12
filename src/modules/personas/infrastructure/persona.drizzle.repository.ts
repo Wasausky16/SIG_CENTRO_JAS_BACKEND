@@ -1,14 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, exists, ilike } from 'drizzle-orm'
+import { and, asc, count, eq, exists, ilike, isNull, sql } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import {
-  catalogItems, leaderAssignments, leadershipPositions, participantProfiles,
+  auditLog, catalogItems, leaderAssignments, leadershipPositions, participantProfiles,
   people, stakes, users, volunteerProfiles, wards
 } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import type { Cargo, PerfilParticipante, PerfilVoluntario, Persona } from '../domain/persona'
 import { PersonaDuplicada } from '../domain/persona'
+import { CargoOcupado } from '../domain/comite'
 import { type CambiosPersona, type FiltroPersonas, type NuevaPersona, PersonaRepository } from '../application/ports/persona.repository'
 
 type Fila = typeof people.$inferSelect
@@ -155,10 +156,26 @@ export class PersonaDrizzleRepository extends PersonaRepository {
       .where(eq(leaderAssignments.personId, id)).orderBy(asc(leaderAssignments.id))
     return filas.map(aCargo)
   }
-  async agregarCargo(id: string, datos: Omit<Cargo, 'id'>) {
-    const [fila] = await this.db.insert(leaderAssignments).values({ personId: id, positionId: datos.positionId,
-      stakeId: datos.estacaId, wardId: datos.barrioId, startsOn: datos.iniciaEn, endsOn: datos.terminaEn,
-      isActive: datos.activo }).returning()
-    return aCargo(fila)
+  async agregarCargo(id: string, datos: Omit<Cargo, 'id'>, actorId: string) {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${datos.positionId + ':' +
+        (datos.estacaId ?? 'centro') + ':' + (datos.barrioId ?? '')}, 0))`)
+      const [posicion] = await tx.select({ exclusiva: leadershipPositions.isExclusive })
+        .from(leadershipPositions).where(eq(leadershipPositions.id, datos.positionId)).limit(1)
+      if (posicion?.exclusiva && datos.activo) {
+        const [ocupado] = await tx.select({ id: leaderAssignments.id }).from(leaderAssignments)
+          .where(and(eq(leaderAssignments.positionId, datos.positionId),
+            datos.estacaId ? eq(leaderAssignments.stakeId, datos.estacaId) : isNull(leaderAssignments.stakeId),
+            datos.barrioId ? eq(leaderAssignments.wardId, datos.barrioId) : isNull(leaderAssignments.wardId),
+            eq(leaderAssignments.isActive, true))).limit(1)
+        if (ocupado) throw new CargoOcupado()
+      }
+      const [fila] = await tx.insert(leaderAssignments).values({ personId: id, positionId: datos.positionId,
+        stakeId: datos.estacaId, wardId: datos.barrioId, startsOn: datos.iniciaEn, endsOn: datos.terminaEn,
+        isActive: datos.activo }).returning()
+      await tx.insert(auditLog).values({ actorUserId: actorId, action: 'comite.cargo.creado',
+        entity: 'cargo', entityId: fila.id, metadata: {} })
+      return aCargo(fila)
+    })
   }
 }

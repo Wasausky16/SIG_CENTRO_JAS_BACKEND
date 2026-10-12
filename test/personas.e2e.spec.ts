@@ -12,6 +12,7 @@ import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 import { PersonasEnMemoria } from './support/in-memory-personas'
 import { AuditLogRepository } from '../src/modules/auditoria/application/ports/audit-log'
 import { InMemoryAuditRepository } from './support/in-memory-audit'
+import { ComiteRepository } from '../src/modules/personas/application/ports/comite.repository'
 
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
@@ -30,6 +31,19 @@ describe('personas (HTTP)', () => {
   const hasher = new BcryptPasswordHasher(4)
   const personas = new PersonasEnMemoria()
   const audit = new InMemoryAuditRepository()
+  const comite = {
+    listar: jest.fn(async () => ({ items: [], total: 0 })),
+    posiciones: jest.fn(async () => []),
+    posicion: jest.fn(async () => ({ id: CARGO, nombre: 'Cargo sintético', alcance: 'estaca', exclusiva: false })),
+    persona: jest.fn(async () => ({ estacaId: A, activo: true })),
+    cargo: jest.fn(async () => null),
+    barrioValido: jest.fn(async () => true),
+    crear: jest.fn(async (datos: { personaId: string; positionId: string; estacaId: string }) => ({
+      id: CARGO, nombreCompleto: 'Persona sintética', cargo: 'Cargo sintético',
+      barrioId: null, iniciaEn: null, terminaEn: null, activo: true, ...datos
+    })),
+    editar: jest.fn(async () => null)
+  }
   const cookies: Record<string, string> = {}
   const ids: Record<string, string> = {}
 
@@ -51,6 +65,7 @@ describe('personas (HTTP)', () => {
       .overrideProvider(SessionRepository).useValue(sesiones)
       .overrideProvider(PasswordHasher).useValue(hasher)
       .overrideProvider(PersonaRepository).useValue(personas)
+      .overrideProvider(ComiteRepository).useValue(comite)
       .overrideProvider(AuditLogRepository).useValue(audit)
       .compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
@@ -71,6 +86,16 @@ describe('personas (HTTP)', () => {
     }
   })
   afterAll(async () => { await app.close() })
+
+  it('protege el comité por sesión y rol, y permite lectura y creación autorizadas', async () => {
+    expect((await pedir('GET', '/api/v1/comite')).statusCode).toBe(401)
+    expect((await pedir('POST', '/api/v1/comite')).statusCode).toBe(401)
+    expect((await pedir('GET', '/api/v1/comite', cookies.lectura)).statusCode).toBe(200)
+    const datos = { personaId: A, positionId: CARGO, estacaId: A }
+    expect((await pedir('POST', '/api/v1/comite', cookies.lectura, datos)).statusCode).toBe(403)
+    expect((await pedir('POST', '/api/v1/comite', cookies.coordinador, datos)).statusCode).toBe(403)
+    expect((await pedir('POST', '/api/v1/comite', cookies.admin, datos)).statusCode).toBe(201)
+  })
 
   it('exige sesión, impide escrituras de lectura y permite las rutas al editor', async () => {
     const id = crypto.randomUUID()

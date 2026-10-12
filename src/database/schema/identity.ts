@@ -207,6 +207,7 @@ export const leadershipPositions = pgTable('leadership_positions', {
   name: text('name').notNull().unique(),
   scope: positionScope('scope').notNull(),
   authorityLevel: authorityLevel('authority_level'),
+  isExclusive: boolean('is_exclusive').notNull().default(false),
   isActive: boolean('is_active').notNull().default(true)
 })
 

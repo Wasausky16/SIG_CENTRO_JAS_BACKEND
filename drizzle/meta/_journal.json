@@ -43,6 +43,13 @@
       "when": 1791790991564,
       "tag": "0005_sour_deathbird",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791792944501,
+      "tag": "0006_brainy_puff_adder",
+      "breakpoints": true
     }
   ]
 }
