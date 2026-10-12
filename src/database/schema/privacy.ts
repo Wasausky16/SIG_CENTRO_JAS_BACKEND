@@ -14,6 +14,7 @@ export const consents = pgTable(
       .references(() => people.id, { onDelete: 'cascade' }),
     purpose: text('purpose').notNull(),
     policyVersion: text('policy_version').notNull(),
+    channel: text('channel').notNull().default('no_registrado'),
     grantedAt: timestamp('granted_at', { withTimezone: true }).notNull().defaultNow(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     // Evidencia del consentimiento (p. ej. clave de un documento firmado en almacenamiento privado).

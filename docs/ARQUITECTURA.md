@@ -172,6 +172,16 @@ erDiagram
 | 12 | **Integraciones a nivel Centro/Estaca** (`integration_connections`) | Antes cada usuario tenía su propia conexión a Trello/Google (INT-03) |
 | 13 | **Restricciones en la BD**: importes > 0, calificación 1–5, unicidad sin distinguir mayúsculas | Los datos inválidos no deben poder entrar ni por error de código |
 
+El módulo `privacidad` conserva cada consentimiento con finalidad, versión, canal, fecha,
+registrador y revocación. Las solicitudes siguen `recibida → en_proceso → resuelta|rechazada`.
+El vencimiento se calcula desde la recepción: 20 días para acceso y 10 para los otros derechos,
+según el [artículo 69 del Reglamento de la Ley 29733](https://cdn.www.gob.pe/uploads/document/file/7568330/6426760-decreto-supremo-n-016-2024-jus-reglamento-de-la-ley-n-29733-ley-de-proteccion-de-datos-personales-publicado-nov-2024.pdf)
+(DS 016-2024-JUS). La respuesta de acceso
+enmascara el DNI y se audita antes de entregarse. Al resolver una cancelación se conserva la fila
+`people` y sus referencias: se vacían los campos de contacto y perfil personal, se reemplaza el
+documento por un valor sintético cifrado con índice aleatorio, se marca inactiva y se fija
+`anonymized_at`. El historial de consentimiento y solicitudes permanece enlazado.
+
 ### Alcance por Estaca (regla de permisos)
 
 | Rol | `users.stake_id` | Puede ver y editar |

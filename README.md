@@ -77,7 +77,7 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Reuniones, acuerdos y tareas | ✅ Listo | Alcance por Estaca; Trello sin configurar informa `fallida` |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
 | Auditoría persistente | ✅ Listo | Eventos de autenticación, personas y usuarios; consulta para admin y presidenta |
-| Derechos ARCO | 🔜 Planificado | Ley 29733 |
+| Derechos ARCO y consentimiento | ✅ Listo | Registro histórico, solicitudes con plazo, alcance por Estaca y auditoría |
 
 ## 🏛 Arquitectura
 
@@ -221,6 +221,13 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `GET`, `POST` | `/api/v1/tareas` | Sesión para leer; roles de edición para crear | Lista o crea tareas |
 | `GET`, `PATCH`, `DELETE` | `/api/v1/tareas/:id` | Sesión para leer; roles de edición para escribir | Consulta, edita o elimina una tarea |
 | `POST` | `/api/v1/tareas/:id/sincronizar` | Roles de edición | Intenta sincronizar y devuelve el estado real |
+| `GET`, `POST` | `/api/v1/privacidad/personas/:personaId/consentimientos` | Centro gestiona; coordinador lee su Estaca | Consulta y registra consentimiento por finalidad, versión y canal |
+| `POST` | `/api/v1/privacidad/consentimientos/:id/revocar` | `admin`, `presidenta`, `secretaria` | Revoca sin borrar el historial |
+| `GET` | `/api/v1/privacidad/solicitudes[/:id]` | Centro; coordinador solo su Estaca | Consulta solicitudes y plazos |
+| `POST` | `/api/v1/privacidad/personas/:personaId/solicitudes` | `admin`, `presidenta`, `secretaria` | Registra solicitud ARCO |
+| `POST` | `/api/v1/privacidad/solicitudes/:id/asignar` | `admin`, `presidenta`, `secretaria` | Asigna responsable y pasa a en proceso |
+| `POST` | `/api/v1/privacidad/solicitudes/:id/resolver` o `/rechazar` | `admin`, `presidenta`, `secretaria` | Finaliza con motivo |
+| `GET` | `/api/v1/privacidad/solicitudes/:id/acceso` | `admin`, `presidenta`, `secretaria` | Entrega datos con DNI enmascarado y audita el acceso |
 
 Las reuniones y tareas se filtran por Estaca; las del Centro son de solo lectura para roles de Estaca.
 Una tarea independiente indica `estacaId` al crearse. Cumplir un acuerdo y completar su tarea son
@@ -280,8 +287,7 @@ El módulo `proteccion-datos` ofrece cifrado AES-256-GCM del DNI, índice ciego 
 `v1:<nonce>:<tag>:<cipher>`; cada cifrado usa un nonce aleatorio. Los módulos que almacenen DNI
 deben usar este puerto y restringir el acceso al valor descifrado.
 
-**Pendiente:** integración del puerto con personas, enmascarado por rol, auditoría persistente, derechos ARCO,
-consentimiento y retención. Ver la [hoja de ruta](#-hoja-de-ruta).
+**Pendiente:** política de retención. Ver la [hoja de ruta](#-hoja-de-ruta).
 
 ## 🗂 Estructura del proyecto
 
