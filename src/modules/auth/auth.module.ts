@@ -4,6 +4,7 @@ import { ENV } from '../../config/config.module'
 import type { Env } from '../../config/env'
 import { Authenticate } from './application/authenticate.use-case'
 import { ChangePassword } from './application/change-password.use-case'
+import { UpdateProfile } from './application/update-profile.use-case'
 import { Login } from './application/login.use-case'
 import { Logout } from './application/logout.use-case'
 import {
@@ -29,6 +30,7 @@ import { SessionCookie } from './presentation/http'
     Logout,
     Authenticate,
     ChangePassword,
+    UpdateProfile,
     { provide: UserRepository, useClass: UserDrizzleRepository },
     { provide: SessionRepository, useClass: SessionDrizzleRepository },
     { provide: PasswordHasher, useFactory: () => new BcryptPasswordHasher(12) },

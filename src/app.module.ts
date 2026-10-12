@@ -19,6 +19,7 @@ import { FinanzasModule } from './modules/finanzas/finanzas.module'
 import { ProveedoresModule } from './modules/proveedores/proveedores.module'
 import { ReunionesModule } from './modules/reuniones/reuniones.module'
 import { TareasModule } from './modules/tareas/tareas.module'
+import { DashboardModule } from './modules/dashboard/dashboard.module'
 
 @Module({
   imports: [
@@ -39,7 +40,8 @@ import { TareasModule } from './modules/tareas/tareas.module'
     FinanzasModule,
     ProveedoresModule,
     ReunionesModule,
-    TareasModule
+    TareasModule,
+    DashboardModule
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

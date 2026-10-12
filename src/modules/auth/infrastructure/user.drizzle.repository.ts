@@ -75,4 +75,8 @@ export class UserDrizzleRepository extends UserRepository {
       .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
       .where(eq(users.id, id))
   }
+
+  async updateDisplayName(id: string, displayName: string) {
+    await this.db.update(users).set({ displayName, updatedAt: new Date() }).where(eq(users.id, id))
+  }
 }

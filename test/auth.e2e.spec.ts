@@ -14,6 +14,7 @@ import type { UserRole } from '../src/modules/auth/domain/auth.domain'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 import { AuditLogRepository } from '../src/modules/auditoria/application/ports/audit-log'
 import { InMemoryAuditRepository } from './support/in-memory-audit'
+import { PanelRepository } from '../src/modules/dashboard/application/ports/panel.repository'
 
 const ORIGIN = 'http://localhost:4000'
 const PASSWORD = 'una-clave-larga-de-prueba'
@@ -59,18 +60,34 @@ describe('Autenticación y autorización (HTTP)', () => {
       .overrideProvider(AuditLogRepository)
       .useValue(audit)
       // Estacas sin BD: aquí solo se prueba autenticación y permisos.
+      // Panel sin BD: aquí solo se prueban permisos y la forma de la respuesta.
+      .overrideProvider(PanelRepository)
+      .useValue({
+        resumen: async (_scope: unknown, conFinanzas: boolean) => ({
+          personas: { total: 0, participantesActivos: 0, voluntariosActivos: 0 },
+          actividades: { total: 0, enCurso: 0, proximas: 0, porEstado: [], siguientes: [] },
+          asistencia: { registros: 0, presentes: 0, porEstado: [] },
+          finanzas: conFinanzas ? { ingresos: '0.00', egresos: '0.00', balance: '0.00', mensual: [] } : null
+        }),
+        matriz: async () => ({ items: [], total: 0,
+          totales: { presupuesto: '0.00', gastado: '0.00', asistentesMeta: 0, asistentesReales: 0 } }),
+        matrizCompleta: async () => []
+      })
       .overrideProvider(EstacaRepository)
       .useValue({ listar: async () => [], buscarPorNombre: async () => null, buscarPorCodigo: async () => null, crear: async () => null })
       .compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
     // Esta suite ejercita muchos logins desde la misma IP; la cuota se prueba aparte.
-    const limiteOriginal = process.env.LOGIN_RATE_LIMIT_MAX
+    const originales = { login: process.env.LOGIN_RATE_LIMIT_MAX, global: process.env.RATE_LIMIT_MAX }
     process.env.LOGIN_RATE_LIMIT_MAX = '100'
+    process.env.RATE_LIMIT_MAX = '1000'
     try {
       await configureApp(app)
     } finally {
-      if (limiteOriginal === undefined) delete process.env.LOGIN_RATE_LIMIT_MAX
-      else process.env.LOGIN_RATE_LIMIT_MAX = limiteOriginal
+      if (originales.login === undefined) delete process.env.LOGIN_RATE_LIMIT_MAX
+      else process.env.LOGIN_RATE_LIMIT_MAX = originales.login
+      if (originales.global === undefined) delete process.env.RATE_LIMIT_MAX
+      else process.env.RATE_LIMIT_MAX = originales.global
     }
     await app.init()
     await app.getHttpAdapter().getInstance().ready()
@@ -253,5 +270,51 @@ describe('Autenticación y autorización (HTTP)', () => {
     expect(res.json().items.every((item: { action: string }) => item.action === 'auth.login.success')).toBe(true)
     expect((await app.inject({ method: 'GET', url: '/api/v1/auditoria?limit=101',
       headers: { cookie: presidenta } })).statusCode).toBe(400)
+  })
+  it('el panel exige sesión, oculta finanzas al voluntario y la plantilla es solo de gestión', async () => {
+    expect((await app.inject({ method: 'GET', url: '/api/v1/dashboard' })).statusCode).toBe(401)
+    expect((await app.inject({ method: 'GET', url: '/api/v1/plantilla' })).statusCode).toBe(401)
+    const voluntario = cookieFrom(await login('voluntario@centrojas.pe'))
+    const panelVoluntario = await app.inject({ method: 'GET', url: '/api/v1/dashboard', headers: { cookie: voluntario } })
+    expect(panelVoluntario.statusCode).toBe(200)
+    expect(panelVoluntario.json().finanzas).toBeNull()
+    expect((await app.inject({ method: 'GET', url: '/api/v1/plantilla', headers: { cookie: voluntario } })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'GET', url: '/api/v1/plantilla/exportar.csv',
+      headers: { cookie: voluntario } })).statusCode).toBe(403)
+    await seed('panel@centrojas.pe', 'presidenta')
+    const presidenta = cookieFrom(await login('panel@centrojas.pe'))
+    const panelGestion = await app.inject({ method: 'GET', url: '/api/v1/dashboard', headers: { cookie: presidenta } })
+    expect(panelGestion.statusCode).toBe(200)
+    expect(panelGestion.json().finanzas).not.toBeNull()
+    const csv = await app.inject({ method: 'GET', url: '/api/v1/plantilla/exportar.csv', headers: { cookie: presidenta } })
+    expect(csv.statusCode).toBe(200)
+    expect(String(csv.headers['content-type'])).toContain('text/csv')
+  })
+
+  it('PATCH /auth/me cambia solo el nombre visible y audita sin datos personales', async () => {
+    await seed('perfil@centrojas.pe', 'coordinador')
+    const cookie = cookieFrom(await login('perfil@centrojas.pe'))
+    const headers = { cookie, origin: ORIGIN }
+    const ok = await app.inject({ method: 'PATCH', url: '/api/v1/auth/me', headers,
+      payload: { displayName: 'Nombre Nuevo Sintético' } })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({ displayName: 'Nombre Nuevo Sintético', role: 'coordinador' })
+    const me = await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie } })
+    expect(me.json().displayName).toBe('Nombre Nuevo Sintético')
+    // No se puede escalar privilegios ni cambiar el correo desde el perfil propio.
+    for (const extra of [{ role: 'admin' }, { email: 'otro@centrojas.pe' }, { stakeId: null }]) {
+      const res = await app.inject({ method: 'PATCH', url: '/api/v1/auth/me', headers,
+        payload: { displayName: 'Nombre Nuevo Sintético', ...extra } })
+      expect(res.statusCode).toBe(400)
+    }
+    expect((await app.inject({ method: 'PATCH', url: '/api/v1/auth/me', headers,
+      payload: { displayName: 'ab' } })).statusCode).toBe(400)
+    expect((await app.inject({ method: 'PATCH', url: '/api/v1/auth/me', headers: { cookie, origin: 'http://malo.test' },
+      payload: { displayName: 'Nombre Nuevo Sintético' } })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'PATCH', url: '/api/v1/auth/me', headers: { origin: ORIGIN },
+      payload: { displayName: 'Nombre Nuevo Sintético' } })).statusCode).toBe(401)
+    const accion = audit.items.filter((i) => i.action === 'auth.perfil.editado')
+    expect(accion).toHaveLength(1)
+    expect(JSON.stringify(accion[0].metadata)).toBe('{"campos":["displayName"]}')
   })
 })

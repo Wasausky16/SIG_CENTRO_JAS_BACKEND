@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Patch,
   Post,
   Req,
   Res,
@@ -21,13 +22,14 @@ import {
 import { ChangePassword } from '../application/change-password.use-case'
 import { Login } from '../application/login.use-case'
 import { Logout } from '../application/logout.use-case'
+import { UpdateProfile } from '../application/update-profile.use-case'
 import {
   type AuthUser,
   InvalidCredentialsError,
   PasswordReusedError,
   WrongCurrentPasswordError
 } from '../domain/auth.domain'
-import { AuthUserDto, ChangePasswordDto, LoginDto, LoginResponseDto } from './auth.dto'
+import { AuthUserDto, ChangePasswordDto, LoginDto, LoginResponseDto, UpdateProfileDto } from './auth.dto'
 import {
   AllowPendingPassword,
   CurrentSessionId,
@@ -45,6 +47,7 @@ export class AuthController {
     private readonly login: Login,
     private readonly logout: Logout,
     private readonly changePassword: ChangePassword,
+    private readonly updateProfile: UpdateProfile,
     private readonly cookie: SessionCookie
   ) {}
 
@@ -97,6 +100,14 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })
   yo(@CurrentUser() user: AuthUser) {
     return user
+  }
+
+  @Patch('me')
+  @ApiCookieAuth('session')
+  @ApiOkResponse({ type: AuthUserDto, description: 'Datos propios actualizados (solo el nombre visible)' })
+  @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })
+  async editarPerfil(@Body() dto: UpdateProfileDto, @CurrentUser() user: AuthUser) {
+    return this.updateProfile.ejecutar(user, dto.displayName)
   }
 
   @Post('change-password')

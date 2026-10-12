@@ -24,7 +24,11 @@ export const authUserSchema = z.object({
 
 export const loginResponseSchema = z.object({ user: authUserSchema })
 
+// Solo el nombre visible: rol, correo y estado los administra un administrador.
+export const updateProfileSchema = z.strictObject({ displayName: z.string().trim().min(3).max(80) })
+
 export class LoginDto extends createZodDto(loginSchema) {}
+export class UpdateProfileDto extends createZodDto(updateProfileSchema) {}
 export class ChangePasswordDto extends createZodDto(changePasswordSchema) {}
 export class AuthUserDto extends createZodDto(authUserSchema) {}
 export class LoginResponseDto extends createZodDto(loginResponseSchema) {}

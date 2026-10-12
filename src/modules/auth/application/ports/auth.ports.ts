@@ -17,6 +17,7 @@ export abstract class UserRepository {
   abstract registerFailedLogin(id: string, attempts: number, lockedUntil: Date | null): Promise<void>
   abstract registerSuccessfulLogin(id: string, at: Date): Promise<void>
   abstract updatePassword(id: string, passwordHash: string): Promise<void>
+  abstract updateDisplayName(id: string, displayName: string): Promise<void>
 }
 
 export interface NewSession {

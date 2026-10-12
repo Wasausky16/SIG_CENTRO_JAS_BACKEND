@@ -46,6 +46,11 @@ export class InMemoryUsers extends UserRepository {
     const user = this.items.get(id)
     if (user) Object.assign(user, { passwordHash, mustChangePassword: false })
   }
+
+  async updateDisplayName(id: string, displayName: string) {
+    const user = this.items.get(id)
+    if (user) Object.assign(user, { displayName })
+  }
 }
 
 export class InMemorySessions extends SessionRepository {

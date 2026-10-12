@@ -217,6 +217,43 @@
         "tags": [
           "auth"
         ]
+      },
+      "patch": {
+        "operationId": "AuthController_editarPerfil",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Datos propios actualizados (solo el nombre visible)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/auth/change-password": {
@@ -4018,6 +4055,118 @@
           "tareas"
         ]
       }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "operationId": "DashboardController_resumen",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumenPanelDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/plantilla": {
+      "get": {
+        "operationId": "DashboardController_plantilla",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantillaDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/plantilla/exportar.csv": {
+      "get": {
+        "operationId": "DashboardController_exportar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "dashboard"
+        ]
+      }
     }
   },
   "info": {
@@ -4247,6 +4396,20 @@
           "stakeId",
           "mustChangePassword"
         ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "displayName"
+        ],
+        "additionalProperties": false
       },
       "ChangePasswordDto": {
         "type": "object",
@@ -8600,6 +8763,367 @@
           }
         },
         "additionalProperties": false
+      },
+      "ResumenPanelDto": {
+        "type": "object",
+        "properties": {
+          "personas": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "participantesActivos": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "voluntariosActivos": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "total",
+              "participantesActivos",
+              "voluntariosActivos"
+            ]
+          },
+          "actividades": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "enCurso": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "proximas": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "porEstado": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "estado": {
+                      "type": "string"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "estado",
+                    "total"
+                  ]
+                }
+              },
+              "siguientes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "codigo": {
+                      "type": "string"
+                    },
+                    "titulo": {
+                      "type": "string"
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "nullable": true
+                    },
+                    "estado": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "codigo",
+                    "titulo",
+                    "fecha",
+                    "estado"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "total",
+              "enCurso",
+              "proximas",
+              "porEstado",
+              "siguientes"
+            ]
+          },
+          "asistencia": {
+            "type": "object",
+            "properties": {
+              "registros": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "presentes": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "porEstado": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "estado": {
+                      "type": "string"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "estado",
+                    "total"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "registros",
+              "presentes",
+              "porEstado"
+            ]
+          },
+          "finanzas": {
+            "type": "object",
+            "properties": {
+              "ingresos": {
+                "type": "string"
+              },
+              "egresos": {
+                "type": "string"
+              },
+              "balance": {
+                "type": "string"
+              },
+              "mensual": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "mes": {
+                      "type": "string"
+                    },
+                    "ingresos": {
+                      "type": "string"
+                    },
+                    "egresos": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "mes",
+                    "ingresos",
+                    "egresos"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "ingresos",
+              "egresos",
+              "balance",
+              "mensual"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "personas",
+          "actividades",
+          "asistencia",
+          "finanzas"
+        ]
+      },
+      "PlantillaDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "codigo": {
+                  "type": "string"
+                },
+                "titulo": {
+                  "type": "string"
+                },
+                "fecha": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "nullable": true
+                },
+                "estado": {
+                  "type": "string"
+                },
+                "presupuestoEstimado": {
+                  "type": "string"
+                },
+                "gastado": {
+                  "type": "string"
+                },
+                "saldo": {
+                  "type": "string"
+                },
+                "asistentesMeta": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "asistentesReales": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "costoPorAsistente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tasaAsistencia": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "calificacion": {
+                  "type": "string",
+                  "enum": [
+                    "Excelente",
+                    "Bueno",
+                    "Regular",
+                    "Sobregiro"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "codigo",
+                "titulo",
+                "fecha",
+                "estado",
+                "presupuestoEstimado",
+                "gastado",
+                "saldo",
+                "asistentesMeta",
+                "asistentesReales",
+                "costoPorAsistente",
+                "tasaAsistencia",
+                "calificacion"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "totales": {
+            "type": "object",
+            "properties": {
+              "presupuesto": {
+                "type": "string"
+              },
+              "gastado": {
+                "type": "string"
+              },
+              "saldo": {
+                "type": "string"
+              },
+              "asistentesMeta": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "asistentesReales": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "costoPorAsistente": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tasaAsistencia": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "presupuesto",
+              "gastado",
+              "saldo",
+              "asistentesMeta",
+              "asistentesReales",
+              "costoPorAsistente",
+              "tasaAsistencia"
+            ]
+          },
+          "moneda": {
+            "type": "string",
+            "enum": [
+              "PEN"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "totales",
+          "moneda"
+        ]
       }
     }
   }
