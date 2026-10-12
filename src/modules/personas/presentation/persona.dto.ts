@@ -20,7 +20,6 @@ export const crearPersonaSchema = z.strictObject({
   correo: z.email().max(254).nullable().optional(),
   fechaNacimiento: fecha.nullable().optional(),
   direccion: z.string().trim().max(500).nullable().optional(),
-  fotoClave: z.string().trim().max(500).nullable().optional(),
   contactoEmergenciaNombre: z.string().trim().max(200).nullable().optional(),
   contactoEmergenciaTelefono: z.string().trim().max(40).nullable().optional(),
   estacaId: uuid, barrioId: uuid.nullable().optional(),

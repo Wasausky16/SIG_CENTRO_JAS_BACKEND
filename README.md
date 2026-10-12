@@ -185,6 +185,7 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `PATCH` | `/api/v1/catalogos/:id` | `admin`, `presidenta`, `secretaria` | Edita un elemento de catálogo |
 | `GET` | `/api/v1/personas?q=&estacaId=&barrioId=&perfil=&activo=&page=&limit=` | Sesión; voluntario solo ficha propia | Busca y pagina personas; DNI siempre enmascarado |
 | `GET` | `/api/v1/personas/:id` | Sesión; voluntario solo ficha propia | Consulta una persona y sus perfiles |
+| `POST`, `GET`, `DELETE` | `/api/v1/personas/:id/foto` | Lectura: editores y voluntario de su ficha; escritura: editores con alcance de Estaca | Sube multipart (campo `foto`, JPEG/PNG/WebP hasta 2 MB), entrega bytes privados o elimina la foto |
 | `POST` | `/api/v1/personas/:id/revelar-documento` | `admin`, `presidenta`, `secretaria` | Revela el DNI completo con motivo obligatorio, auditoría persistente y límite de 30 por usuario/hora |
 | `POST` | `/api/v1/personas` | Roles de edición | Crea una persona |
 | `PATCH` | `/api/v1/personas/:id` | Roles de edición | Edita una persona |
@@ -265,6 +266,7 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `ENABLE_DOCS` | | Swagger UI; activo salvo en producción |
 | `RATE_LIMIT_MAX` | | Peticiones por minuto por IP (120) |
 | `LOGIN_RATE_LIMIT_MAX` | | Intentos de login por minuto por IP (10) |
+| `ARCHIVOS_DIR` | | Carpeta privada para fotos (por defecto `.local/archivos`); respaldar junto con la base de datos |
 | `TRELLO_API_KEY`, `TRELLO_TOKEN` | | Integración con Trello |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Integración con Google Calendar |
 

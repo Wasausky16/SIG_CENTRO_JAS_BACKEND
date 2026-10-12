@@ -7,6 +7,7 @@ import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
 import { AppModule } from './app.module'
 import { docsEnabled, loadEnv } from './config/env'
+import { MAX_FOTO_BYTES } from './modules/archivos/domain/foto'
 
 export const API_PREFIX = 'api/v1'
 
@@ -25,9 +26,11 @@ export async function configureApp(app: NestFastifyApplication) {
   const env = loadEnv()
 
   app.setGlobalPrefix(API_PREFIX, { exclude: ['health', 'health/ready'] })
+  app.getHttpAdapter().getInstance().addContentTypeParser('multipart/form-data',
+    { parseAs: 'buffer', bodyLimit: MAX_FOTO_BYTES + 4096 }, (_request, body, done) => done(null, body))
   app.enableShutdownHooks()
 
-  // La API solo responde JSON: CSP desactivado para que Swagger UI funcione en /docs.
+  // CSP desactivado para que Swagger UI funcione en /docs.
   await app.register(helmet, { contentSecurityPolicy: false })
   // Los tipos de @fastify/cookie y de Nest difieren en la versión de fastify; en ejecución son compatibles.
   await app.register(cookie as unknown as Parameters<typeof app.register>[0])

@@ -2062,6 +2062,162 @@
         ]
       }
     },
+    "/api/v1/personas/{id}/foto": {
+      "post": {
+        "operationId": "FotosController_subir",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "foto"
+                ],
+                "properties": {
+                  "foto": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotoRespuestaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Archivo inválido, excede 2 MB o tipo no permitido"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "personas"
+        ]
+      },
+      "get": {
+        "operationId": "FotosController_leer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bytes privados JPEG, PNG o WebP",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          },
+          "404": {
+            "description": "Persona o foto no encontrada"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "personas"
+        ]
+      },
+      "delete": {
+        "operationId": "FotosController_eliminar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "personas"
+        ]
+      }
+    },
     "/api/v1/actividades": {
       "get": {
         "operationId": "ActividadesController_listar",
@@ -6235,11 +6391,6 @@
             "maxLength": 500,
             "nullable": true
           },
-          "fotoClave": {
-            "type": "string",
-            "maxLength": 500,
-            "nullable": true
-          },
           "contactoEmergenciaNombre": {
             "type": "string",
             "maxLength": 200,
@@ -6411,11 +6562,6 @@
             "nullable": true
           },
           "direccion": {
-            "type": "string",
-            "maxLength": 500,
-            "nullable": true
-          },
-          "fotoClave": {
             "type": "string",
             "maxLength": 500,
             "nullable": true
@@ -6911,6 +7057,17 @@
           }
         },
         "additionalProperties": false
+      },
+      "FotoRespuestaDto": {
+        "type": "object",
+        "properties": {
+          "disponible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "disponible"
+        ]
       },
       "ListaActividadesDto": {
         "type": "object",

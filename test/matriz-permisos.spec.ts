@@ -13,7 +13,7 @@ import { InMemoryAuditRepository } from './support/in-memory-audit'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 
 // Política revisable por método y ruta; la tabla de grupos declara cada rol permitido.
-const roles: Record<'T' | 'E' | 'C' | 'G' | 'F' | 'A' | 'L' | 'P', readonly UserRole[]> = {
+const roles: Record<'T' | 'E' | 'C' | 'G' | 'F' | 'A' | 'L' | 'P' | 'V', readonly UserRole[]> = {
   T: USER_ROLES,
   E: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'],
   C: ['admin', 'presidenta', 'secretaria', 'direccion'],
@@ -21,7 +21,8 @@ const roles: Record<'T' | 'E' | 'C' | 'G' | 'F' | 'A' | 'L' | 'P', readonly User
   F: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'],
   A: ['admin', 'presidenta'],
   L: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador', 'lectura'],
-  P: ['admin', 'presidenta', 'secretaria', 'coordinador']
+  P: ['admin', 'presidenta', 'secretaria', 'coordinador'],
+  V: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador', 'voluntario']
 }
 const matriz = {
   '/api/v1/auditoria': { get: 'A' },
@@ -57,6 +58,7 @@ const matriz = {
   '/api/v1/usuarios/{id}/activar': { post: 'G' },
   '/api/v1/personas': { get: 'T', post: 'E' },
   '/api/v1/personas/{id}': { get: 'T', patch: 'E' },
+  '/api/v1/personas/{id}/foto': { get: 'V', post: 'E', delete: 'E' },
   '/api/v1/personas/{id}/revelar-documento': { post: 'G' },
   '/api/v1/personas/{id}/desactivar': { post: 'E' },
   '/api/v1/personas/{id}/perfil-participante': { put: 'E', delete: 'E' },

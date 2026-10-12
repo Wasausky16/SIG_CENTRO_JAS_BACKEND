@@ -21,6 +21,7 @@ import { ReunionesModule } from './modules/reuniones/reuniones.module'
 import { TareasModule } from './modules/tareas/tareas.module'
 import { DashboardModule } from './modules/dashboard/dashboard.module'
 import { PrivacidadModule } from './modules/privacidad/privacidad.module'
+import { ArchivosModule } from './modules/archivos/archivos.module'
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { PrivacidadModule } from './modules/privacidad/privacidad.module'
     CatalogosModule,
     UsuariosModule,
     PersonasModule,
+    ArchivosModule,
     ActividadesModule,
     AsistenciaModule,
     FinanzasModule,

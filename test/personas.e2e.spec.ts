@@ -175,6 +175,8 @@ describe('personas (HTTP)', () => {
 
   it('valida territorio, edita DNI, administra perfiles y desactiva', async () => {
     const id = ids.personaA
+    expect((await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
+      { fotoClave: '../archivo-ajeno.jpg' })).statusCode).toBe(400)
     expect((await pedir('POST', '/api/v1/personas', cookies.admin,
       crear('10000004', 'Barrio Errado', A, BARRIO_B))).statusCode).toBe(400)
     expect((await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
