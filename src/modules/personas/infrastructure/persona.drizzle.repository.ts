@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, exists, ilike, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, eq, exists, ilike, inArray, isNull, sql } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import {
   auditLog, catalogItems, leaderAssignments, leadershipPositions, participantProfiles,
@@ -14,7 +14,7 @@ import { type CambiosPersona, type FiltroPersonas, type NuevaPersona, PersonaRep
 
 type Fila = typeof people.$inferSelect
 const aPersona = (f: Fila): Persona => ({
-  id: f.id, nombreCompleto: f.fullName, dniCifrado: f.documentNumberEncrypted,
+  id: f.id, nombreCompleto: f.fullName, tipoDocumento: f.documentType, dniCifrado: f.documentNumberEncrypted,
   dniIndice: f.documentNumberHash, telefono: f.phone, correo: f.email,
   fechaNacimiento: f.birthDate, direccion: f.address, fotoClave: f.photoKey,
   contactoEmergenciaNombre: f.emergencyContactName, contactoEmergenciaTelefono: f.emergencyContactPhone,
@@ -45,7 +45,7 @@ export class PersonaDrizzleRepository extends PersonaRepository {
           .from(leaderAssignments).where(eq(leaderAssignments.personId, people.id))) : undefined
     const where = and(stakeFilter(people.stakeId, scope),
       f.qNombre ? ilike(people.fullName, `%${f.qNombre}%`) : undefined,
-      f.qDniIndice ? eq(people.documentNumberHash, f.qDniIndice) : undefined,
+      f.qIndices?.length ? inArray(people.documentNumberHash, f.qIndices) : undefined,
       f.estacaId ? eq(people.stakeId, f.estacaId) : undefined,
       f.barrioId ? eq(people.wardId, f.barrioId) : undefined,
       f.activo !== undefined ? eq(people.isActive, f.activo) : undefined,
@@ -97,7 +97,7 @@ export class PersonaDrizzleRepository extends PersonaRepository {
     try {
       const [fila] = await this.db.insert(people).values({
         fullName: datos.nombreCompleto, documentNumberEncrypted: datos.dniCifrado,
-        documentNumberHash: datos.dniIndice, phone: datos.telefono, email: datos.correo,
+        documentType: datos.tipoDocumento, documentNumberHash: datos.dniIndice, phone: datos.telefono, email: datos.correo,
         birthDate: datos.fechaNacimiento, address: datos.direccion, photoKey: datos.fotoClave,
         emergencyContactName: datos.contactoEmergenciaNombre, emergencyContactPhone: datos.contactoEmergenciaTelefono,
         stakeId: datos.estacaId, wardId: datos.barrioId, notes: datos.notas, createdBy: datos.creadoPor
@@ -110,6 +110,7 @@ export class PersonaDrizzleRepository extends PersonaRepository {
       const [fila] = await this.db.update(people).set({
         ...(c.nombreCompleto !== undefined && { fullName: c.nombreCompleto }),
         ...(c.dniCifrado !== undefined && { documentNumberEncrypted: c.dniCifrado }),
+        ...(c.tipoDocumento !== undefined && { documentType: c.tipoDocumento }),
         ...(c.dniIndice !== undefined && { documentNumberHash: c.dniIndice }),
         ...(c.telefono !== undefined && { phone: c.telefono }),
         ...(c.correo !== undefined && { email: c.correo }),

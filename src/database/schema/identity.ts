@@ -124,12 +124,16 @@ export const sessions = pgTable(
 
 // UNA fila por persona real. Participante, voluntario y líder son *perfiles* de la misma persona
 // (antes eran 4 tablas con el DNI duplicado y sin relación).
+export const documentType = pgEnum('document_type', ['DNI', 'CE', 'PASAPORTE'])
+
 export const people = pgTable(
   'people',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     fullName: text('full_name').notNull(),
     // DNI: cifrado en reposo (AES-256-GCM) + índice ciego HMAC para buscar y garantizar unicidad.
+    // Tipo del documento (todo el padrón existente es DNI).
+    documentType: documentType('document_type').notNull().default('DNI'),
     documentNumberEncrypted: text('document_number_encrypted').notNull(),
     documentNumberHash: text('document_number_hash').notNull().unique(),
     phone: text('phone'),

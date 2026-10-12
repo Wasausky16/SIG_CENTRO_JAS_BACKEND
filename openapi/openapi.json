@@ -1248,7 +1248,7 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Nombre parcial o DNI exacto de ocho dígitos",
+            "description": "Nombre parcial o número de documento exacto (DNI, CE o pasaporte)",
             "schema": {
               "minLength": 1,
               "maxLength": 120,
@@ -6013,6 +6013,14 @@
                 "nombreCompleto": {
                   "type": "string"
                 },
+                "tipoDocumento": {
+                  "type": "string",
+                  "enum": [
+                    "DNI",
+                    "CE",
+                    "PASAPORTE"
+                  ]
+                },
                 "dni": {
                   "type": "string"
                 },
@@ -6092,6 +6100,7 @@
               "required": [
                 "id",
                 "nombreCompleto",
+                "tipoDocumento",
                 "dni",
                 "telefono",
                 "correo",
@@ -6142,6 +6151,14 @@
           },
           "nombreCompleto": {
             "type": "string"
+          },
+          "tipoDocumento": {
+            "type": "string",
+            "enum": [
+              "DNI",
+              "CE",
+              "PASAPORTE"
+            ]
           },
           "dni": {
             "type": "string"
@@ -6360,6 +6377,7 @@
         "required": [
           "id",
           "nombreCompleto",
+          "tipoDocumento",
           "dni",
           "telefono",
           "correo",
@@ -6398,11 +6416,20 @@
         "properties": {
           "documento": {
             "type": "string",
-            "pattern": "^[0-9]{8}$"
+            "pattern": "^[0-9A-Z]{6,12}$"
+          },
+          "tipoDocumento": {
+            "type": "string",
+            "enum": [
+              "DNI",
+              "CE",
+              "PASAPORTE"
+            ]
           }
         },
         "required": [
-          "documento"
+          "documento",
+          "tipoDocumento"
         ]
       },
       "CrearPersonaDto": {
@@ -6415,7 +6442,15 @@
           },
           "dni": {
             "type": "string",
-            "pattern": "^[0-9]{8}$"
+            "pattern": "^[0-9A-Z]{6,12}$"
+          },
+          "tipoDocumento": {
+            "type": "string",
+            "enum": [
+              "DNI",
+              "CE",
+              "PASAPORTE"
+            ]
           },
           "telefono": {
             "type": "string",
@@ -6484,6 +6519,14 @@
           },
           "nombreCompleto": {
             "type": "string"
+          },
+          "tipoDocumento": {
+            "type": "string",
+            "enum": [
+              "DNI",
+              "CE",
+              "PASAPORTE"
+            ]
           },
           "dni": {
             "type": "string"
@@ -6564,6 +6607,7 @@
         "required": [
           "id",
           "nombreCompleto",
+          "tipoDocumento",
           "dni",
           "telefono",
           "correo",
@@ -6590,7 +6634,15 @@
           },
           "dni": {
             "type": "string",
-            "pattern": "^[0-9]{8}$"
+            "pattern": "^[0-9A-Z]{6,12}$"
+          },
+          "tipoDocumento": {
+            "type": "string",
+            "enum": [
+              "DNI",
+              "CE",
+              "PASAPORTE"
+            ]
           },
           "telefono": {
             "type": "string",

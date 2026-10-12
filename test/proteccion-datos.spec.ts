@@ -51,10 +51,34 @@ describe('protección del DNI', () => {
     for (const invalid of ['1234567', '123456789', '1234a678', '12-345-678', '']) {
       expect(protector.validateDni(invalid)).toBe(false)
       expect(() => protector.encrypt(invalid)).toThrow(DniInvalidoError)
+    }
+    for (const invalid of ['12345', 'ABCDEFGH', '12-345-678', '']) {
       expect(() => protector.mask(invalid)).toThrow(DniInvalidoError)
     }
     expect(protector.mask('12345678')).toBe('****5678')
     expect(() => protector.blindIndex('1234567')).toThrow(DniInvalidoError)
+  })
+
+  it('soporta carnet de extranjería y pasaporte con índices que no chocan con el DNI', () => {
+    expect(protector.validate('CE', '123456789')).toBe(true)
+    expect(protector.validate('CE', '12345678')).toBe(false)
+    expect(protector.validate('PASAPORTE', 'AB123456')).toBe(true)
+    expect(protector.validate('PASAPORTE', 'ABCDEFGH')).toBe(false)
+    const cifrado = protector.encrypt('AB123456', 'PASAPORTE')
+    expect(protector.decrypt(cifrado, 'PASAPORTE')).toBe('AB123456')
+    expect(() => protector.decrypt(cifrado, 'DNI')).toThrow(DocumentoCifradoInvalidoError)
+    expect(protector.mask('AB123456')).toBe('****3456')
+    // Mismo número en otro tipo → otro índice; minúsculas y separadores se normalizan.
+    expect(protector.blindIndex('123456789', 'CE')).not.toBe(protector.blindIndex('123456789', 'PASAPORTE'))
+    expect(protector.blindIndex('ab-123456', 'PASAPORTE')).toBe(protector.blindIndex('AB123456', 'PASAPORTE'))
+    expect(protector.blindIndex('12345678')).toBe(fixedIndex)
+  })
+
+  it('un texto de búsqueda solo se toma por documento si tiene la forma de uno', () => {
+    expect(protector.tiposPosibles('12345678')).toEqual(['DNI', 'PASAPORTE'])
+    expect(protector.tiposPosibles('AB123456')).toEqual(['PASAPORTE'])
+    expect(protector.tiposPosibles('Carlos')).toEqual([])
+    expect(protector.tiposPosibles('Juan Pérez')).toEqual([])
   })
 
   it('exige un pepper de al menos 32 caracteres en la configuración', () => {

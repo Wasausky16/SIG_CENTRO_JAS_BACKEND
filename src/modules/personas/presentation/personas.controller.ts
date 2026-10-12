@@ -10,6 +10,7 @@ import {
 import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
 import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarPersonas } from '../application/gestionar-personas.use-case'
+import { DniInvalidoError } from '../../proteccion-datos/domain/document-errors'
 import { CatalogoInvalido, LimiteRevelacionesAlcanzado, PersonaDuplicada, PersonaNoEncontrada, ReferenciaNoEncontrada, TerritorioInvalido } from '../domain/persona'
 import {
   CargoDto, CargoRespuestaDto, CrearPersonaDto, DocumentoReveladoDto, EditarPersonaDto, ListaPersonasDto,
@@ -29,7 +30,7 @@ export class PersonasController {
   constructor(private readonly gestionar: GestionarPersonas) {}
 
   @Get()
-  @ApiQuery({ name: 'q', required: false, description: 'Nombre parcial o DNI exacto de ocho dígitos' })
+  @ApiQuery({ name: 'q', required: false, description: 'Nombre parcial o número de documento exacto (DNI, CE o pasaporte)' })
   @ApiQuery({ name: 'estacaId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'barrioId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'perfil', required: false, enum: ['participante', 'voluntario', 'lider'] })
@@ -136,7 +137,7 @@ export class PersonasController {
       if (error instanceof LimiteRevelacionesAlcanzado) {
         throw new HttpException(error.message, HttpStatus.TOO_MANY_REQUESTS)
       }
-      if (error instanceof TerritorioInvalido || error instanceof CatalogoInvalido) {
+      if (error instanceof TerritorioInvalido || error instanceof CatalogoInvalido || error instanceof DniInvalidoError) {
         throw new BadRequestException(error.message)
       }
       throw error

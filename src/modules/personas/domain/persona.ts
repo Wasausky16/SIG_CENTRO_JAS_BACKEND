@@ -1,6 +1,7 @@
 export interface Persona {
   id: string
   nombreCompleto: string
+  tipoDocumento: 'DNI' | 'CE' | 'PASAPORTE'
   dniCifrado: string
   dniIndice: string
   telefono: string | null

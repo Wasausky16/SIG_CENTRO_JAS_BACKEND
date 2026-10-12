@@ -232,7 +232,7 @@ describe('personas (HTTP)', () => {
     const respuesta = await pedir('POST', ruta, cookies.admin, { motivo })
     expect(respuesta.statusCode).toBe(200)
     expect(respuesta.headers['cache-control']).toBe('no-store')
-    expect(respuesta.json()).toEqual({ documento: '10000005' })
+    expect(respuesta.json()).toEqual({ documento: '10000005', tipoDocumento: 'DNI' })
     expect(audit.items).toHaveLength(cantidad + 1)
     expect(audit.items.at(-1)).toMatchObject({
       actorUserId: ids.admin, action: 'persona.documento.revelado', entity: 'persona',
@@ -263,5 +263,31 @@ describe('personas (HTTP)', () => {
     expect(limitada.statusCode).toBe(429)
     expect(limitada.body).not.toContain('10000005')
     expect(audit.items.filter((item) => item.action === 'persona.documento.revelado')).toHaveLength(30)
+  })
+  it('admite carnet de extranjería y pasaporte sin pisar el tipo en ediciones parciales', async () => {
+    const ce = await pedir('POST', '/api/v1/personas', cookies.admin,
+      { ...crear('987654321', 'Persona Extranjera'), tipoDocumento: 'CE' })
+    expect(ce.statusCode).toBe(201)
+    sinSecretos(ce.body)
+    expect(ce.json()).toMatchObject({ tipoDocumento: 'CE', dni: '****4321' })
+    expect(JSON.stringify(ce.json())).not.toContain('987654321')
+    const id: string = ce.json().id
+    // El mismo número como DNI no es válido; como otro tipo es otra identidad, no un duplicado.
+    expect((await pedir('POST', '/api/v1/personas', cookies.admin,
+      { ...crear('987654321', 'Otra Persona'), tipoDocumento: 'CE' })).statusCode).toBe(409)
+    expect((await pedir('POST', '/api/v1/personas', cookies.admin,
+      crear('987654321', 'Sin Tipo'))).statusCode).toBe(400)
+    // Buscar por el documento completo encuentra a la persona.
+    expect((await pedir('GET', '/api/v1/personas?q=987654321', cookies.admin)).json().total).toBe(1)
+    // Un PATCH que no toca el documento conserva el tipo.
+    const editada = await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin, { nombreCompleto: 'Persona Extranjera Editada' })
+    expect(editada.statusCode).toBe(200)
+    expect(editada.json().tipoDocumento).toBe('CE')
+    // Cambiar a DNI con un número de 9 caracteres es inválido.
+    expect((await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin, { tipoDocumento: 'DNI' })).statusCode).toBe(400)
+    const pasaporte = await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
+      { tipoDocumento: 'PASAPORTE', dni: 'ab123456' })
+    expect(pasaporte.statusCode).toBe(200)
+    expect(pasaporte.json()).toMatchObject({ tipoDocumento: 'PASAPORTE', dni: '****3456' })
   })
 })

@@ -31,7 +31,7 @@ export class PrivacidadDrizzleRepository extends PrivacidadRepository {
 
   async persona(id: string, scope: StakeScope) {
     const [f] = await this.db.select({ id: people.id, estacaId: people.stakeId,
-      nombreCompleto: people.fullName, dniCifrado: people.documentNumberEncrypted,
+      nombreCompleto: people.fullName, dniCifrado: people.documentNumberEncrypted, tipoDocumento: people.documentType,
       telefono: people.phone, correo: people.email, fechaNacimiento: people.birthDate,
       direccion: people.address, anonimizadaEn: people.anonymizedAt })
       .from(people).where(and(eq(people.id, id), stakeFilter(people.stakeId, scope))).limit(1)
@@ -136,7 +136,7 @@ export class PrivacidadDrizzleRepository extends PrivacidadRepository {
       if (!visible || visible.solicitud.status !== 'En Proceso') return null
       if (anonimizar) {
         await tx.update(people).set({ fullName: 'Persona anonimizada',
-          documentNumberEncrypted: this.dni.encrypt('00000000'), documentNumberHash: randomUUID(),
+          documentType: 'DNI', documentNumberEncrypted: this.dni.encrypt('00000000'), documentNumberHash: randomUUID(),
           phone: null, email: null, birthDate: null, address: null, photoKey: null,
           emergencyContactName: null, emergencyContactPhone: null, notes: null,
           isActive: false, anonymizedAt: new Date(), updatedAt: new Date() })

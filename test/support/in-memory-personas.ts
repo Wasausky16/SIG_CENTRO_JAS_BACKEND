@@ -20,7 +20,7 @@ export class PersonasEnMemoria extends PersonaRepository {
       (!f.personId || p.id === f.personId) && (!f.estacaId || p.estacaId === f.estacaId) &&
       (!f.barrioId || p.barrioId === f.barrioId) &&
       (f.activo === undefined || p.activo === f.activo) &&
-      (!f.qDniIndice || p.dniIndice === f.qDniIndice) &&
+      (!f.qIndices?.length || f.qIndices.includes(p.dniIndice)) &&
       (!f.qNombre || p.nombreCompleto.toLowerCase().includes(f.qNombre.toLowerCase())) &&
       (!f.perfil || (f.perfil === 'participante' ? this.participantes.has(p.id) :
         f.perfil === 'voluntario' ? this.voluntarios.has(p.id) : Boolean(this.asignaciones.get(p.id)?.length))))

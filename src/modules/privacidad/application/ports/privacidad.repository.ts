@@ -6,6 +6,7 @@ export interface PersonaPrivacidad {
   estacaId: string
   nombreCompleto: string
   dniCifrado: string
+  tipoDocumento: 'DNI' | 'CE' | 'PASAPORTE'
   telefono: string | null
   correo: string | null
   fechaNacimiento: string | null

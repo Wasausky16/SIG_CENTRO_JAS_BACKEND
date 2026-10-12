@@ -1,6 +1,6 @@
 export class DniInvalidoError extends Error {
   constructor() {
-    super('El DNI debe contener exactamente ocho dígitos')
+    super('El documento no tiene un formato válido para su tipo (DNI: 8 dígitos; CE: 9 a 12 caracteres; pasaporte: 6 a 12)')
   }
 }
 

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import { AccessDeniedError } from '../../../common/domain-error'
 import { canWriteStake, type AuthUser, type StakeScope } from '../../auth/domain/auth.domain'
-import { DocumentProtector } from '../../proteccion-datos/application/ports/document-protector'
+import { DocumentProtector, type TipoDocumento } from '../../proteccion-datos/application/ports/document-protector'
 import {
   CatalogoInvalido, LimiteRevelacionesAlcanzado, type Cargo, type PerfilParticipante, type PerfilVoluntario,
   PersonaDuplicada, PersonaNoEncontrada, ReferenciaNoEncontrada, TerritorioInvalido, type Persona
@@ -12,6 +12,7 @@ import { type CambiosPersona, type FiltroPersonas, PersonaRepository } from './p
 export interface DatosPersona {
   nombreCompleto: string
   dni: string
+  tipoDocumento?: TipoDocumento
   telefono?: string | null
   correo?: string | null
   fechaNacimiento?: string | null
@@ -29,15 +30,16 @@ export class GestionarPersonas {
   constructor(private readonly personas: PersonaRepository, private readonly dni: DocumentProtector,
     private readonly auditLog: AuditLog) {}
 
-  async listar(actor: AuthUser, scope: StakeScope, filtro: Omit<FiltroPersonas, 'qNombre' | 'qDniIndice' | 'personId'> & { q?: string }) {
+  async listar(actor: AuthUser, scope: StakeScope, filtro: Omit<FiltroPersonas, 'qNombre' | 'qIndices' | 'personId'> & { q?: string }) {
     const personId = actor.role === 'voluntario' ? await this.personas.personaDeUsuario(actor.id) : undefined
     if (actor.role === 'voluntario' && !personId) {
       return { items: [], total: 0, page: filtro.page, limit: filtro.limit }
     }
     const q = filtro.q?.trim()
+    const tipos = q ? this.dni.tiposPosibles(q) : []
     const resultado = await this.personas.listar({
       ...filtro, personId: personId ?? undefined,
-      ...(q && (this.dni.validateDni(q) ? { qDniIndice: this.dni.blindIndex(q) } : { qNombre: q }))
+      ...(q && (tipos.length ? { qIndices: tipos.map((t) => this.dni.blindIndex(q, t)) } : { qNombre: q }))
     }, scope)
     return { items: resultado.items.map((p) => this.respuesta(p, actor)), total: resultado.total,
       page: filtro.page, limit: filtro.limit }
@@ -62,16 +64,19 @@ export class GestionarPersonas {
       actorUserId: actor.id, action: 'persona.documento.revelado', entity: 'persona', entityId: id,
       metadata: { motivo }, ip
     })
-    return { documento: this.dni.decrypt(persona.dniCifrado) }
+    return { documento: this.dni.decrypt(persona.dniCifrado, persona.tipoDocumento),
+      tipoDocumento: persona.tipoDocumento }
   }
 
   async crear(datos: DatosPersona, actor: AuthUser, scope: StakeScope) {
     this.exigirEscritura(scope, datos.estacaId)
     await this.validarTerritorio(datos.estacaId, datos.barrioId ?? null)
-    const indice = this.dni.blindIndex(datos.dni)
+    const tipo = datos.tipoDocumento ?? 'DNI'
+    const indice = this.dni.blindIndex(datos.dni, tipo)
     if (await this.personas.buscarPorIndice(indice)) throw new PersonaDuplicada()
     const persona = await this.personas.crear({
-      nombreCompleto: datos.nombreCompleto.trim(), dniCifrado: this.dni.encrypt(datos.dni), dniIndice: indice,
+      nombreCompleto: datos.nombreCompleto.trim(), tipoDocumento: tipo,
+      dniCifrado: this.dni.encrypt(datos.dni, tipo), dniIndice: indice,
       telefono: datos.telefono ?? null, correo: datos.correo ?? null,
       fechaNacimiento: datos.fechaNacimiento ?? null, direccion: datos.direccion ?? null,
       fotoClave: datos.fotoClave ?? null, contactoEmergenciaNombre: datos.contactoEmergenciaNombre ?? null,
@@ -98,12 +103,16 @@ export class GestionarPersonas {
     }
     if (datos.estacaId !== undefined) cambios.estacaId = estacaId
     if (datos.barrioId !== undefined || datos.estacaId !== undefined) cambios.barrioId = barrioId
-    if (datos.dni !== undefined) {
-      const indice = this.dni.blindIndex(datos.dni)
+    if (datos.dni !== undefined || datos.tipoDocumento !== undefined) {
+      // Si solo cambia el tipo se revalida el número actual contra el formato nuevo.
+      const tipo = datos.tipoDocumento ?? actual.tipoDocumento
+      const numero = datos.dni ?? this.dni.decrypt(actual.dniCifrado, actual.tipoDocumento)
+      const indice = this.dni.blindIndex(numero, tipo)
       const otra = await this.personas.buscarPorIndice(indice)
       if (otra && otra.id !== id) throw new PersonaDuplicada()
+      cambios.tipoDocumento = tipo
       cambios.dniIndice = indice
-      cambios.dniCifrado = this.dni.encrypt(datos.dni)
+      cambios.dniCifrado = this.dni.encrypt(numero, tipo)
     }
     const editada = await this.personas.editar(id, cambios, scope)
     if (!editada) throw new PersonaNoEncontrada()
@@ -183,7 +192,8 @@ export class GestionarPersonas {
     const ocultar = (valor: string | null) => valor ? '****' : null
     return {
       id: persona.id, nombreCompleto: persona.nombreCompleto,
-      dni: this.dni.mask(this.dni.decrypt(persona.dniCifrado)),
+      tipoDocumento: persona.tipoDocumento,
+      dni: this.dni.mask(this.dni.decrypt(persona.dniCifrado, persona.tipoDocumento)),
       telefono: contacto ? persona.telefono : ocultar(persona.telefono),
       correo: contacto ? persona.correo : ocultar(persona.correo),
       fechaNacimiento: persona.fechaNacimiento,

@@ -3,7 +3,8 @@ import type { Cargo, PerfilParticipante, PerfilVoluntario, Persona } from '../..
 
 export interface FiltroPersonas {
   qNombre?: string
-  qDniIndice?: string
+  // Índices ciegos candidatos (un texto puede ser DNI, CE o pasaporte).
+  qIndices?: string[]
   estacaId?: string
   barrioId?: string
   perfil?: 'participante' | 'voluntario' | 'lider'

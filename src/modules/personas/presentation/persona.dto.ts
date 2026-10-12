@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 const uuid = z.uuid()
 const fecha = z.iso.date()
+const tipoDocumentoSchema = z.enum(['DNI', 'CE', 'PASAPORTE'])
 export const personaIdSchema = z.object({ id: uuid })
 export const revelarDocumentoSchema = z.strictObject({ motivo: z.string().trim().min(10).max(200) })
 export const listarPersonasSchema = z.object({
@@ -15,7 +16,10 @@ export const listarPersonasSchema = z.object({
 })
 export const crearPersonaSchema = z.strictObject({
   nombreCompleto: z.string().trim().min(2).max(200),
-  dni: z.string().regex(/^[0-9]{8}$/),
+  // Número del documento; con tipo DNI son 8 dígitos. El formato final lo valida el servidor según el tipo.
+  dni: z.string().trim().toUpperCase().regex(/^[0-9A-Z]{6,12}$/),
+  // Sin valor por defecto en el esquema: en PATCH un valor implícito pisaría el tipo guardado. El alta usa DNI si falta.
+  tipoDocumento: tipoDocumentoSchema.optional(),
   telefono: z.string().trim().max(40).nullable().optional(),
   correo: z.email().max(254).nullable().optional(),
   fechaNacimiento: fecha.nullable().optional(),
@@ -47,7 +51,8 @@ export const cargoSchema = z.strictObject({
   'La fecha final debe ser posterior a la inicial')
 
 const respuestaPersona = z.object({
-  id: uuid, nombreCompleto: z.string(), dni: z.string(), telefono: z.string().nullable(),
+  id: uuid, nombreCompleto: z.string(), tipoDocumento: tipoDocumentoSchema, dni: z.string(),
+  telefono: z.string().nullable(),
   correo: z.string().nullable(), fechaNacimiento: fecha.nullable(), direccion: z.string().nullable(),
   fotoClave: z.string().nullable(), contactoEmergenciaNombre: z.string().nullable(),
   contactoEmergenciaTelefono: z.string().nullable(), estacaId: uuid, barrioId: uuid.nullable(),
@@ -60,7 +65,7 @@ const respuestaDetalle = respuestaPersona.extend({
 
 export class PersonaIdDto extends createZodDto(personaIdSchema) {}
 export class RevelarDocumentoDto extends createZodDto(revelarDocumentoSchema) {}
-export class DocumentoReveladoDto extends createZodDto(z.object({ documento: z.string().regex(/^[0-9]{8}$/) })) {}
+export class DocumentoReveladoDto extends createZodDto(z.object({ documento: z.string().regex(/^[0-9A-Z]{6,12}$/), tipoDocumento: tipoDocumentoSchema })) {}
 export class ListarPersonasDto extends createZodDto(listarPersonasSchema) {}
 export class CrearPersonaDto extends createZodDto(crearPersonaSchema) {}
 export class EditarPersonaDto extends createZodDto(editarPersonaSchema) {}
