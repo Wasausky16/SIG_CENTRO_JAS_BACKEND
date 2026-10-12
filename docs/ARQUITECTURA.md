@@ -105,6 +105,17 @@ Este sistema es lo contrario: datos estructurados, relacionados y con reglas.
 
 ## 8. Seguridad (marco OWASP)
 
+La matriz de `test/matriz-permisos.spec.ts` enumera método, ruta y roles permitidos para cada operación
+protegida del contrato `openapi/openapi.json`. Falla si aparece una operación nueva sin política, comprueba
+401 sin sesión y 403 con un rol excluido cuando existe. Las rutas disponibles para todos los roles
+autenticados no tienen un rol excluido que permita esperar 403. CI ejecuta la matriz y
+`npm audit --omit=dev --audit-level=high`.
+
+La respuesta autorizada de `POST /api/v1/personas/{id}/revelar-documento` devuelve el DNI completo por
+diseño del contrato actual; exige rol, motivo, auditoría y límite de uso. Por ello, la prohibición de
+DNI completo en respuestas se aplica a las demás operaciones. Cambiar esta excepción requiere una
+decisión de contrato fuera del alcance de la matriz.
+
 Lo que el esqueleto ya aplica, y por qué importa para la Ley 29733:
 
 - Endpoints protegidos **fallan cerrado** (401 hasta que exista la guardia real).

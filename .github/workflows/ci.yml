@@ -48,6 +48,12 @@ jobs:
       - name: Pruebas
         run: npm test
 
+      - name: Matriz de permisos OpenAPI
+        run: npm test -- --runInBand test/matriz-permisos.spec.ts
+
+      - name: Auditoría de dependencias de producción
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Pruebas de integración con PostgreSQL
         env:
           DATABASE_URL: postgres://sig:sig_test_password@localhost:5432/sig_jas_test

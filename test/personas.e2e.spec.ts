@@ -54,6 +54,10 @@ describe('personas (HTTP)', () => {
   const crear = (dni: string, nombreCompleto: string, estacaId = A, barrioId: string | null = BARRIO_A) => ({
     dni, nombreCompleto, estacaId, barrioId, telefono: '900000001', correo: 'persona@example.test'
   })
+  const sinSecretos = (body: string) => {
+    expect(body).not.toMatch(/documentoCifrado|passwordHash|dniCifrado|dniIndice/)
+    expect(body).not.toMatch(/\b1000000[1-5]\b/)
+  }
 
   beforeAll(async () => {
     personas.estacas.add(A); personas.estacas.add(B)
@@ -118,6 +122,7 @@ describe('personas (HTTP)', () => {
   it('cifra, enmascara, busca por índice, pagina y protege duplicados', async () => {
     const uno = await pedir('POST', '/api/v1/personas', cookies.admin, crear('10000001', 'Persona Uno'))
     expect(uno.statusCode).toBe(201)
+    sinSecretos(uno.body)
     expect(uno.json().dni).toBe('****0001')
     expect(JSON.stringify(uno.json())).not.toContain('10000001')
     const id: string = uno.json().id
@@ -128,10 +133,12 @@ describe('personas (HTTP)', () => {
     const dos = await pedir('POST', '/api/v1/personas', cookies.admin,
       crear('10000002', 'Persona Dos', B, BARRIO_B))
     expect(dos.statusCode).toBe(201)
+    sinSecretos(dos.body)
     const duplicado = await pedir('POST', '/api/v1/personas', cookies.admin, crear('10000001', 'Otra Persona'))
     expect(duplicado.statusCode).toBe(409)
     expect(JSON.stringify(duplicado.json())).not.toContain(id)
     const busqueda = await pedir('GET', '/api/v1/personas?q=10000001', cookies.admin)
+    sinSecretos(busqueda.body)
     expect(busqueda.json().items.map((p: { id: string }) => p.id)).toEqual([id])
     const nombre = await pedir('GET', '/api/v1/personas?q=persona&limit=1', cookies.admin)
     expect(nombre.json()).toMatchObject({ total: 2, limit: 1 })
@@ -139,7 +146,9 @@ describe('personas (HTTP)', () => {
     expect((await pedir('GET', '/api/v1/personas?limit=101', cookies.admin)).statusCode).toBe(400)
     expect((await pedir('GET', '/api/v1/personas/no-uuid', cookies.admin)).statusCode).toBe(400)
     expect((await pedir('GET', '/api/v1/personas', cookies.sinestaca)).json().items).toHaveLength(0)
-    expect((await pedir('GET', `/api/v1/personas/${id}`, cookies.lectura)).json())
+    const fichaLectura = await pedir('GET', `/api/v1/personas/${id}`, cookies.lectura)
+    sinSecretos(fichaLectura.body)
+    expect(fichaLectura.json())
       .toMatchObject({ dni: '****0001', telefono: '****', correo: '****', direccion: null })
     ids.personaA = id
     ids.personaB = dos.json().id
@@ -173,6 +182,7 @@ describe('personas (HTTP)', () => {
     const editada = await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
       { dni: '10000005', nombreCompleto: 'Persona Editada' })
     expect(editada.statusCode).toBe(200)
+    sinSecretos(editada.body)
     expect(editada.json().dni).toBe('****0005')
     expect((await pedir('GET', '/api/v1/personas?q=10000005', cookies.admin)).json().total).toBe(1)
     expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-participante`, cookies.admin,
@@ -186,6 +196,7 @@ describe('personas (HTTP)', () => {
     expect((await pedir('POST', `/api/v1/personas/${id}/cargos`, cookies.admin,
       { positionId: CARGO, estacaId: A, barrioId: BARRIO_A })).statusCode).toBe(201)
     const detalle = await pedir('GET', `/api/v1/personas/${id}`, cookies.admin)
+    sinSecretos(detalle.body)
     expect(detalle.json()).toMatchObject({ participante: { estado: 'Activo' },
       voluntario: { areaId: AREA }, cargos: [{ positionId: CARGO }] })
     expect((await pedir('GET', '/api/v1/personas?perfil=participante', cookies.admin)).json().total).toBe(1)
