@@ -22,6 +22,7 @@ export abstract class UsuariosRepository {
   abstract crear(nuevo: NuevoUsuario): Promise<Usuario>
   abstract editar(id: string, cambios: CambiosUsuario): Promise<Usuario | null>
   abstract cambiarEstado(id: string, activo: boolean): Promise<Usuario | null>
+  abstract restablecerPassword(id: string, passwordHash: string): Promise<Usuario | null>
 }
 
 export abstract class CodificadorPassword {

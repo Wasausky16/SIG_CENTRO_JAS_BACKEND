@@ -84,6 +84,19 @@ export class GestionarUsuarios {
     return actualizado
   }
 
+  async restablecerPassword(actor: Actor, id: string) {
+    if (actor.role !== 'admin') throw new AccionNoPermitida('Solo admin puede restablecer contraseñas')
+    await this.obtener(id)
+    const passwordTemporal = randomBytes(24).toString('base64url')
+    const passwordHash = await this.passwords.hash(passwordTemporal)
+    await this.auditLog.recordOrFail({
+      actorUserId: actor.id, action: 'usuario.password.restablecido', entity: 'usuario', entityId: id
+    })
+    const usuario = await this.usuarios.restablecerPassword(id, passwordHash)
+    if (!usuario) throw new UsuarioNoEncontrado()
+    return { usuario, passwordTemporal }
+  }
+
   private verificarAlcance(role: RolUsuario, stakeId: string | null) {
     const problema = validarAlcance(role, stakeId)
     if (problema) throw new AlcanceInvalido(problema)

@@ -50,7 +50,8 @@ export async function configureApp(app: NestFastifyApplication) {
 }
 
 export async function createApp(logger: false | ('log' | 'error' | 'warn')[] = ['log', 'error', 'warn']) {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), { logger })
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule,
+    new FastifyAdapter({ trustProxy: loadEnv().TRUST_PROXY }), { logger })
   await configureApp(app)
   return app
 }

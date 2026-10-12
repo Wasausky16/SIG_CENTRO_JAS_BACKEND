@@ -110,4 +110,17 @@ export class UsuariosDrizzleRepository extends UsuariosRepository {
       return aUsuario(fila)
     })
   }
+
+  async restablecerPassword(id: string, passwordHash: string) {
+    return this.db.transaction(async (tx) => {
+      const [fila] = await tx.update(users).set({
+        passwordHash, mustChangePassword: true, failedLoginAttempts: 0,
+        lockedUntil: null, updatedAt: new Date()
+      }).where(eq(users.id, id)).returning()
+      if (!fila) return null
+      await tx.update(sessions).set({ revokedAt: new Date() })
+        .where(and(eq(sessions.userId, id), isNull(sessions.revokedAt)))
+      return aUsuario(fila)
+    })
+  }
 }

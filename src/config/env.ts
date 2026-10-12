@@ -16,6 +16,7 @@ export const envSchema = z.object({
   ENABLE_DOCS: booleanFromString.optional(),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
+  TRUST_PROXY: booleanFromString.default(false),
 
   DATABASE_URL: z.string().min(1, 'DATABASE_URL es obligatoria'),
 

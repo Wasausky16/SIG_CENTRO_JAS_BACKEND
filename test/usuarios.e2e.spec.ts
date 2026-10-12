@@ -77,6 +77,14 @@ class UsuariosHttpMemoria extends UsuariosRepository {
     if (!activo) await this.sessions.revokeAllForUser(id, new Date())
     return this.salida(fila)
   }
+  async restablecerPassword(id: string, passwordHash: string) {
+    const fila = await this.auth.findById(id)
+    if (!fila) return null
+    fila.passwordHash = passwordHash
+    fila.mustChangePassword = true
+    await this.sessions.revokeAllForUser(id, new Date())
+    return this.salida(fila)
+  }
 }
 
 describe('usuarios (HTTP)', () => {
@@ -114,7 +122,12 @@ describe('usuarios (HTTP)', () => {
       .overrideProvider(EstacaRepository).useValue({ listar: async () => [], buscarPorNombre: async () => null, crear: async () => null })
       .compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
-    await configureApp(app)
+    const limiteLogin = process.env.LOGIN_RATE_LIMIT_MAX
+    process.env.LOGIN_RATE_LIMIT_MAX = '1000'
+    try { await configureApp(app) } finally {
+      if (limiteLogin === undefined) delete process.env.LOGIN_RATE_LIMIT_MAX
+      else process.env.LOGIN_RATE_LIMIT_MAX = limiteLogin
+    }
     await app.init()
     await app.getHttpAdapter().getInstance().ready()
     admin = await seed('admin@example.test', 'admin')
@@ -129,7 +142,8 @@ describe('usuarios (HTTP)', () => {
       ['GET', '/api/v1/usuarios'], ['GET', `/api/v1/usuarios/${admin.id}`],
       ['POST', '/api/v1/usuarios'], ['PATCH', `/api/v1/usuarios/${admin.id}`],
       ['POST', `/api/v1/usuarios/${admin.id}/desactivar`],
-      ['POST', `/api/v1/usuarios/${admin.id}/activar`]
+      ['POST', `/api/v1/usuarios/${admin.id}/activar`],
+      ['POST', `/api/v1/usuarios/${admin.id}/restablecer-password`]
     ] as const
     const sid = await login(voluntario.email)
     for (const [method, url] of rutas) {
@@ -201,5 +215,26 @@ describe('usuarios (HTTP)', () => {
     const nueva = await login(voluntario.email)
     expect((await request('POST', `/api/v1/usuarios/${voluntario.id}/desactivar`, sidAdmin)).statusCode).toBe(200)
     expect((await request('GET', '/api/v1/auth/me', nueva)).statusCode).toBe(401)
+  })
+
+  it('permite solo a admin restablecer y revoca la sesión anterior', async () => {
+    const sidAdmin = await login(admin.email)
+    const sidAnterior = await login(secretaria.email)
+    const sidPres = await login(presidenta.email)
+    const ruta = `/api/v1/usuarios/${secretaria.id}/restablecer-password`
+    expect((await request('POST', ruta, sidPres)).statusCode).toBe(403)
+    const res = await request('POST', ruta, sidAdmin)
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['cache-control']).toBe('no-store')
+    expect(res.json().usuario.mustChangePassword).toBe(true)
+    expect((await request('GET', '/api/v1/auth/me', sidAnterior)).statusCode).toBe(401)
+    const ingresoAnterior = await app.inject({ method: 'POST', url: '/api/v1/auth/login',
+      headers: { origin: ORIGIN }, payload: { email: secretaria.email, password: PASSWORD } })
+    expect(ingresoAnterior.statusCode).toBe(401)
+    const ingresoTemporal = await app.inject({ method: 'POST', url: '/api/v1/auth/login',
+      headers: { origin: ORIGIN }, payload: { email: secretaria.email, password: res.json().passwordTemporal } })
+    expect(ingresoTemporal.statusCode).toBe(200)
+    expect((await request('GET', `/api/v1/usuarios/${secretaria.id}`, sidAdmin)).json())
+      .not.toHaveProperty('passwordTemporal')
   })
 })

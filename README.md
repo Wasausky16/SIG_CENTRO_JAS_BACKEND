@@ -168,6 +168,7 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `GET` | `/health` | Público | Servicio vivo |
 | `GET` | `/health/ready` | Público | Servicio + base de datos |
 | `POST` | `/api/v1/auth/login` | Público | Inicia sesión (cookie HttpOnly) |
+| `POST` | `/api/v1/usuarios/:id/restablecer-password` | `admin` | Entrega una clave temporal una vez, fuerza el cambio y revoca sesiones |
 | `POST` | `/api/v1/auth/logout` | Sesión | Cierra y revoca la sesión |
 | `GET` | `/api/v1/auth/me` | Sesión | Usuario actual |
 | `POST` | `/api/v1/auth/change-password` | Sesión | Cambia la contraseña y cierra las demás sesiones |
@@ -266,6 +267,7 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `ENABLE_DOCS` | | Swagger UI; activo salvo en producción |
 | `RATE_LIMIT_MAX` | | Peticiones por minuto por IP (120) |
 | `LOGIN_RATE_LIMIT_MAX` | | Intentos de login por minuto por IP (10) |
+| `TRUST_PROXY` | | Confía en la IP reenviada por el proxy para limitar login (false) |
 | `ARCHIVOS_DIR` | | Carpeta privada para fotos (por defecto `.local/archivos`); respaldar junto con la base de datos |
 | `TRELLO_API_KEY`, `TRELLO_TOKEN` | | Integración con Trello |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Integración con Google Calendar |

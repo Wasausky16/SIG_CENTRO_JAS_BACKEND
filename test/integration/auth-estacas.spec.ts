@@ -1,5 +1,6 @@
 import 'reflect-metadata'
 import { UserDrizzleRepository } from '../../src/modules/auth/infrastructure/user.drizzle.repository'
+import { UsuariosDrizzleRepository } from '../../src/modules/usuarios/infrastructure/usuarios.drizzle.repository'
 import { SessionDrizzleRepository } from '../../src/modules/auth/infrastructure/session.drizzle.repository'
 import { EstacaDrizzleRepository } from '../../src/modules/estacas/infrastructure/estaca.drizzle.repository'
 import { EstacaDuplicadaError } from '../../src/modules/estacas/domain/estaca'
@@ -7,6 +8,7 @@ import { crearBaseDePrueba } from './db'
 
 const base = crearBaseDePrueba()
 const usuarios = new UserDrizzleRepository(base.db)
+const gestionUsuarios = new UsuariosDrizzleRepository(base.db)
 const sesiones = new SessionDrizzleRepository(base.db)
 const estacas = new EstacaDrizzleRepository(base.db)
 
@@ -50,6 +52,18 @@ it('crea, toca y revoca sesiones; conserva la sesión exceptuada', async () => {
   expect((await sesiones.findByTokenHash('hash-tercero'))?.revokedAt).toEqual(visto)
   await sesiones.revokeAllForUser(usuario.id, visto)
   expect((await sesiones.findByTokenHash('hash-exceptuado'))?.revokedAt).toEqual(visto)
+})
+
+it('restablece contraseña y revoca sesiones en PostgreSQL', async () => {
+  const usuario = await usuarios.create({ email: 'temporal@example.test', displayName: 'Cuenta sintética',
+    passwordHash: 'hash-anterior', role: 'admin', mustChangePassword: false })
+  const sesion = await sesiones.create({ userId: usuario.id, tokenHash: 'hash-sesion-temporal',
+    expiresAt: new Date('2026-11-01T00:00:00.000Z'), ip: null, userAgent: null })
+  const actualizado = await gestionUsuarios.restablecerPassword(usuario.id, 'hash-nuevo')
+  expect(actualizado?.mustChangePassword).toBe(true)
+  expect((await usuarios.findById(usuario.id))?.passwordHash).toBe('hash-nuevo')
+  expect((await sesiones.findByTokenHash('hash-sesion-temporal'))?.revokedAt).not.toBeNull()
+  expect(sesion.id).toBeDefined()
 })
 
 it('impide duplicar código o nombre de Estaca sin distinguir mayúsculas', async () => {

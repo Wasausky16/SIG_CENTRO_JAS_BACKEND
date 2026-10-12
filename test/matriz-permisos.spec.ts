@@ -13,13 +13,14 @@ import { InMemoryAuditRepository } from './support/in-memory-audit'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 
 // Política revisable por método y ruta; la tabla de grupos declara cada rol permitido.
-const roles: Record<'T' | 'E' | 'C' | 'G' | 'F' | 'A' | 'L' | 'P' | 'V', readonly UserRole[]> = {
+const roles: Record<'T' | 'E' | 'C' | 'G' | 'F' | 'A' | 'L' | 'P' | 'V' | 'D', readonly UserRole[]> = {
   T: USER_ROLES,
   E: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'],
   C: ['admin', 'presidenta', 'secretaria', 'direccion'],
   G: ['admin', 'presidenta', 'secretaria'],
   F: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'],
   A: ['admin', 'presidenta'],
+  D: ['admin'],
   L: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador', 'lectura'],
   P: ['admin', 'presidenta', 'secretaria', 'coordinador'],
   V: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador', 'voluntario']
@@ -56,6 +57,7 @@ const matriz = {
   '/api/v1/usuarios/{id}': { get: 'G', patch: 'G' },
   '/api/v1/usuarios/{id}/desactivar': { post: 'G' },
   '/api/v1/usuarios/{id}/activar': { post: 'G' },
+  '/api/v1/usuarios/{id}/restablecer-password': { post: 'D' },
   '/api/v1/personas': { get: 'T', post: 'E' },
   '/api/v1/personas/{id}': { get: 'T', patch: 'E' },
   '/api/v1/personas/{id}/foto': { get: 'V', post: 'E', delete: 'E' },

@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Patch, Post, Query
+  BadRequestException, Body, Controller, ForbiddenException, Get, Header, HttpCode, NotFoundException, Param, Patch, Post, Query
 } from '@nestjs/common'
 import {
   ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse,
@@ -83,6 +83,20 @@ export class UsuariosController {
   @ApiNotFoundResponse({ description: 'Usuario no encontrado' })
   async activar(@Param() params: UsuarioIdDto, @CurrentUser() actor: Actor) {
     return this.resolver(async () => aRespuesta(await this.gestionar.cambiarEstado(actor, params.id, true)))
+  }
+
+  @Post(':id/restablecer-password')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Roles('admin')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: UsuarioCreadoDto, description: 'Clave temporal mostrada una sola vez; respuesta sin caché' })
+  @ApiNotFoundResponse({ description: 'Usuario no encontrado' })
+  async restablecerPassword(@Param() params: UsuarioIdDto, @CurrentUser() actor: Actor) {
+    return this.resolver(async () => {
+      const { usuario, passwordTemporal } = await this.gestionar.restablecerPassword(actor, params.id)
+      return { usuario: aRespuesta(usuario), passwordTemporal }
+    })
   }
 
   private async resolver<T>(accion: () => Promise<T>): Promise<T> {

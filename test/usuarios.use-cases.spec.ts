@@ -57,6 +57,14 @@ class UsuariosEnMemoria extends UsuariosRepository {
     if (!activo) this.revocados.push(id)
     return usuario
   }
+  async restablecerPassword(id: string, passwordHash: string) {
+    const usuario = this.datos.get(id)
+    if (!usuario) return null
+    this.hashes.set(id, passwordHash)
+    usuario.mustChangePassword = true
+    this.revocados.push(id)
+    return usuario
+  }
 }
 
 class HashPrueba extends CodificadorPassword {
@@ -137,6 +145,25 @@ describe('gestión de usuarios', () => {
   it('pagina con total consistente', async () => {
     expect(await gestion.listar(2, 2)).toMatchObject({ total: 3 })
     expect((await gestion.listar(2, 2)).items).toHaveLength(1)
+  })
+
+  it('restablece con clave temporal, revoca sesiones y audita sin la clave', async () => {
+    const resultado = await gestion.restablecerPassword(admin, secretaria.id)
+    expect(resultado.usuario.mustChangePassword).toBe(true)
+    expect(repo.hashes.get(secretaria.id)).toBe(`hash:${resultado.passwordTemporal}`)
+    expect(repo.revocados).toContain(secretaria.id)
+    expect(audit.items[0].action).toBe('usuario.password.restablecido')
+    expect(JSON.stringify(audit.items)).not.toContain(resultado.passwordTemporal)
+    await expect(gestion.restablecerPassword(presidenta, secretaria.id))
+      .rejects.toBeInstanceOf(AccionNoPermitida)
+  })
+
+  it('no cambia la clave ni revoca sesiones si falla la auditoría', async () => {
+    const anterior = repo.hashes.get(secretaria.id)
+    audit.fallar = true
+    await expect(gestion.restablecerPassword(admin, secretaria.id)).rejects.toThrow('Fallo sintético')
+    expect(repo.hashes.get(secretaria.id)).toBe(anterior)
+    expect(repo.revocados).not.toContain(secretaria.id)
   })
 
   it('audita creación, edición, desactivación y activación sin valores personales', async () => {
