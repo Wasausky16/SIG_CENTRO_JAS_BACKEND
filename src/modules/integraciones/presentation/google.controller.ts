@@ -26,7 +26,10 @@ class GoogleCallbackQueryDto extends createZodDto(z.object({
   error: z.string().max(100).optional()
 })) {}
 
-interface RedirectReply { redirect(url: string): unknown }
+interface RedirectReply { redirect(url: string, statusCode?: number): unknown }
+
+// Nest ya fijó 200 para la ruta: sin el código explícito la respuesta lleva Location pero estado 200 y el navegador no navega.
+const REDIRECCION = 302
 
 @ApiTags('integraciones')
 @ApiCookieAuth('session')
@@ -57,13 +60,13 @@ export class GoogleController {
   async callback(@Query() q: GoogleCallbackQueryDto, @CurrentUser() actor: AuthUser, @Res() reply: RedirectReply) {
     const destino = (clave: string, valor: string) =>
       `${this.frontend}/integraciones?${new URLSearchParams({ [clave]: valor }).toString()}`
-    if (q.error || !q.code || !q.state) return reply.redirect(destino('google_error', q.error ? 'denegado' : 'solicitud'))
+    if (q.error || !q.code || !q.state) return reply.redirect(destino('google_error', q.error ? 'denegado' : 'solicitud'), REDIRECCION)
     try {
       await this.gestionar.completar(q.code, q.state, actor.id)
-      return reply.redirect(destino('conectado', 'ok'))
+      return reply.redirect(destino('conectado', 'ok'), REDIRECCION)
     } catch (error) {
-      if (error instanceof EstadoOAuthInvalido) return reply.redirect(destino('google_error', 'estado'))
-      return reply.redirect(destino('google_error', 'proveedor'))
+      if (error instanceof EstadoOAuthInvalido) return reply.redirect(destino('google_error', 'estado'), REDIRECCION)
+      return reply.redirect(destino('google_error', 'proveedor'), REDIRECCION)
     }
   }
 

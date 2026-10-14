@@ -11,6 +11,9 @@ import { construirIcs } from '../src/modules/integraciones/domain/ics'
 import { type Conexion, type EventoCalendario, EstadoOAuthInvalido, esUrlAppsScript, IntegracionNoConfigurada,
   ProveedorExternoError, type Proveedor, type TokensGoogle, UrlAppsScriptInvalida } from '../src/modules/integraciones/domain/integracion'
 import { HmacStateSigner } from '../src/modules/integraciones/infrastructure/hmac-state-signer'
+import type { AuthUser } from '../src/modules/auth/domain/auth.domain'
+import type { GestionarGoogle as GestionarGoogleTipo } from '../src/modules/integraciones/application/gestionar-google.use-case'
+import { GoogleController } from '../src/modules/integraciones/presentation/google.controller'
 
 const ACTOR = '99999999-9999-4999-8999-999999999999'
 const OTRO = '88888888-8888-4888-8888-888888888888'
@@ -233,5 +236,35 @@ describe('GestionarGoogle', () => {
     const ctx = await conectada()
     await ctx.gestionar.desconectar(ACTOR)
     expect((await ctx.gestionar.estado()).conectada).toBe(false)
+  })
+})
+describe('GoogleController.callback', () => {
+  const FRONT = 'http://localhost:4010'
+  const actor = { id: ACTOR } as AuthUser
+
+  function armar(completar: () => Promise<void>) {
+    const gestionar = { completar } as unknown as GestionarGoogleTipo
+    const reply = { redirect: jest.fn() }
+    return { reply, controlador: new GoogleController(gestionar, FRONT) }
+  }
+
+  it('redirige con 302 explícito al volver conectado (sin 302 el navegador se queda en blanco)', async () => {
+    const { reply, controlador } = armar(async () => undefined)
+    await controlador.callback({ code: 'c', state: 's' }, actor, reply)
+    expect(reply.redirect).toHaveBeenCalledWith(`${FRONT}/integraciones?conectado=ok`, 302)
+  })
+
+  it('redirige con el motivo cuando el state es inválido, Google deniega o el proveedor falla', async () => {
+    const invalido = armar(async () => { throw new EstadoOAuthInvalido() })
+    await invalido.controlador.callback({ code: 'c', state: 's' }, actor, invalido.reply)
+    expect(invalido.reply.redirect).toHaveBeenCalledWith(`${FRONT}/integraciones?google_error=estado`, 302)
+
+    const denegado = armar(async () => undefined)
+    await denegado.controlador.callback({ error: 'access_denied' }, actor, denegado.reply)
+    expect(denegado.reply.redirect).toHaveBeenCalledWith(`${FRONT}/integraciones?google_error=denegado`, 302)
+
+    const proveedor = armar(async () => { throw new ProveedorExternoError('Google Calendar') })
+    await proveedor.controlador.callback({ code: 'c', state: 's' }, actor, proveedor.reply)
+    expect(proveedor.reply.redirect).toHaveBeenCalledWith(`${FRONT}/integraciones?google_error=proveedor`, 302)
   })
 })
