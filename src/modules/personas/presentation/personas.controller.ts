@@ -13,7 +13,7 @@ import { GestionarPersonas } from '../application/gestionar-personas.use-case'
 import { DniInvalidoError } from '../../proteccion-datos/domain/document-errors'
 import { CatalogoInvalido, LimiteRevelacionesAlcanzado, PersonaDuplicada, PersonaNoEncontrada, ReferenciaNoEncontrada, TerritorioInvalido } from '../domain/persona'
 import {
-  CargoDto, CargoRespuestaDto, CrearPersonaDto, DocumentoReveladoDto, EditarPersonaDto, ListaPersonasDto,
+  CrearPersonaDto, DocumentoReveladoDto, EditarPersonaDto, ListaPersonasDto,
   ListarPersonasDto, ParticipanteDto, PersonaDetalleDto, PersonaIdDto, PersonaRespuestaDto,
   RevelarDocumentoDto, VoluntarioDto
 } from './persona.dto'
@@ -116,16 +116,6 @@ export class PersonasController {
   voluntario(@Param() params: PersonaIdDto, @Body() dto: VoluntarioDto,
     @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
     return this.resolver(() => this.gestionar.guardarVoluntario(params.id, dto, actor, scope))
-  }
-
-  @Post(':id/cargos')
-  @Roles('admin', 'presidenta', 'secretaria')
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiCreatedResponse({ type: CargoRespuestaDto })
-  @ApiNotFoundResponse({ description: 'Persona o cargo no encontrado' })
-  cargo(@Param() params: PersonaIdDto, @Body() dto: CargoDto,
-    @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
-    return this.resolver(() => this.gestionar.agregarCargo(params.id, dto, actor, scope))
   }
 
   private async resolver<T>(accion: () => Promise<T>): Promise<T> {

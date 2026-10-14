@@ -194,7 +194,7 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `PUT` | `/api/v1/personas/:id/perfil-participante` | Roles de edición | Guarda perfil participante |
 | `DELETE` | `/api/v1/personas/:id/perfil-participante` | Roles de edición | Quita perfil participante |
 | `PUT` | `/api/v1/personas/:id/perfil-voluntario` | Roles de edición | Guarda perfil voluntario |
-| `POST` | `/api/v1/personas/:id/cargos` | Roles de edición | Agrega un cargo existente |
+| `GET` | `/api/v1/comite` · `POST` `/api/v1/comite` | Sesión · `admin`, `presidenta`, `secretaria` | Los cargos del comité se asignan **solo** por el comité (valida cargo, territorio, fechas y exclusividad); la ficha de la persona los lista |
 | `GET` | `/api/v1/auditoria?actorId=&accion=&entidad=&desde=&hasta=&page=&limit=` | `admin`, `presidenta` | Consulta paginada de eventos de auditoría (máx. 100) |
 | `GET` | `/api/v1/actividades?estacaId=&estado=&desde=&hasta=&page=&limit=` | Sesión | Lista actividades visibles y su presupuesto |
 | `GET` | `/api/v1/actividades/:id` | Sesión | Consulta actividad, asignaciones y checklist |

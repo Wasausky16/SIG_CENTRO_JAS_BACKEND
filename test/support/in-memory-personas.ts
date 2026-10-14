@@ -70,9 +70,4 @@ export class PersonasEnMemoria extends PersonaRepository {
     return datos
   }
   async cargos(id: string) { return this.asignaciones.get(id) ?? [] }
-  async agregarCargo(id: string, datos: Omit<Cargo, 'id'>) {
-    const cargo = { ...datos, id: crypto.randomUUID() }
-    this.asignaciones.set(id, [...await this.cargos(id), cargo])
-    return cargo
-  }
 }

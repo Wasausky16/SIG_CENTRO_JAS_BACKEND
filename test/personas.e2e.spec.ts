@@ -34,7 +34,8 @@ describe('personas (HTTP)', () => {
   const comite = {
     listar: jest.fn(async () => ({ items: [], total: 0 })),
     posiciones: jest.fn(async () => []),
-    posicion: jest.fn(async () => ({ id: CARGO, nombre: 'Cargo sintético', alcance: 'estaca', exclusiva: false })),
+    posicion: jest.fn(async (posicionId: string) => posicionId === CARGO
+      ? { id: CARGO, nombre: 'Cargo sintético', alcance: 'estaca', exclusiva: false } : null),
     persona: jest.fn(async () => ({ estacaId: A, activo: true })),
     cargo: jest.fn(async () => null),
     barrioValido: jest.fn(async () => true),
@@ -109,7 +110,6 @@ describe('personas (HTTP)', () => {
       ['POST', `/api/v1/personas/${id}/desactivar`],
       ['PUT', `/api/v1/personas/${id}/perfil-participante`],
       ['PUT', `/api/v1/personas/${id}/perfil-voluntario`],
-      ['POST', `/api/v1/personas/${id}/cargos`],
       ['DELETE', `/api/v1/personas/${id}/perfil-participante`]
     ] as const
     for (const [metodo, ruta] of rutas) {
@@ -193,10 +193,13 @@ describe('personas (HTTP)', () => {
       { areaId: ROL, rolId: AREA })).statusCode).toBe(400)
     expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin,
       { areaId: AREA, rolId: ROL })).statusCode).toBe(200)
-    expect((await pedir('POST', `/api/v1/personas/${id}/cargos`, cookies.admin,
-      { positionId: crypto.randomUUID() })).statusCode).toBe(404)
-    expect((await pedir('POST', `/api/v1/personas/${id}/cargos`, cookies.admin,
-      { positionId: CARGO, estacaId: A, barrioId: BARRIO_A })).statusCode).toBe(201)
+    // Los cargos se asignan solo por /comite (valida cargo, territorio y exclusividad); la ficha los lista.
+    expect((await pedir('POST', '/api/v1/comite', cookies.admin,
+      { personaId: id, positionId: crypto.randomUUID(), estacaId: A })).statusCode).toBe(404)
+    expect((await pedir('POST', '/api/v1/comite', cookies.admin,
+      { personaId: id, positionId: CARGO, estacaId: A })).statusCode).toBe(201)
+    personas.asignaciones.set(id, [{ id: crypto.randomUUID(), positionId: CARGO, estacaId: A, barrioId: null,
+      iniciaEn: null, terminaEn: null, activo: true }])
     const detalle = await pedir('GET', `/api/v1/personas/${id}`, cookies.admin)
     sinSecretos(detalle.body)
     expect(detalle.json()).toMatchObject({ participante: { estado: 'Activo' },

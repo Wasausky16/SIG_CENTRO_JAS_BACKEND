@@ -43,7 +43,7 @@ export const voluntarioSchema = z.strictObject({
   disponibilidad: z.string().trim().max(500).nullable().default(null),
   ingresoEn: fecha.nullable().default(null)
 })
-export const cargoSchema = z.strictObject({
+const cargoSchema = z.strictObject({
   positionId: uuid, estacaId: uuid.nullable().default(null), barrioId: uuid.nullable().default(null),
   iniciaEn: fecha.nullable().default(null), terminaEn: fecha.nullable().default(null),
   activo: z.boolean().default(true)
@@ -71,8 +71,6 @@ export class CrearPersonaDto extends createZodDto(crearPersonaSchema) {}
 export class EditarPersonaDto extends createZodDto(editarPersonaSchema) {}
 export class ParticipanteDto extends createZodDto(participanteSchema) {}
 export class VoluntarioDto extends createZodDto(voluntarioSchema) {}
-export class CargoDto extends createZodDto(cargoSchema) {}
-export class CargoRespuestaDto extends createZodDto(cargoSchema.extend({ id: uuid })) {}
 export class PersonaRespuestaDto extends createZodDto(respuestaPersona) {}
 export class PersonaDetalleDto extends createZodDto(respuestaDetalle) {}
 export class ListaPersonasDto extends createZodDto(z.object({

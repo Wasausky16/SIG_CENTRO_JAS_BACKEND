@@ -4,7 +4,7 @@ import { AccessDeniedError } from '../../../common/domain-error'
 import { canWriteStake, type AuthUser, type StakeScope } from '../../auth/domain/auth.domain'
 import { DocumentProtector, type TipoDocumento } from '../../proteccion-datos/application/ports/document-protector'
 import {
-  CatalogoInvalido, LimiteRevelacionesAlcanzado, type Cargo, type PerfilParticipante, type PerfilVoluntario,
+  CatalogoInvalido, LimiteRevelacionesAlcanzado, type PerfilParticipante, type PerfilVoluntario,
   PersonaDuplicada, PersonaNoEncontrada, ReferenciaNoEncontrada, TerritorioInvalido, type Persona
 } from '../domain/persona'
 import { type CambiosPersona, type FiltroPersonas, PersonaRepository } from './ports/persona.repository'
@@ -150,17 +150,6 @@ export class GestionarPersonas {
       throw new CatalogoInvalido()
     }
     return this.personas.guardarVoluntario(id, datos)
-  }
-
-  async agregarCargo(id: string, datos: Omit<Cargo, 'id'>, actor: AuthUser, scope: StakeScope) {
-    const persona = await this.verificarEdicion(id, actor, scope)
-    if (!await this.personas.cargoValido(datos.positionId)) throw new ReferenciaNoEncontrada()
-    if (datos.estacaId && datos.estacaId !== persona.estacaId) throw new TerritorioInvalido()
-    if (datos.barrioId && !await this.personas.barrioValido(datos.barrioId, persona.estacaId)) {
-      throw new TerritorioInvalido()
-    }
-    if (!canWriteStake(scope, datos.estacaId)) throw new AccessDeniedError()
-    return this.personas.agregarCargo(id, datos, actor.id)
   }
 
   private async validarTerritorio(estacaId: string, barrioId: string | null) {

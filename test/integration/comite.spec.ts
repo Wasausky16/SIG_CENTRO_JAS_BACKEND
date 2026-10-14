@@ -4,7 +4,6 @@ import { auditLog, leadershipPositions, people, stakes, users } from '../../src/
 import { GestionarComite } from '../../src/modules/personas/application/gestionar-comite.use-case'
 import { ComiteDrizzleRepository } from '../../src/modules/personas/infrastructure/comite.drizzle.repository'
 import { CargoOcupado } from '../../src/modules/personas/domain/comite'
-import { PersonaDrizzleRepository } from '../../src/modules/personas/infrastructure/persona.drizzle.repository'
 import { crearBaseDePrueba } from './db'
 
 const base = crearBaseDePrueba()
@@ -36,10 +35,6 @@ it('filtra por Estaca en SQL, pagina, protege DNI y audita altas, cambios y baja
   const cargoA = await gestionar.crear(datos(pa.id, a.id), actor.id, todo)
   const cargoB = await gestionar.crear(datos(pb.id, b.id), actor.id, todo)
   await expect(gestionar.crear(datos(pa.id, a.id), actor.id, todo)).rejects.toBeInstanceOf(CargoOcupado)
-  const legado = new PersonaDrizzleRepository(base.db)
-  await expect(legado.agregarCargo(pa.id, { positionId: posicion.id, estacaId: a.id,
-    barrioId: null, iniciaEn: null, terminaEn: null, activo: true }, actor.id))
-    .rejects.toBeInstanceOf(CargoOcupado)
   const scopeA = { kind: 'stake', stakeId: a.id } as const
   const lista = await gestionar.listar({ q: 'sintético', cargo: posicion.id,
     activo: true, page: 1, limit: 1 }, scopeA)

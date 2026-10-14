@@ -65,7 +65,6 @@ const matriz = {
   '/api/v1/personas/{id}/desactivar': { post: 'E' },
   '/api/v1/personas/{id}/perfil-participante': { put: 'E', delete: 'E' },
   '/api/v1/personas/{id}/perfil-voluntario': { put: 'E' },
-  '/api/v1/personas/{id}/cargos': { post: 'E' },
   '/api/v1/actividades': { get: 'T', post: 'E' },
   '/api/v1/actividades/{id}': { get: 'T', patch: 'E', delete: 'E' },
   '/api/v1/actividades/{id}/asignaciones': { put: 'E' },
