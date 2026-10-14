@@ -26,7 +26,9 @@ export class PersonasEnMemoria extends PersonaRepository {
       (!f.perfil || (f.perfil === 'participante' ? this.participantes.has(p.id) &&
         (!f.estado || this.participantes.get(p.id)?.estado === f.estado) :
         f.perfil === 'voluntario' ? this.voluntarios.has(p.id) &&
-          (!f.estado || this.voluntarios.get(p.id)?.estado === f.estado) :
+          (!f.estado || this.voluntarios.get(p.id)?.estado === f.estado) &&
+          (!f.areaId || this.voluntarios.get(p.id)?.areaId === f.areaId) &&
+          (!f.rolId || this.voluntarios.get(p.id)?.rolId === f.rolId) :
           Boolean(this.asignaciones.get(p.id)?.length))))
       .sort((a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto))
     return { items: datos.slice((f.page - 1) * f.limit, f.page * f.limit), total: datos.length }

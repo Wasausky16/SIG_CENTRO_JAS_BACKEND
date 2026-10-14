@@ -12,6 +12,7 @@ export const listarPersonasSchema = z.object({
   perfil: z.enum(['participante', 'voluntario', 'lider']).optional(),
   // Estado del perfil: de participante o de voluntario, según `perfil`.
   estado: z.enum(['Activo', 'Menos Activo', 'Investigador', 'Nuevo Ingreso', 'Graduado', 'En Pausa', 'Inactivo']).optional(),
+  areaId: uuid.optional(), rolId: uuid.optional(),
   activo: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20)

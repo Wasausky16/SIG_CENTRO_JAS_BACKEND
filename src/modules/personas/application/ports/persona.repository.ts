@@ -10,6 +10,9 @@ export interface FiltroPersonas {
   perfil?: 'participante' | 'voluntario' | 'lider'
   // Estado del perfil indicado en `perfil` (participante o voluntario).
   estado?: string
+  // Solo voluntarios: área y rol del catálogo.
+  areaId?: string
+  rolId?: string
   activo?: boolean
   personId?: string
   page: number

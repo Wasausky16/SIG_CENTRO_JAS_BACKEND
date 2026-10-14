@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import {
-  activities, attendance, participantProfiles, people, stakes, volunteerProfiles, wards
+  activities, attendance, catalogItems, participantProfiles, people, stakes, volunteerProfiles, wards
 } from '../../src/database/schema'
 import { PersonaDrizzleRepository } from '../../src/modules/personas/infrastructure/persona.drizzle.repository'
 import { crearBaseDePrueba } from './db'
@@ -25,7 +25,8 @@ async function datos() {
   await base.db.insert(participantProfiles).values([
     { personId: ana.id, status: 'Investigador', talents: ['canto'] }, { personId: beto.id, status: 'Graduado' }
   ])
-  await base.db.insert(volunteerProfiles).values({ personId: ana.id, status: 'En Pausa' })
+  const [area] = await base.db.insert(catalogItems).values({ kind: 'volunteer_area', label: 'Área sintética' }).returning()
+  await base.db.insert(volunteerProfiles).values({ personId: ana.id, status: 'En Pausa', areaId: area.id })
   const [actividad] = await base.db.insert(activities).values({
     code: 'ACT-2026-900', title: 'Actividad sintética', stakeId: estaca.id, status: 'En Curso',
     budgetEstimated: '10.00', targetBeneficiaries: 5, startDate: '2026-10-01'
@@ -35,7 +36,7 @@ async function datos() {
     { activityId: actividad.id, personId: ana.id, sessionDate: '2026-10-02', status: 'Tarde' },
     { activityId: actividad.id, personId: ana.id, sessionDate: '2026-10-03', status: 'Ausente' }
   ])
-  return { ana, beto, sinPerfil, barrioA, barrioB }
+  return { ana, beto, sinPerfil, barrioA, barrioB, area }
 }
 
 describe('PersonaDrizzleRepository (PostgreSQL)', () => {
@@ -52,6 +53,13 @@ describe('PersonaDrizzleRepository (PostgreSQL)', () => {
     expect(sinVoluntarios.total).toBe(0)
     const delBarrio = await repo.listar({ ...base_, perfil: 'participante', barrioId: barrioB.id }, total)
     expect(delBarrio.items.map((p) => p.id)).toEqual([beto.id])
+  })
+
+  it('filtra voluntarios por área', async () => {
+    const { ana, area } = await datos()
+    const base_ = { page: 1, limit: 20, perfil: 'voluntario' as const }
+    expect((await repo.listar({ ...base_, areaId: area.id }, total)).items.map((p) => p.id)).toEqual([ana.id])
+    expect((await repo.listar({ ...base_, areaId: crypto.randomUUID() }, total)).total).toBe(0)
   })
 
   it('resume perfiles y cuenta solo asistencias presentes o tarde', async () => {

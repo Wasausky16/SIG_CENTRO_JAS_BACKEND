@@ -41,7 +41,9 @@ export class PersonaDrizzleRepository extends PersonaRepository {
     const perfil = f.perfil === 'participante' ? exists(this.db.select({ id: participantProfiles.personId })
       .from(participantProfiles).where(and(eq(participantProfiles.personId, people.id), estadoParticipante))) :
       f.perfil === 'voluntario' ? exists(this.db.select({ id: volunteerProfiles.personId })
-        .from(volunteerProfiles).where(and(eq(volunteerProfiles.personId, people.id), estadoVoluntario))) :
+        .from(volunteerProfiles).where(and(eq(volunteerProfiles.personId, people.id), estadoVoluntario,
+          f.areaId ? eq(volunteerProfiles.areaId, f.areaId) : undefined,
+          f.rolId ? eq(volunteerProfiles.roleId, f.rolId) : undefined))) :
         f.perfil === 'lider' ? exists(this.db.select({ id: leaderAssignments.id })
           .from(leaderAssignments).where(eq(leaderAssignments.personId, people.id))) : undefined
     const where = and(stakeFilter(people.stakeId, scope),
