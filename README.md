@@ -358,6 +358,8 @@ carga de archivos separada y no se copian como si fueran claves privadas.
 | `npm run db:migrate` | Aplica migraciones |
 | `npm run openapi:export` | Regenera `openapi/openapi.json` |
 | `npm run auth:create-admin` | Crea el primer administrador |
+| `npm run db:seed:demo` | Carga datos **sintéticos** de demostración (16 personas, 6 actividades, finanzas, reuniones, tareas y un usuario por rol). Idempotente; requiere `db:seed:estructura` y `db:seed:cargos` antes. Se niega a correr en producción o contra una BD no local (`--permitir-remoto` para forzarlo) |
+| `npm run db:seed:demo -- --limpiar` | Elimina solo lo que creó el seed de demostración |
 
 El CI ejecuta lint, tipos, pruebas, build y comprueba que `openapi/openapi.json` esté al día.
 Para las pruebas de integración locales, inicia PostgreSQL con `docker compose up -d db` y ejecuta
