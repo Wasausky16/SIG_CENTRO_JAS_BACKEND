@@ -271,6 +271,8 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `ARCHIVOS_DIR` | | Carpeta privada para fotos (por defecto `.local/archivos`); respaldar junto con la base de datos |
 | `TRELLO_API_KEY`, `TRELLO_TOKEN` | | Integración con Trello |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Integración con Google Calendar |
+| `GOOGLE_REDIRECT_URI` | | URL de retorno OAuth registrada en Google Cloud (por defecto `APP_PUBLIC_URL` + `/api/v1/integraciones/google/callback`) |
+| `FRONTEND_URL` | `http://localhost:4000` | Adónde vuelve el navegador tras autorizar Google |
 
 ## 🔐 Seguridad
 

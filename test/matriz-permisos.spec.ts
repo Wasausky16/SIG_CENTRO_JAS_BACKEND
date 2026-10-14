@@ -92,7 +92,16 @@ const matriz = {
   '/api/v1/tareas/{id}/sincronizar': { post: 'E' },
   '/api/v1/integraciones/trello/config': { get: 'C', put: 'C', delete: 'C' },
   '/api/v1/integraciones/trello/probar': { post: 'C' },
-  '/api/v1/integraciones/trello/listas': { get: 'C' }
+  '/api/v1/integraciones/trello/listas': { get: 'C' },
+  '/api/v1/integraciones/apps-script/config': { get: 'C', put: 'C' },
+  '/api/v1/integraciones/apps-script/codigo': { post: 'C' },
+  '/api/v1/integraciones/apps-script/sincronizar': { post: 'C' },
+  '/api/v1/integraciones/google/config': { get: 'C' },
+  '/api/v1/integraciones/google/autorizar': { post: 'C' },
+  '/api/v1/integraciones/google/callback': { get: 'C' },
+  '/api/v1/integraciones/google/desconectar': { post: 'C' },
+  '/api/v1/integraciones/google/sincronizar': { post: 'C' },
+  '/api/v1/integraciones/google/calendario.ics': { get: 'E' }
 } as const
 
 const ID = '11111111-1111-4111-8111-111111111111'
