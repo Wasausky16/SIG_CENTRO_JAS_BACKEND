@@ -32,3 +32,6 @@ export class TareaNoEncontrada extends DomainError {
 export class ReferenciaTareaInvalida extends DomainError {
   constructor() { super('Referencia de tarea inválida o fuera de alcance') }
 }
+export class SincronizacionNoConfigurada extends DomainError {
+  constructor() { super('La sincronización con Trello no está configurada') }
+}

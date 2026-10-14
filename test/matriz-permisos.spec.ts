@@ -89,7 +89,10 @@ const matriz = {
   '/api/v1/reuniones/{id}/acuerdos/{acuerdoId}/crear-tarea': { post: 'E' },
   '/api/v1/tareas': { get: 'E', post: 'E' },
   '/api/v1/tareas/{id}': { get: 'E', patch: 'E', delete: 'E' },
-  '/api/v1/tareas/{id}/sincronizar': { post: 'E' }
+  '/api/v1/tareas/{id}/sincronizar': { post: 'E' },
+  '/api/v1/integraciones/trello/config': { get: 'C', put: 'C', delete: 'C' },
+  '/api/v1/integraciones/trello/probar': { post: 'C' },
+  '/api/v1/integraciones/trello/listas': { get: 'C' }
 } as const
 
 const ID = '11111111-1111-4111-8111-111111111111'

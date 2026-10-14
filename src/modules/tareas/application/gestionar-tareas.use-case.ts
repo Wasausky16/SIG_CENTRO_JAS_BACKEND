@@ -3,7 +3,7 @@ import { AccessDeniedError } from '../../../common/domain-error'
 import { canWriteStake, type StakeScope } from '../../auth/domain/auth.domain'
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import { type DatosTarea, type FiltroTareas, TareaRepository, TaskSyncPort } from './ports/tarea.repository'
-import { ReferenciaTareaInvalida, TareaNoEncontrada, type Tarea } from '../domain/tarea'
+import { ReferenciaTareaInvalida, SincronizacionNoConfigurada, TareaNoEncontrada, type Tarea } from '../domain/tarea'
 
 @Injectable()
 export class GestionarTareas {
@@ -55,7 +55,7 @@ export class GestionarTareas {
     } catch (error) {
       if (error instanceof TareaNoEncontrada) throw error
       // El error externo no se expone ni se registra: puede contener credenciales o datos personales.
-      const mensaje = error instanceof Error && error.message === 'La sincronización con Trello no está configurada'
+      const mensaje = error instanceof SincronizacionNoConfigurada
         ? error.message : 'Falló la sincronización con el servicio externo'
       const guardada = await this.repo.marcarFallida(id, mensaje, scope)
       if (!guardada) throw new TareaNoEncontrada()
