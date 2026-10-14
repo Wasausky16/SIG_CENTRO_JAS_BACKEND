@@ -12,10 +12,13 @@ export class AppsScriptHttpClient extends AppsScriptClient {
     const cuerpo = JSON.stringify(payload)
     let destino = webAppUrl
     try {
-      // Apps Script responde 302 hacia script.googleusercontent.com; se sigue a mano para no perder el cuerpo.
+      // El POST ejecuta el script y Apps Script responde 302 hacia script.googleusercontent.com con el resultado:
+      // esa URL solo admite GET (con POST responde 405), así que se sigue a mano sin repetir el envío.
       for (let i = 0; i <= MAX_REDIRECCIONES; i++) {
-        const res = await fetch(destino, { method: 'POST', redirect: 'manual', body: cuerpo,
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+        const res = await fetch(destino, i === 0
+          ? { method: 'POST', redirect: 'manual', body: cuerpo,
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: AbortSignal.timeout(TIMEOUT_MS) }
+          : { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) })
         const siguiente = res.headers.get('location')
         if (res.status >= 300 && res.status < 400 && siguiente) {
           const url = new URL(siguiente, destino)
