@@ -11,7 +11,11 @@ export class GestionarReuniones {
   constructor(private readonly repo: ReunionRepository, private readonly audit: AuditLog) {}
   async listar(filtro: FiltroReuniones, scope: StakeScope) {
     const resultado = await this.repo.listar(filtro, scope)
-    return { ...resultado, items: resultado.items.map(this.respuesta), page: filtro.page, limit: filtro.limit }
+    const ids = resultado.items.map((r) => r.id)
+    const [asistentes, acuerdos] = await Promise.all([this.repo.asistentesDe(ids), this.repo.acuerdosDe(ids)])
+    const items = resultado.items.map((r) => ({ ...this.respuesta(r), asistentes: asistentes.get(r.id) ?? [],
+      acuerdos: (acuerdos.get(r.id) ?? []).map(this.respuestaAcuerdo) }))
+    return { ...resultado, items, page: filtro.page, limit: filtro.limit }
   }
   async obtener(id: string, scope: StakeScope) {
     const reunion = await this.visible(id, scope)

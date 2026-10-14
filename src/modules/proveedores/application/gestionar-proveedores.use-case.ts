@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
-import { ProveedorRepository, type DatosProveedor } from './ports/proveedor.repository'
+import { ProveedorRepository, type DatosProveedor, type FiltroProveedores } from './ports/proveedor.repository'
 import type { Cotizacion, Proveedor } from '../domain/proveedor'
 
 @Injectable()
@@ -9,9 +9,9 @@ export class GestionarProveedores {
   private respuesta(p: Proveedor) {
     return { ...p, creadoEn: p.creadoEn.toISOString(), actualizadoEn: p.actualizadoEn.toISOString() }
   }
-  async listar(page: number, limit: number) {
-    const { items, total } = await this.repo.listar(page, limit)
-    return { items: items.map((p) => this.respuesta(p)), total, page, limit }
+  async listar(filtro: FiltroProveedores) {
+    const { items, total } = await this.repo.listar(filtro)
+    return { items: items.map((p) => this.respuesta(p)), total, page: filtro.page, limit: filtro.limit }
   }
   async obtener(id: string) {
     const p = await this.repo.buscar(id)

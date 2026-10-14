@@ -11,7 +11,7 @@ import { TransaccionRepository, type DatosTransaccion, type FiltroTransacciones,
   type ResumenFinanciero } from '../src/modules/finanzas/application/ports/transaccion.repository'
 import type { Transaccion } from '../src/modules/finanzas/domain/transaccion'
 import { filaCsv } from '../src/modules/finanzas/domain/transaccion'
-import { ProveedorRepository, type DatosProveedor } from '../src/modules/proveedores/application/ports/proveedor.repository'
+import { ProveedorRepository, type DatosProveedor, type FiltroProveedores } from '../src/modules/proveedores/application/ports/proveedor.repository'
 import type { Cotizacion, Proveedor } from '../src/modules/proveedores/domain/proveedor'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 import { InMemoryAuditRepository } from './support/in-memory-audit'
@@ -33,7 +33,9 @@ class FinanzasEnMemoria extends TransaccionRepository {
   async exportar(f: Omit<FiltroTransacciones, 'page' | 'limit'>, scope: StakeScope) {
     return this.datos.filter((t) => visible(t, scope) && (!f.estacaId || t.estacaId === f.estacaId) &&
       (!f.tipo || t.tipo === f.tipo) && (!f.desde || t.fecha >= f.desde) &&
-      (!f.hasta || t.fecha <= f.hasta))
+      (!f.hasta || t.fecha <= f.hasta) && (!f.categoriaId || t.categoriaId === f.categoriaId) &&
+      (!f.actividadId || t.actividadId === f.actividadId) &&
+      (!f.q || t.descripcion.toLowerCase().includes(f.q.toLowerCase())))
   }
   async buscar(id: string, scope: StakeScope) {
     return this.datos.find((t) => t.id === id && visible(t, scope)) ?? null
@@ -58,7 +60,7 @@ class FinanzasEnMemoria extends TransaccionRepository {
     return true
   }
   async referenciasValidas(_d: Partial<DatosTransaccion>, _estacaId: string | null) { return true }
-  async resumen(f: Pick<FiltroTransacciones, 'estacaId' | 'desde' | 'hasta'>,
+  async resumen(f: Omit<FiltroTransacciones, 'page' | 'limit'>,
     scope: StakeScope): Promise<ResumenFinanciero> {
     const datos = await this.exportar(f, scope)
     const centimos = (tipo: 'Ingreso' | 'Egreso') => datos.filter((t) => t.tipo === tipo)
@@ -77,8 +79,11 @@ class FinanzasEnMemoria extends TransaccionRepository {
 
 class ProveedoresEnMemoria extends ProveedorRepository {
   datos: Proveedor[] = []
-  async listar(page: number, limit: number) {
-    return { items: this.datos.slice((page - 1) * limit, page * limit), total: this.datos.length }
+  async listar(f: FiltroProveedores) {
+    const q = f.q?.toLowerCase()
+    const items = this.datos.filter((p) => (!f.categoriaId || p.categoriaId === f.categoriaId) &&
+      (!q || p.nombre.toLowerCase().includes(q) || p.contacto.toLowerCase().includes(q)))
+    return { items: items.slice((f.page - 1) * f.limit, f.page * f.limit), total: items.length }
   }
   async buscar(id: string) { return this.datos.find((p) => p.id === id) ?? null }
   async crear(d: DatosProveedor, _actorId: string) {
@@ -200,6 +205,21 @@ describe('finanzas y proveedores (HTTP)', () => {
       cookies.admin)).statusCode).toBe(204)
   })
 
+  it('filtra movimientos por texto y actividad, y el resumen respeta el mismo filtro', async () => {
+    const base = { tipo: 'Egreso', fecha: '2026-10-01', metodoPago: 'Efectivo', estacaId: A }
+    await pedir('POST', '/api/v1/finanzas/transacciones', cookies.admin,
+      { ...base, importe: '10.00', descripcion: 'Compra de pizarras' })
+    await pedir('POST', '/api/v1/finanzas/transacciones', cookies.admin,
+      { ...base, importe: '5.50', descripcion: 'Transporte de materiales' })
+    const lista = (await pedir('GET', '/api/v1/finanzas/transacciones?q=pizarras', cookies.admin)).json()
+    expect(lista.total).toBe(1)
+    const resumen = (await pedir('GET', '/api/v1/finanzas/resumen?q=pizarras', cookies.admin)).json()
+    expect(resumen.egresos).toBe('10.00')
+    expect((await pedir('GET', '/api/v1/finanzas/transacciones?actividadId=no-es-uuid',
+      cookies.admin)).statusCode).toBe(400)
+    finanzas.datos = finanzas.datos.filter((t) => !['Compra de pizarras', 'Transporte de materiales'].includes(t.descripcion))
+  })
+
   it('resume sin movimientos y con un asistente e importes decimales', async () => {
     const vacio = await pedir('GET', `/api/v1/finanzas/resumen?estacaId=${B}&desde=2026-01-01&hasta=2026-01-02`, cookies.admin)
     expect(vacio.json()).toEqual({ ingresos: '0.00', egresos: '0.00', balance: '0.00',
@@ -224,5 +244,17 @@ describe('finanzas y proveedores (HTTP)', () => {
       { calificacion: 6 })).statusCode).toBe(400)
     expect((await pedir('DELETE', `/api/v1/proveedores/${id}`, cookies.admin)).statusCode).toBe(204)
     expect((await pedir('GET', `/api/v1/proveedores/${id}`, cookies.admin)).statusCode).toBe(404)
+  })
+
+  it('filtra proveedores por texto en el servidor y pagina sobre el resultado filtrado', async () => {
+    for (const nombre of ['Sonido Sur', 'Catering Norte', 'Sonido Centro']) {
+      expect((await pedir('POST', '/api/v1/proveedores', cookies.admin,
+        { nombre, contacto: 'Contacto sintético', telefono: '000000000' })).statusCode).toBe(201)
+    }
+    const res = await pedir('GET', '/api/v1/proveedores?q=sonido&limit=1', cookies.admin)
+    expect(res.statusCode).toBe(200)
+    expect(res.json().total).toBe(2)
+    expect(res.json().items).toHaveLength(1)
+    expect((await pedir('GET', '/api/v1/proveedores?categoriaId=nope', cookies.admin)).statusCode).toBe(400)
   })
 })

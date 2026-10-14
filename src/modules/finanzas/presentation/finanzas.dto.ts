@@ -13,7 +13,8 @@ const datos = z.strictObject({
   comprobante: z.string().trim().max(200).nullable().optional()
 })
 const filtro = z.object({
-  estacaId: uuid.optional(), tipo: tipo.optional(), desde: fecha.optional(), hasta: fecha.optional()
+  estacaId: uuid.optional(), tipo: tipo.optional(), desde: fecha.optional(), hasta: fecha.optional(),
+  q: z.string().trim().min(1).max(120).optional(), categoriaId: uuid.optional(), actividadId: uuid.optional()
 }).refine((v) => !v.desde || !v.hasta || v.hasta >= v.desde,
   'La fecha final debe ser posterior o igual a la inicial')
 const respuesta = z.object({

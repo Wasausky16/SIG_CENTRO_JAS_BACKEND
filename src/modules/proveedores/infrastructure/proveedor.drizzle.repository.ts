@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq } from 'drizzle-orm'
+import { and, asc, count, eq, ilike, or } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import { catalogItems, supplierPricingItems, suppliers } from '../../../database/schema'
-import { ProveedorRepository, type DatosProveedor } from '../application/ports/proveedor.repository'
+import { ProveedorRepository, type DatosProveedor, type FiltroProveedores } from '../application/ports/proveedor.repository'
 import type { Cotizacion, Proveedor } from '../domain/proveedor'
 
 type Fila = typeof suppliers.$inferSelect
@@ -34,11 +34,13 @@ export class ProveedorDrizzleRepository extends ProveedorRepository {
     }
   }
 
-  async listar(page: number, limit: number) {
+  async listar(f: FiltroProveedores) {
+    const where = and(f.categoriaId ? eq(suppliers.categoryId, f.categoriaId) : undefined,
+      f.q ? or(ilike(suppliers.name, `%${f.q}%`), ilike(suppliers.contactPerson, `%${f.q}%`)) : undefined)
     const [filas, [conteo]] = await Promise.all([
-      this.db.select().from(suppliers).orderBy(asc(suppliers.name), asc(suppliers.id))
-        .limit(limit).offset((page - 1) * limit),
-      this.db.select({ total: count() }).from(suppliers)
+      this.db.select().from(suppliers).where(where).orderBy(asc(suppliers.name), asc(suppliers.id))
+        .limit(f.limit).offset((f.page - 1) * f.limit),
+      this.db.select({ total: count() }).from(suppliers).where(where)
     ])
     return { items: await Promise.all(filas.map((f) => this.convertir(f))), total: conteo.total }
   }

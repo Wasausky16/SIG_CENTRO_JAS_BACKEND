@@ -16,6 +16,11 @@ export interface DatosTarea {
 export interface FiltroTareas {
   estacaId?: string
   estado?: EstadoTarea
+  prioridad?: Prioridad
+  actividadId?: string
+  responsableId?: string
+  sincronizada?: boolean
+  q?: string
   page: number
   limit: number
 }

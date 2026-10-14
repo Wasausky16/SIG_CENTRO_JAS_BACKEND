@@ -11,8 +11,9 @@ export interface DatosProveedor {
   calificacion?: number
   notas?: string | null
 }
+export interface FiltroProveedores { q?: string; categoriaId?: string; page: number; limit: number }
 export abstract class ProveedorRepository {
-  abstract listar(page: number, limit: number): Promise<{ items: Proveedor[]; total: number }>
+  abstract listar(filtro: FiltroProveedores): Promise<{ items: Proveedor[]; total: number }>
   abstract buscar(id: string): Promise<Proveedor | null>
   abstract crear(datos: DatosProveedor, actorId: string): Promise<Proveedor>
   abstract editar(id: string, datos: Partial<DatosProveedor>): Promise<Proveedor | null>

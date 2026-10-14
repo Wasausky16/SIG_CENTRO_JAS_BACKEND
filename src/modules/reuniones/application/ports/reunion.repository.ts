@@ -8,7 +8,9 @@ export interface DatosReunion {
 export interface DatosAcuerdo {
   texto: string; responsableId: string; plazo?: string | null; estado?: EstadoAcuerdo
 }
-export interface FiltroReuniones { estacaId?: string; desde?: Date; hasta?: Date; page: number; limit: number }
+export interface FiltroReuniones {
+  estacaId?: string; desde?: Date; hasta?: Date; q?: string; tipoId?: string; page: number; limit: number
+}
 export abstract class ReunionRepository {
   abstract listar(filtro: FiltroReuniones, scope: StakeScope): Promise<{ items: Reunion[]; total: number }>
   abstract buscar(id: string, scope: StakeScope): Promise<Reunion | null>
@@ -16,6 +18,9 @@ export abstract class ReunionRepository {
   abstract editar(id: string, datos: Partial<DatosReunion>, scope: StakeScope): Promise<Reunion | null>
   abstract eliminar(id: string, scope: StakeScope): Promise<boolean>
   abstract asistentes(id: string): Promise<string[]>
+  /** Asistentes y acuerdos de varias reuniones ya autorizadas, en dos consultas (evita N+1). */
+  abstract asistentesDe(ids: string[]): Promise<Map<string, string[]>>
+  abstract acuerdosDe(ids: string[]): Promise<Map<string, Acuerdo[]>>
   abstract reemplazarAsistentes(id: string, personas: string[], scope: StakeScope): Promise<boolean>
   abstract acuerdos(id: string, scope: StakeScope): Promise<Acuerdo[]>
   abstract buscarAcuerdo(id: string, acuerdoId: string, scope: StakeScope): Promise<Acuerdo | null>

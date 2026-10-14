@@ -17,7 +17,10 @@ export class TareaIdDto extends createZodDto(z.object({ id: uuid })) {}
 export class CrearTareaDto extends createZodDto(datos) {}
 export class EditarTareaDto extends createZodDto(datos.partial().refine((v) => Object.keys(v).length > 0)) {}
 export class ListarTareasDto extends createZodDto(z.object({
-  estacaId: uuid.optional(), estado: estado.optional(),
+  estacaId: uuid.optional(), estado: estado.optional(), prioridad: prioridad.optional(),
+  actividadId: uuid.optional(), responsableId: uuid.optional(),
+  sincronizada: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  q: z.string().trim().min(1).max(120).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20)
 })) {}

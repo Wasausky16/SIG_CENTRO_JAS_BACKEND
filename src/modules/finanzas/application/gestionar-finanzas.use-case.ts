@@ -17,7 +17,7 @@ export class GestionarFinanzas {
     const resultado = await this.repo.listar(f, scope)
     return { ...resultado, items: resultado.items.map((t) => this.respuesta(t)), page: f.page, limit: f.limit }
   }
-  async resumen(f: Pick<FiltroTransacciones, 'estacaId' | 'desde' | 'hasta'>, scope: StakeScope) {
+  async resumen(f: Omit<FiltroTransacciones, 'page' | 'limit'>, scope: StakeScope) {
     return { ...await this.repo.resumen(f, scope), moneda: 'PEN' as const }
   }
   async exportar(f: Omit<FiltroTransacciones, 'page' | 'limit'>, scope: StakeScope) {

@@ -31,7 +31,11 @@ class TareasEnMemoria extends TareaRepository {
   datos: Tarea[] = []
   async listar(f: FiltroTareas, scope: StakeScope) {
     const items = this.datos.filter((t) => visible(t.estacaId, scope) &&
-      (!f.estacaId || t.estacaId === f.estacaId) && (!f.estado || t.estado === f.estado))
+      (!f.estacaId || t.estacaId === f.estacaId) && (!f.estado || t.estado === f.estado) &&
+      (!f.prioridad || t.prioridad === f.prioridad) && (!f.actividadId || t.actividadId === f.actividadId) &&
+      (!f.responsableId || t.responsableId === f.responsableId) &&
+      (f.sincronizada === undefined || (t.syncStatus === 'sincronizada') === f.sincronizada) &&
+      (!f.q || t.titulo.toLowerCase().includes(f.q.toLowerCase())))
     return { items: items.slice((f.page - 1) * f.limit, f.page * f.limit), total: items.length }
   }
   async buscar(id: string, scope: StakeScope) {
@@ -95,7 +99,8 @@ class ReunionesEnMemoria extends ReunionRepository {
   constructor(private readonly tareas: TareasEnMemoria) { super() }
   async listar(f: FiltroReuniones, scope: StakeScope) {
     const items = this.datos.filter((r) => visible(r.estacaId, scope) &&
-      (!f.estacaId || r.estacaId === f.estacaId))
+      (!f.estacaId || r.estacaId === f.estacaId) && (!f.tipoId || r.tipoId === f.tipoId) &&
+      (!f.q || r.titulo.toLowerCase().includes(f.q.toLowerCase())))
     return { items: items.slice((f.page - 1) * f.limit, f.page * f.limit), total: items.length }
   }
   async buscar(id: string, scope: StakeScope) {
@@ -122,6 +127,10 @@ class ReunionesEnMemoria extends ReunionRepository {
     return true
   }
   async asistentes(id: string) { return this.asistencias.get(id) ?? [] }
+  async asistentesDe(ids: string[]) { return new Map(ids.map((id) => [id, this.asistencias.get(id) ?? []])) }
+  async acuerdosDe(ids: string[]) {
+    return new Map(ids.map((id) => [id, this.acuerdosDatos.filter((a) => a.reunionId === id)]))
+  }
   async reemplazarAsistentes(id: string, personas: string[], scope: StakeScope) {
     const r = this.datos.find((v) => v.id === id && editable(v.estacaId, scope))
     if (!r) return false
@@ -273,6 +282,34 @@ describe('reuniones y tareas (HTTP)', () => {
     expect((await pedir('PATCH', `/api/v1/tareas/${tb.json().id}`, cookies.coordinador,
       { titulo: 'Cambio' })).statusCode).toBe(404)
     expect((await pedir('GET', '/api/v1/tareas', cookies.sinestaca)).json().total).toBe(0)
+  })
+
+  it('filtra tareas y reuniones en el servidor y lista reuniones con asistentes y acuerdos', async () => {
+    const r = await pedir('POST', '/api/v1/reuniones', cookies.coordinador,
+      { titulo: 'Consejo semanal', iniciaEn: '2026-12-02T10:00:00Z', estacaId: A })
+    const id = r.json().id
+    await pedir('PUT', `/api/v1/reuniones/${id}/asistentes`, cookies.coordinador, [P_A])
+    await pedir('POST', `/api/v1/reuniones/${id}/acuerdos`, cookies.coordinador,
+      { texto: 'Preparar agenda', responsableId: P_A })
+    await pedir('POST', '/api/v1/reuniones', cookies.coordinador,
+      { titulo: 'Otra cosa', iniciaEn: '2026-12-03T10:00:00Z', estacaId: A })
+    const lista = (await pedir('GET', '/api/v1/reuniones?q=consejo', cookies.coordinador)).json()
+    expect(lista.total).toBe(1)
+    expect(lista.items[0].asistentes).toEqual([P_A])
+    expect(lista.items[0].acuerdos).toHaveLength(1)
+
+    await pedir('POST', '/api/v1/tareas', cookies.coordinador,
+      { titulo: 'Imprimir afiches', estacaId: A, prioridad: 'Alta', responsableId: P_A })
+    await pedir('POST', '/api/v1/tareas', cookies.coordinador,
+      { titulo: 'Comprar refrigerios', estacaId: A, prioridad: 'Baja' })
+    const alta = (await pedir('GET', '/api/v1/tareas?prioridad=Alta', cookies.coordinador)).json()
+    expect(alta.items.map((t: { titulo: string }) => t.titulo)).toEqual(['Imprimir afiches'])
+    expect((await pedir('GET', '/api/v1/tareas?q=refrigerios', cookies.coordinador)).json().total).toBe(1)
+    const deP = (await pedir('GET', `/api/v1/tareas?responsableId=${P_A}`, cookies.coordinador)).json()
+    expect(deP.items.map((t: { titulo: string }) => t.titulo)).toContain('Imprimir afiches')
+    expect(deP.items.map((t: { titulo: string }) => t.titulo)).not.toContain('Comprar refrigerios')
+    expect((await pedir('GET', '/api/v1/tareas?sincronizada=true', cookies.coordinador)).json().total).toBe(0)
+    expect((await pedir('GET', '/api/v1/tareas?sincronizada=talvez', cookies.coordinador)).statusCode).toBe(400)
   })
 
   it('persiste fallo explícito y exige id real para marcar sincronizada', async () => {

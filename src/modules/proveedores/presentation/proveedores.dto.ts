@@ -24,6 +24,7 @@ const respuesta = z.object({
 })
 export class ProveedorIdDto extends createZodDto(z.object({ id: uuid })) {}
 export class ListarProveedoresDto extends createZodDto(z.object({
+  q: z.string().trim().min(1).max(120).optional(), categoriaId: z.uuid().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20)
 })) {}

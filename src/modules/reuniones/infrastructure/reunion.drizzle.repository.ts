@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, gte, inArray, isNull, lte } from 'drizzle-orm'
+import { and, asc, count, eq, gte, ilike, inArray, isNull, lte } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import { agreements, catalogItems, meetingAttendees, meetings, people, stakes, tasks } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
@@ -41,7 +41,9 @@ export class ReunionDrizzleRepository extends ReunionRepository {
     const where = and(stakeFilter(meetings.stakeId, scope, { includeCenter: true }),
       f.estacaId ? eq(meetings.stakeId, f.estacaId) : undefined,
       f.desde ? gte(meetings.startsAt, f.desde) : undefined,
-      f.hasta ? lte(meetings.startsAt, f.hasta) : undefined)
+      f.hasta ? lte(meetings.startsAt, f.hasta) : undefined,
+      f.tipoId ? eq(meetings.typeId, f.tipoId) : undefined,
+      f.q ? ilike(meetings.title, `%${f.q}%`) : undefined)
     const [filas, [total]] = await Promise.all([
       this.db.select().from(meetings).where(where).orderBy(asc(meetings.startsAt), asc(meetings.id))
         .limit(f.limit).offset((f.page - 1) * f.limit),
@@ -74,6 +76,23 @@ export class ReunionDrizzleRepository extends ReunionRepository {
     const filas = await this.db.select({ id: meetingAttendees.personId }).from(meetingAttendees)
       .where(eq(meetingAttendees.meetingId, id)).orderBy(asc(meetingAttendees.personId))
     return filas.map((f) => f.id)
+  }
+  async asistentesDe(ids: string[]) {
+    const mapa = new Map<string, string[]>(ids.map((id) => [id, []]))
+    if (!ids.length) return mapa
+    const filas = await this.db.select({ reunion: meetingAttendees.meetingId, persona: meetingAttendees.personId })
+      .from(meetingAttendees).where(inArray(meetingAttendees.meetingId, ids))
+      .orderBy(asc(meetingAttendees.personId))
+    for (const f of filas) mapa.get(f.reunion)?.push(f.persona)
+    return mapa
+  }
+  async acuerdosDe(ids: string[]) {
+    const mapa = new Map<string, Acuerdo[]>(ids.map((id) => [id, []]))
+    if (!ids.length) return mapa
+    const filas = await this.db.select().from(agreements).where(inArray(agreements.meetingId, ids))
+      .orderBy(asc(agreements.createdAt), asc(agreements.id))
+    for (const f of filas) mapa.get(f.meetingId)?.push(acuerdo(f))
+    return mapa
   }
   async reemplazarAsistentes(id: string, personas: string[], scope: StakeScope) {
     return this.db.transaction(async (tx) => {

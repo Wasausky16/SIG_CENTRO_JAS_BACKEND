@@ -19,7 +19,7 @@ export class ProveedoresController {
   @Get()
   @ApiOkResponse({ type: ListaProveedoresDto })
   listar(@Query() query: ListarProveedoresDto) {
-    return this.gestionar.listar(query.page, query.limit)
+    return this.gestionar.listar(query)
   }
   @Get(':id')
   @ApiOkResponse({ type: ProveedorDto })

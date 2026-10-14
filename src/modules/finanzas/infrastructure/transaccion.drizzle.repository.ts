@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, count, desc, eq, gte, lte, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gte, ilike, lte, sql } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import { activities, attendance, catalogItems, financialTransactions, stakes } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
@@ -35,7 +35,10 @@ export class TransaccionDrizzleRepository extends TransaccionRepository {
       f.estacaId ? eq(financialTransactions.stakeId, f.estacaId) : undefined,
       f.tipo ? eq(financialTransactions.type, f.tipo) : undefined,
       f.desde ? gte(financialTransactions.occurredOn, f.desde) : undefined,
-      f.hasta ? lte(financialTransactions.occurredOn, f.hasta) : undefined)
+      f.hasta ? lte(financialTransactions.occurredOn, f.hasta) : undefined,
+      f.categoriaId ? eq(financialTransactions.categoryId, f.categoriaId) : undefined,
+      f.actividadId ? eq(financialTransactions.activityId, f.actividadId) : undefined,
+      f.q ? ilike(financialTransactions.description, `%${f.q}%`) : undefined)
   }
 
   async listar(f: FiltroTransacciones, scope: StakeScope) {
@@ -104,7 +107,7 @@ export class TransaccionDrizzleRepository extends TransaccionRepository {
     return true
   }
 
-  async resumen(f: Pick<FiltroTransacciones, 'estacaId' | 'desde' | 'hasta'>, scope: StakeScope) {
+  async resumen(f: Omit<FiltroTransacciones, 'page' | 'limit'>, scope: StakeScope) {
     const where = this.condicion(f, scope)
     const ingresos = sql<string>`coalesce(sum(${financialTransactions.amount}) filter
       (where ${financialTransactions.type} = 'Ingreso'), 0)::numeric(14,2)`

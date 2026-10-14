@@ -17,6 +17,9 @@ export interface FiltroTransacciones {
   tipo?: TipoTransaccion
   desde?: string
   hasta?: string
+  q?: string
+  categoriaId?: string
+  actividadId?: string
   page: number
   limit: number
 }
@@ -35,6 +38,6 @@ export abstract class TransaccionRepository {
   abstract editar(id: string, datos: Partial<DatosTransaccion>, scope: StakeScope): Promise<Transaccion | null>
   abstract eliminar(id: string, scope: StakeScope): Promise<boolean>
   abstract referenciasValidas(datos: Partial<DatosTransaccion>, estacaId: string | null): Promise<boolean>
-  abstract resumen(filtro: Pick<FiltroTransacciones, 'estacaId' | 'desde' | 'hasta'>,
+  abstract resumen(filtro: Omit<FiltroTransacciones, 'page' | 'limit'>,
     scope: StakeScope): Promise<ResumenFinanciero>
 }
