@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, count, eq, ilike, isNull, ne } from 'drizzle-orm'
+import { and, count, eq, isNull, ne } from 'drizzle-orm'
+import { contieneTexto } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
 import { activities, people, stakes, tasks } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
@@ -40,7 +41,7 @@ export class TareaDrizzleRepository extends TareaRepository {
       f.responsableId ? eq(tasks.assigneePersonId, f.responsableId) : undefined,
       f.sincronizada === undefined ? undefined
         : f.sincronizada ? eq(tasks.syncStatus, 'sincronizada') : ne(tasks.syncStatus, 'sincronizada'),
-      f.q ? ilike(tasks.title, `%${f.q}%`) : undefined)
+      f.q ? contieneTexto(tasks.title, f.q) : undefined)
     const [filas, [total]] = await Promise.all([
       this.db.select().from(tasks).where(where).orderBy(tasks.createdAt, tasks.id)
         .limit(f.limit).offset((f.page - 1) * f.limit),

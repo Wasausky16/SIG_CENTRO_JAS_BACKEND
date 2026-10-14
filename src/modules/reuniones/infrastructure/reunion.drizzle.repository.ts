@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, gte, ilike, inArray, isNull, lte } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, isNull, lte } from 'drizzle-orm'
+import { contieneTexto } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
 import { agreements, catalogItems, meetingAttendees, meetings, people, stakes, tasks } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
@@ -43,7 +44,7 @@ export class ReunionDrizzleRepository extends ReunionRepository {
       f.desde ? gte(meetings.startsAt, f.desde) : undefined,
       f.hasta ? lte(meetings.startsAt, f.hasta) : undefined,
       f.tipoId ? eq(meetings.typeId, f.tipoId) : undefined,
-      f.q ? ilike(meetings.title, `%${f.q}%`) : undefined)
+      f.q ? contieneTexto(meetings.title, f.q) : undefined)
     const [filas, [total]] = await Promise.all([
       this.db.select().from(meetings).where(where).orderBy(asc(meetings.startsAt), asc(meetings.id))
         .limit(f.limit).offset((f.page - 1) * f.limit),

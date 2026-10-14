@@ -72,4 +72,26 @@ describe('PersonaDrizzleRepository (PostgreSQL)', () => {
     expect(resumen.get(sinPerfil.id)).toEqual({ participante: null, voluntario: null, asistencias: 0 })
     expect((await repo.resumenPerfiles([])).size).toBe(0)
   })
+
+  it('busca por nombre sin distinguir mayúsculas ni acentos y trata % y _ como texto', async () => {
+    const [estaca] = await base.db.insert(stakes).values({ code: 'TEST-Q', name: 'Estaca sintética' }).returning()
+    await base.db.insert(people).values([
+      { fullName: 'Lucía Zúñiga Cáceres', documentNumberEncrypted: 'c1', documentNumberHash: 'q1', stakeId: estaca.id },
+      { fullName: 'ÁNGEL PEÑA', documentNumberEncrypted: 'c2', documentNumberHash: 'q2', stakeId: estaca.id },
+      { fullName: 'Pedro Ramos', documentNumberEncrypted: 'c3', documentNumberHash: 'q3', stakeId: estaca.id }
+    ])
+    const buscar = async (qNombre: string) =>
+      (await repo.listar({ page: 1, limit: 20, qNombre }, total)).items.map((p) => p.nombreCompleto)
+
+    expect(await buscar('lucia')).toEqual(['Lucía Zúñiga Cáceres'])
+    expect(await buscar('Lucía')).toEqual(['Lucía Zúñiga Cáceres'])
+    expect(await buscar('ZUNIGA')).toEqual(['Lucía Zúñiga Cáceres'])
+    expect(await buscar('zúñiga caceres')).toEqual(['Lucía Zúñiga Cáceres'])
+    expect(await buscar('angel')).toEqual(['ÁNGEL PEÑA'])
+    expect(await buscar('pena')).toEqual(['ÁNGEL PEÑA'])
+    expect(await buscar('ramos')).toEqual(['Pedro Ramos'])
+    // Un comodín escrito por el usuario no coincide con todo.
+    expect(await buscar('%')).toEqual([])
+    expect(await buscar('_')).toEqual([])
+  })
 })

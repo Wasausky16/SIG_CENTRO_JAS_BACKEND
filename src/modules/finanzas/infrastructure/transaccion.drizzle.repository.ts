@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, count, desc, eq, gte, ilike, lte, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gte, lte, sql } from 'drizzle-orm'
+import { contieneTexto } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
 import { activities, attendance, catalogItems, financialTransactions, stakes } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
@@ -38,7 +39,7 @@ export class TransaccionDrizzleRepository extends TransaccionRepository {
       f.hasta ? lte(financialTransactions.occurredOn, f.hasta) : undefined,
       f.categoriaId ? eq(financialTransactions.categoryId, f.categoriaId) : undefined,
       f.actividadId ? eq(financialTransactions.activityId, f.actividadId) : undefined,
-      f.q ? ilike(financialTransactions.description, `%${f.q}%`) : undefined)
+      f.q ? contieneTexto(financialTransactions.description, f.q) : undefined)
   }
 
   async listar(f: FiltroTransacciones, scope: StakeScope) {

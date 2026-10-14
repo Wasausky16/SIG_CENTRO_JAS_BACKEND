@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, exists, ilike, inArray } from 'drizzle-orm'
+import { and, asc, count, eq, exists, inArray } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import {
   attendance, catalogItems, leaderAssignments, leadershipPositions, participantProfiles,
   people, stakes, users, volunteerProfiles, wards
 } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
+import { contieneTexto } from '../../../database/text-search'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import type { Cargo, PerfilParticipante, PerfilVoluntario, Persona } from '../domain/persona'
 import { PersonaDuplicada } from '../domain/persona'
@@ -47,7 +48,7 @@ export class PersonaDrizzleRepository extends PersonaRepository {
         f.perfil === 'lider' ? exists(this.db.select({ id: leaderAssignments.id })
           .from(leaderAssignments).where(eq(leaderAssignments.personId, people.id))) : undefined
     const where = and(stakeFilter(people.stakeId, scope),
-      f.qNombre ? ilike(people.fullName, `%${f.qNombre}%`) : undefined,
+      f.qNombre ? contieneTexto(people.fullName, f.qNombre) : undefined,
       f.qIndices?.length ? inArray(people.documentNumberHash, f.qIndices) : undefined,
       f.estacaId ? eq(people.stakeId, f.estacaId) : undefined,
       f.barrioId ? eq(people.wardId, f.barrioId) : undefined,

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, count, eq, isNull, ne, or, sql } from 'drizzle-orm'
+import { contieneTexto } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
 import { auditLog, leaderAssignments, leadershipPositions, people, wards } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
@@ -24,7 +25,7 @@ export class ComiteDrizzleRepository extends ComiteRepository {
 
   async listar(f: FiltroComite, scope: StakeScope) {
     const where = and(stakeFilter(leaderAssignments.stakeId, scope, { includeCenter: true }),
-      f.q ? or(ilike(people.fullName, `%${f.q}%`), ilike(leadershipPositions.name, `%${f.q}%`)) : undefined,
+      f.q ? or(contieneTexto(people.fullName, f.q), contieneTexto(leadershipPositions.name, f.q)) : undefined,
       f.cargo ? eq(leadershipPositions.id, f.cargo) : undefined,
       f.activo !== undefined ? eq(leaderAssignments.isActive, f.activo) : undefined)
     const [items, [total]] = await Promise.all([
