@@ -55,8 +55,7 @@ class TareasEnMemoria extends TareaRepository {
   async editar(id: string, d: Partial<DatosTarea>, scope: StakeScope) {
     const t = this.datos.find((v) => v.id === id && editable(v.estacaId, scope))
     if (!t) return null
-    Object.assign(t, d, { syncStatus: 'no_sincronizada', syncError: null,
-      trelloCardId: null, trelloSyncedAt: null })
+    Object.assign(t, d, { syncStatus: 'no_sincronizada', syncError: null, trelloSyncedAt: null })
     return t
   }
   async eliminar(id: string, scope: StakeScope) {
@@ -327,8 +326,10 @@ describe('reuniones y tareas (HTTP)', () => {
     const exito = await pedir('POST', `${url}/sincronizar`, cookies.coordinador)
     expect(exito.json()).toMatchObject({ syncStatus: 'sincronizada', syncError: null,
       trelloCardId: 'tarjeta-real-123' })
+    // Editar deja la tarea pendiente pero conserva su tarjeta: la próxima sincronización la actualiza.
     expect((await pedir('PATCH', url, cookies.coordinador,
-      { estado: 'Completada' })).json().syncStatus).toBe('no_sincronizada')
+      { estado: 'Completada' })).json()).toMatchObject({ syncStatus: 'no_sincronizada',
+      trelloCardId: 'tarjeta-real-123' })
   })
 
   it('permite editar y eliminar recursos propios sin alterar el otro estado', async () => {
