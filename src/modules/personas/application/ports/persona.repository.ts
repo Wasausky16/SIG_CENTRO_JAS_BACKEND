@@ -8,6 +8,8 @@ export interface FiltroPersonas {
   estacaId?: string
   barrioId?: string
   perfil?: 'participante' | 'voluntario' | 'lider'
+  // Estado del perfil indicado en `perfil` (participante o voluntario).
+  estado?: string
   activo?: boolean
   personId?: string
   page: number
@@ -16,8 +18,16 @@ export interface FiltroPersonas {
 export type NuevaPersona = Omit<Persona, 'id' | 'activo' | 'creadoEn' | 'actualizadoEn'> & { creadoPor: string }
 export type CambiosPersona = Partial<Omit<NuevaPersona, 'creadoPor'>> & { activo?: boolean }
 
+export interface ResumenPerfiles {
+  participante: PerfilParticipante | null
+  voluntario: PerfilVoluntario | null
+  // Sesiones a las que asistió (presente o tarde).
+  asistencias: number
+}
+
 export abstract class PersonaRepository {
   abstract listar(filtro: FiltroPersonas, scope: StakeScope): Promise<{ items: Persona[]; total: number }>
+  abstract resumenPerfiles(ids: string[]): Promise<Map<string, ResumenPerfiles>>
   abstract buscar(id: string, scope: StakeScope): Promise<Persona | null>
   abstract buscarPorIndice(indice: string): Promise<{ id: string } | null>
   abstract personaDeUsuario(usuarioId: string): Promise<string | null>

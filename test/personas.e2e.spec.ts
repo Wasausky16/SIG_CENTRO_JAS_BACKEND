@@ -293,4 +293,32 @@ describe('personas (HTTP)', () => {
     expect(pasaporte.statusCode).toBe(200)
     expect(pasaporte.json()).toMatchObject({ tipoDocumento: 'PASAPORTE', dni: '****3456' })
   })
+
+  it('el listado trae estado de perfil, área y asistencias, y filtra por estado y barrio', async () => {
+    const id = ids.personaA
+    personas.participantes.set(id, { estado: 'Investigador', talentos: ['canto'] })
+    personas.voluntarios.set(id, { areaId: AREA, rolId: ROL, estado: 'En Pausa', habilidades: null,
+      disponibilidad: null, ingresoEn: null })
+    personas.asistencias.set(id, 4)
+
+    const lista = await pedir('GET', '/api/v1/personas?perfil=participante', cookies.admin)
+    expect(lista.statusCode).toBe(200)
+    sinSecretos(lista.body)
+    const fila = lista.json().items.find((p: { id: string }) => p.id === id)
+    expect(fila).toMatchObject({
+      asistencias: 4, participante: { estado: 'Investigador', talentos: ['canto'] },
+      voluntario: { areaId: AREA, rolId: ROL, estado: 'En Pausa' }
+    })
+
+    const porEstado = await pedir('GET', '/api/v1/personas?perfil=participante&estado=Investigador', cookies.admin)
+    expect(porEstado.json().items.map((p: { id: string }) => p.id)).toEqual([id])
+    const sinCoincidencia = await pedir('GET', '/api/v1/personas?perfil=participante&estado=Graduado', cookies.admin)
+    expect(sinCoincidencia.json()).toMatchObject({ items: [], total: 0 })
+    const voluntarios = await pedir('GET', '/api/v1/personas?perfil=voluntario&estado=En%20Pausa', cookies.admin)
+    expect(voluntarios.json().items.map((p: { id: string }) => p.id)).toEqual([id])
+    const porBarrio = await pedir('GET', `/api/v1/personas?perfil=participante&barrioId=${BARRIO_B}`, cookies.admin)
+    expect(porBarrio.json().items).toHaveLength(0)
+    expect((await pedir('GET', '/api/v1/personas?estado=Inventado', cookies.admin)).statusCode).toBe(400)
+    expect((await pedir('GET', '/api/v1/personas?perfil=participante', undefined)).statusCode).toBe(401)
+  })
 })

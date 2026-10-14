@@ -34,6 +34,7 @@ export class PersonasController {
   @ApiQuery({ name: 'estacaId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'barrioId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'perfil', required: false, enum: ['participante', 'voluntario', 'lider'] })
+  @ApiQuery({ name: 'estado', required: false, description: 'Estado del perfil indicado en `perfil`' })
   @ApiQuery({ name: 'activo', required: false, type: Boolean })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Máximo 100' })

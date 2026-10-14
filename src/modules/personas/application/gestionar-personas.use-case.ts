@@ -41,8 +41,15 @@ export class GestionarPersonas {
       ...filtro, personId: personId ?? undefined,
       ...(q && (tipos.length ? { qIndices: tipos.map((t) => this.dni.blindIndex(q, t)) } : { qNombre: q }))
     }, scope)
-    return { items: resultado.items.map((p) => this.respuesta(p, actor)), total: resultado.total,
-      page: filtro.page, limit: filtro.limit }
+    const perfiles = await this.personas.resumenPerfiles(resultado.items.map((p) => p.id))
+    return {
+      items: resultado.items.map((p) => {
+        const r = perfiles.get(p.id)
+        return { ...this.respuesta(p, actor), participante: r?.participante ?? null,
+          voluntario: r?.voluntario ?? null, asistencias: r?.asistencias ?? 0 }
+      }),
+      total: resultado.total, page: filtro.page, limit: filtro.limit
+    }
   }
 
   async obtener(id: string, actor: AuthUser, scope: StakeScope) {

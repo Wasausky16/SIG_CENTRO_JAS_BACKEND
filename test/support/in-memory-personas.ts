@@ -14,6 +14,7 @@ export class PersonasEnMemoria extends PersonaRepository {
   readonly participantes = new Map<string, PerfilParticipante>()
   readonly voluntarios = new Map<string, PerfilVoluntario>()
   readonly asignaciones = new Map<string, Cargo[]>()
+  readonly asistencias = new Map<string, number>()
 
   async listar(f: FiltroPersonas, scope: StakeScope) {
     const datos = this.datos.filter((p) => canReadStake(scope, p.estacaId) &&
@@ -22,10 +23,17 @@ export class PersonasEnMemoria extends PersonaRepository {
       (f.activo === undefined || p.activo === f.activo) &&
       (!f.qIndices?.length || f.qIndices.includes(p.dniIndice)) &&
       (!f.qNombre || p.nombreCompleto.toLowerCase().includes(f.qNombre.toLowerCase())) &&
-      (!f.perfil || (f.perfil === 'participante' ? this.participantes.has(p.id) :
-        f.perfil === 'voluntario' ? this.voluntarios.has(p.id) : Boolean(this.asignaciones.get(p.id)?.length))))
+      (!f.perfil || (f.perfil === 'participante' ? this.participantes.has(p.id) &&
+        (!f.estado || this.participantes.get(p.id)?.estado === f.estado) :
+        f.perfil === 'voluntario' ? this.voluntarios.has(p.id) &&
+          (!f.estado || this.voluntarios.get(p.id)?.estado === f.estado) :
+          Boolean(this.asignaciones.get(p.id)?.length))))
       .sort((a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto))
     return { items: datos.slice((f.page - 1) * f.limit, f.page * f.limit), total: datos.length }
+  }
+  async resumenPerfiles(ids: string[]) {
+    return new Map(ids.map((id) => [id, { participante: this.participantes.get(id) ?? null,
+      voluntario: this.voluntarios.get(id) ?? null, asistencias: this.asistencias.get(id) ?? 0 }]))
   }
   async buscar(id: string, scope: StakeScope) {
     return this.datos.find((p) => p.id === id && canReadStake(scope, p.estacaId)) ?? null
