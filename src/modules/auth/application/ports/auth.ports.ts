@@ -35,6 +35,8 @@ export abstract class SessionRepository {
   abstract revoke(id: string, at: Date): Promise<void>
   // Revoca todas las sesiones del usuario (opcionalmente conservando una).
   abstract revokeAllForUser(userId: string, at: Date, exceptSessionId?: string): Promise<void>
+  // Elimina las sesiones caducadas o revocadas antes de `before`; devuelve cuántas.
+  abstract purgeInactive(before: Date): Promise<number>
 }
 
 export abstract class PasswordHasher {

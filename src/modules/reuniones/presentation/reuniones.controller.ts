@@ -21,12 +21,14 @@ const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador
 @Controller('reuniones')
 export class ReunionesController {
   constructor(private readonly gestionar: GestionarReuniones) {}
+  @Roles(...EDITORES)
   @Get()
   @ApiOkResponse({ type: ListaReunionesDto })
   listar(@Query() query: ListarReunionesDto, @CurrentScope() scope: StakeScope) {
     return this.gestionar.listar({ ...query, desde: query.desde ? new Date(query.desde) : undefined,
       hasta: query.hasta ? new Date(query.hasta) : undefined }, scope)
   }
+  @Roles(...EDITORES)
   @Get(':id')
   @ApiOkResponse({ type: ReunionDetalleDto })
   @ApiNotFoundResponse({ description: 'Reunión no encontrada o fuera de alcance' })
@@ -63,6 +65,7 @@ export class ReunionesController {
     @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
     return this.resolver(() => this.gestionar.asignarAsistentes(params.id, dto, actor.id, scope))
   }
+  @Roles(...EDITORES)
   @Get(':id/acuerdos')
   @ApiOkResponse({ type: ListaAcuerdosDto })
   acuerdos(@Param() params: ReunionIdDto, @CurrentScope() scope: StakeScope) {

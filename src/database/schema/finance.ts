@@ -44,7 +44,8 @@ export const financialTransactions = pgTable(
     check('financial_transactions_amount_positive', sql`${t.amount} > 0`),
     index('financial_transactions_activity_idx').on(t.activityId),
     index('financial_transactions_stake_idx').on(t.stakeId),
-    index('financial_transactions_date_idx').on(t.occurredOn)
+    index('financial_transactions_date_idx').on(t.occurredOn),
+    index('financial_transactions_category_idx').on(t.categoryId)
   ]
 )
 
@@ -67,7 +68,8 @@ export const suppliers = pgTable(
   },
   (t) => [
     check('suppliers_rating_range', sql`${t.rating} between 1 and 5`),
-    index('suppliers_name_idx').on(t.name)
+    index('suppliers_name_idx').on(t.name),
+    index('suppliers_category_idx').on(t.categoryId)
   ]
 )
 

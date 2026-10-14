@@ -97,7 +97,8 @@ export const users = pgTable(
   },
   (t) => [
     uniqueIndex('users_email_unique').on(sql`lower(${t.email})`),
-    index('users_stake_idx').on(t.stakeId)
+    index('users_stake_idx').on(t.stakeId),
+    index('users_person_idx').on(t.personId)
   ]
 )
 
@@ -183,7 +184,9 @@ export const participantProfiles = pgTable('participant_profiles', {
 export const volunteerStatus = pgEnum('volunteer_status', ['Activo', 'En Pausa', 'Inactivo'])
 
 // Perfil "voluntario" de una persona (0..1 por persona). Las horas totales se calculan, no se guardan.
-export const volunteerProfiles = pgTable('volunteer_profiles', {
+export const volunteerProfiles = pgTable(
+  'volunteer_profiles',
+  {
   personId: uuid('person_id')
     .primaryKey()
     .references(() => people.id, { onDelete: 'cascade' }),
@@ -193,7 +196,9 @@ export const volunteerProfiles = pgTable('volunteer_profiles', {
   skills: text('skills').array(),
   availability: text('availability'),
   joinedOn: date('joined_on')
-})
+  },
+  (t) => [index('volunteer_profiles_area_idx').on(t.areaId), index('volunteer_profiles_role_idx').on(t.roleId)]
+)
 
 // ─── Liderazgo ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -232,5 +237,10 @@ export const leaderAssignments = pgTable(
     endsOn: date('ends_on'),
     isActive: boolean('is_active').notNull().default(true)
   },
-  (t) => [index('leader_assignments_person_idx').on(t.personId)]
+  (t) => [
+    index('leader_assignments_person_idx').on(t.personId),
+    index('leader_assignments_position_idx').on(t.positionId),
+    index('leader_assignments_stake_idx').on(t.stakeId),
+    index('leader_assignments_ward_idx').on(t.wardId)
+  ]
 )

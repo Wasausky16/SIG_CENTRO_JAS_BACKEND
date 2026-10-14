@@ -18,11 +18,13 @@ const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador
 @Controller('tareas')
 export class TareasController {
   constructor(private readonly gestionar: GestionarTareas) {}
+  @Roles(...EDITORES)
   @Get()
   @ApiOkResponse({ type: ListaTareasDto })
   listar(@Query() query: ListarTareasDto, @CurrentScope() scope: StakeScope) {
     return this.gestionar.listar(query, scope)
   }
+  @Roles(...EDITORES)
   @Get(':id')
   @ApiOkResponse({ type: TareaRespuestaDto })
   @ApiNotFoundResponse({ description: 'Tarea no encontrada o fuera de alcance' })

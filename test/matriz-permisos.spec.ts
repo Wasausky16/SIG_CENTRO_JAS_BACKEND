@@ -82,14 +82,14 @@ const matriz = {
   '/api/v1/proveedores': { get: 'C', post: 'C' },
   '/api/v1/proveedores/{id}': { get: 'C', patch: 'C', delete: 'C' },
   '/api/v1/proveedores/{id}/cotizaciones': { put: 'C' },
-  '/api/v1/reuniones': { get: 'T', post: 'E' },
-  '/api/v1/reuniones/{id}': { get: 'T', patch: 'E', delete: 'E' },
+  '/api/v1/reuniones': { get: 'E', post: 'E' },
+  '/api/v1/reuniones/{id}': { get: 'E', patch: 'E', delete: 'E' },
   '/api/v1/reuniones/{id}/asistentes': { put: 'E' },
-  '/api/v1/reuniones/{id}/acuerdos': { get: 'T', post: 'E' },
+  '/api/v1/reuniones/{id}/acuerdos': { get: 'E', post: 'E' },
   '/api/v1/reuniones/{id}/acuerdos/{acuerdoId}': { patch: 'E' },
   '/api/v1/reuniones/{id}/acuerdos/{acuerdoId}/crear-tarea': { post: 'E' },
-  '/api/v1/tareas': { get: 'T', post: 'E' },
-  '/api/v1/tareas/{id}': { get: 'T', patch: 'E', delete: 'E' },
+  '/api/v1/tareas': { get: 'E', post: 'E' },
+  '/api/v1/tareas/{id}': { get: 'E', patch: 'E', delete: 'E' },
   '/api/v1/tareas/{id}/sincronizar': { post: 'E' }
 } as const
 

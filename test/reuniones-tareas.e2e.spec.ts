@@ -208,7 +208,7 @@ describe('reuniones y tareas (HTTP)', () => {
     for (const [rol, estacaId] of [
       ['admin', null], ['coordinador', A], ['lectura', A], ['sinestaca', null]
     ] as const) {
-      const role: UserRole = rol === 'sinestaca' ? 'lectura' : rol
+      const role: UserRole = rol === 'sinestaca' ? 'coordinador' : rol
       const usuario = await usuarios.create({ email: `${rol}@example.test`, displayName: rol,
         role, passwordHash: await hasher.hash('clave-sintetica-segura-1'), mustChangePassword: false })
       usuario.stakeId = estacaId
@@ -234,10 +234,10 @@ describe('reuniones y tareas (HTTP)', () => {
     ] as const
     for (const [metodo, ruta] of rutas) {
       expect((await pedir(metodo, ruta)).statusCode).toBe(401)
-      if (metodo !== 'GET') expect((await pedir(metodo, ruta, cookies.lectura)).statusCode).toBe(403)
+      expect((await pedir(metodo, ruta, cookies.lectura)).statusCode).toBe(403)
     }
-    expect((await pedir('GET', '/api/v1/reuniones', cookies.lectura)).statusCode).toBe(200)
-    expect((await pedir('GET', '/api/v1/tareas', cookies.lectura)).statusCode).toBe(200)
+    expect((await pedir('GET', '/api/v1/reuniones', cookies.coordinador)).statusCode).toBe(200)
+    expect((await pedir('GET', '/api/v1/tareas', cookies.coordinador)).statusCode).toBe(200)
   })
 
   it('filtra Estacas en lecturas y escrituras de reuniones, acuerdos y tareas', async () => {

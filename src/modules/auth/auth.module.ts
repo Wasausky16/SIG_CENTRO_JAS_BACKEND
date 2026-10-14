@@ -7,6 +7,7 @@ import { ChangePassword } from './application/change-password.use-case'
 import { UpdateProfile } from './application/update-profile.use-case'
 import { Login } from './application/login.use-case'
 import { Logout } from './application/logout.use-case'
+import { PurgeSessions } from './application/purge-sessions.use-case'
 import {
   AuthSettings,
   Clock,
@@ -16,6 +17,7 @@ import {
   UserRepository
 } from './application/ports/auth.ports'
 import { SessionDrizzleRepository } from './infrastructure/session.drizzle.repository'
+import { SessionPurgeScheduler } from './infrastructure/session-purge.scheduler'
 import { BcryptPasswordHasher, HmacSessionTokens, SystemClock } from './infrastructure/security.adapters'
 import { UserDrizzleRepository } from './infrastructure/user.drizzle.repository'
 import { AuthController } from './presentation/auth.controller'
@@ -31,6 +33,8 @@ import { SessionCookie } from './presentation/http'
     Authenticate,
     ChangePassword,
     UpdateProfile,
+    PurgeSessions,
+    SessionPurgeScheduler,
     { provide: UserRepository, useClass: UserDrizzleRepository },
     { provide: SessionRepository, useClass: SessionDrizzleRepository },
     { provide: PasswordHasher, useFactory: () => new BcryptPasswordHasher(12) },

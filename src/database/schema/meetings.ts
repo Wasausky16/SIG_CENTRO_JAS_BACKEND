@@ -68,7 +68,12 @@ export const meetings = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
   },
-  (t) => [index('meetings_starts_at_idx').on(t.startsAt), index('meetings_stake_idx').on(t.stakeId)]
+  (t) => [
+    index('meetings_starts_at_idx').on(t.startsAt),
+    index('meetings_stake_idx').on(t.stakeId),
+    index('meetings_type_idx').on(t.typeId),
+    index('meetings_leader_idx').on(t.leaderPersonId)
+  ]
 )
 
 export const meetingAttendees = pgTable(
@@ -81,7 +86,7 @@ export const meetingAttendees = pgTable(
       .notNull()
       .references(() => people.id, { onDelete: 'cascade' })
   },
-  (t) => [primaryKey({ columns: [t.meetingId, t.personId] })]
+  (t) => [primaryKey({ columns: [t.meetingId, t.personId] }), index('meeting_attendees_person_idx').on(t.personId)]
 )
 
 export const agreementStatus = pgEnum('agreement_status', ['Pendiente', 'En Progreso', 'Cumplido', 'Cancelado'])
@@ -104,6 +109,7 @@ export const agreements = pgTable(
   },
   (t) => [
     index('agreements_meeting_idx').on(t.meetingId),
-    index('agreements_responsible_idx').on(t.responsiblePersonId)
+    index('agreements_responsible_idx').on(t.responsiblePersonId),
+    index('agreements_task_idx').on(t.taskId)
   ]
 )

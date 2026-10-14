@@ -90,4 +90,15 @@ export class InMemorySessions extends SessionRepository {
       }
     }
   }
+
+  async purgeInactive(before: Date) {
+    let eliminadas = 0
+    for (const [id, session] of this.items) {
+      if (session.expiresAt < before || (session.revokedAt && session.revokedAt < before)) {
+        this.items.delete(id)
+        eliminadas++
+      }
+    }
+    return eliminadas
+  }
 }

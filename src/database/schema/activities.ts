@@ -45,7 +45,9 @@ export const activities = pgTable(
   (t) => [
     index('activities_stake_idx').on(t.stakeId),
     index('activities_start_date_idx').on(t.startDate),
-    index('activities_status_idx').on(t.status)
+    index('activities_status_idx').on(t.status),
+    index('activities_type_idx').on(t.typeId),
+    index('activities_coordinator_idx').on(t.coordinatorUserId)
   ]
 )
 
@@ -61,7 +63,7 @@ export const activityAssignments = pgTable(
       .references(() => people.id, { onDelete: 'cascade' }),
     roleLabel: text('role_label')
   },
-  (t) => [primaryKey({ columns: [t.activityId, t.personId] })]
+  (t) => [primaryKey({ columns: [t.activityId, t.personId] }), index('activity_assignments_person_idx').on(t.personId)]
 )
 
 export const activityChecklistItems = pgTable(
@@ -102,7 +104,8 @@ export const attendance = pgTable(
   (t) => [
     uniqueIndex('attendance_activity_person_session_unique').on(t.activityId, t.personId, t.sessionDate),
     index('attendance_person_idx').on(t.personId),
-    index('attendance_session_idx').on(t.sessionDate)
+    index('attendance_session_idx').on(t.sessionDate),
+    index('attendance_ward_idx').on(t.wardId)
   ]
 )
 

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, eq, isNull, ne } from 'drizzle-orm'
+import { and, eq, isNull, lt, ne, or } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import { sessions } from '../../../database/schema'
 import { type NewSession, SessionRepository } from '../application/ports/auth.ports'
@@ -44,5 +44,12 @@ export class SessionDrizzleRepository extends SessionRepository {
     const conditions = [eq(sessions.userId, userId), isNull(sessions.revokedAt)]
     if (exceptSessionId) conditions.push(ne(sessions.id, exceptSessionId))
     await this.db.update(sessions).set({ revokedAt: at }).where(and(...conditions))
+  }
+
+  async purgeInactive(before: Date) {
+    const eliminadas = await this.db.delete(sessions)
+      .where(or(lt(sessions.expiresAt, before), lt(sessions.revokedAt, before)))
+      .returning({ id: sessions.id })
+    return eliminadas.length
   }
 }

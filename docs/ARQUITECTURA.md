@@ -111,6 +111,10 @@ protegida del contrato `openapi/openapi.json`. Falla si aparece una operación n
 autenticados no tienen un rol excluido que permita esperar 403. CI ejecuta la matriz y
 `npm audit --omit=dev --audit-level=high`.
 
+Reuniones, acuerdos y tareas solo las leen los roles de staff (`voluntario` y `lectura` reciben 403).
+Las sesiones caducadas o revocadas se eliminan al arrancar y cada hora, con un día de retención;
+el rastro permanente de accesos queda en `audit_log`.
+
 La respuesta autorizada de `POST /api/v1/personas/{id}/revelar-documento` devuelve el DNI completo por
 diseño del contrato actual; exige rol, motivo, auditoría y límite de uso. Por ello, la prohibición de
 DNI completo en respuestas se aplica a las demás operaciones. Cambiar esta excepción requiere una
