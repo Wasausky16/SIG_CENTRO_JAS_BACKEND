@@ -20,6 +20,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed:estructura": "ts-node --transpile-only scripts/seed-estructura.ts",
     "db:seed:cargos": "ts-node --transpile-only scripts/seed-cargos.ts",
+    "db:seed:demo": "ts-node --transpile-only scripts/seed-demo.ts",
     "auth:create-admin": "ts-node --transpile-only scripts/create-admin.ts",
     "etl:legacy": "ts-node --transpile-only scripts/etl/legacy.ts"
   },
