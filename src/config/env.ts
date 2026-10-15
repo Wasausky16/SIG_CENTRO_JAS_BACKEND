@@ -29,7 +29,11 @@ export const envSchema = z.object({
   TRELLO_API_KEY: z.string().optional(),
   TRELLO_TOKEN: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional()
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  // URL registrada en Google Cloud para el retorno OAuth; por defecto, el callback de esta API.
+  GOOGLE_REDIRECT_URI: z.url().optional(),
+  // Dónde vuelve el navegador tras autorizar en Google.
+  FRONTEND_URL: z.url().default('http://localhost:4000')
 })
 
 export type Env = z.infer<typeof envSchema>

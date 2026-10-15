@@ -187,6 +187,16 @@ erDiagram
 | 12 | **Integraciones a nivel Centro/Estaca** (`integration_connections`) | Antes cada usuario tenía su propia conexión a Trello/Google (INT-03) |
 | 13 | **Restricciones en la BD**: importes > 0, calificación 1–5, unicidad sin distinguir mayúsculas | Los datos inválidos no deben poder entrar ni por error de código |
 
+El módulo `integraciones` guarda las conexiones en `integration_connections` (Centro o Estaca, secreto
+cifrado con `SecretProtector`, una clave derivada distinta a la de los documentos). Cada proveedor entra por un
+puerto (`TrelloClient`, `AppsScriptClient`, `GoogleCalendarClient`): agregar otro es un adaptador nuevo. Otros módulos
+solo conocen `TrelloGateway`; `tareas` lo adapta a su `TaskSyncPort`. Para una tarea se usa la conexión de su
+Estaca y, si no existe, la del Centro; sin lista configurada la tarea queda `fallida`, nunca `sincronizada`.
+Apps Script solo recibe datos minimizados (sin documento, teléfono ni correo), exige una clave compartida generada
+por el sistema y solo se envía a `script.google.com`. En Google Calendar el `state` OAuth va firmado y atado al
+usuario con sesión; los eventos se escriben de forma idempotente con una clave propia y, si ninguno se escribe, se
+informa el fallo.
+
 El módulo `privacidad` conserva cada consentimiento con finalidad, versión, canal, fecha,
 registrador y revocación. Las solicitudes siguen `recibida → en_proceso → resuelta|rechazada`.
 El vencimiento se calcula desde la recepción: 20 días para acceso y 10 para los otros derechos,

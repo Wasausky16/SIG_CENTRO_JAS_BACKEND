@@ -4668,6 +4668,600 @@
         ]
       }
     },
+    "/api/v1/integraciones/trello/config": {
+      "get": {
+        "operationId": "TrelloController_estado",
+        "parameters": [
+          {
+            "name": "estacaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Configuración sin claves ni tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrelloEstadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      },
+      "put": {
+        "operationId": "TrelloController_guardar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrelloGuardarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrelloEstadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      },
+      "delete": {
+        "operationId": "TrelloController_desconectar",
+        "parameters": [
+          {
+            "name": "estacaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/trello/probar": {
+      "post": {
+        "operationId": "TrelloController_probar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrelloProbarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrelloTablerosDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/trello/listas": {
+      "get": {
+        "operationId": "TrelloController_listas",
+        "parameters": [
+          {
+            "name": "estacaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "boardId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrelloListasDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/apps-script/config": {
+      "get": {
+        "operationId": "AppsScriptController_estado",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppsScriptEstadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      },
+      "put": {
+        "operationId": "AppsScriptController_guardar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppsScriptConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppsScriptEstadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/apps-script/codigo": {
+      "post": {
+        "operationId": "AppsScriptController_codigo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Contiene la clave de sincronización: no compartir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppsScriptCodigoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/apps-script/sincronizar": {
+      "post": {
+        "operationId": "AppsScriptController_sincronizar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppsScriptResultadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/google/config": {
+      "get": {
+        "operationId": "GoogleController_estado",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleEstadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/google/autorizar": {
+      "post": {
+        "operationId": "GoogleController_autorizar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleAutorizarDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/google/callback": {
+      "get": {
+        "operationId": "GoogleController_callback",
+        "parameters": [
+          {
+            "name": "code",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/google/desconectar": {
+      "post": {
+        "operationId": "GoogleController_desconectar",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/google/sincronizar": {
+      "post": {
+        "operationId": "GoogleController_sincronizar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleResultadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
+    "/api/v1/integraciones/google/calendario.ics": {
+      "get": {
+        "operationId": "GoogleController_calendario",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Calendario iCalendar limitado al alcance del usuario"
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "integraciones"
+        ]
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "operationId": "DashboardController_resumen",
@@ -10234,6 +10828,288 @@
           }
         },
         "additionalProperties": false
+      },
+      "TrelloEstadoDto": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string"
+          },
+          "boardName": {
+            "type": "string"
+          },
+          "listTodoId": {
+            "type": "string"
+          },
+          "listDoingId": {
+            "type": "string"
+          },
+          "listDoneId": {
+            "type": "string"
+          },
+          "conectado": {
+            "type": "boolean"
+          },
+          "entornoDisponible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "boardId",
+          "boardName",
+          "listTodoId",
+          "listDoingId",
+          "listDoneId",
+          "conectado",
+          "entornoDisponible"
+        ]
+      },
+      "TrelloGuardarDto": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "boardId": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "boardName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "listTodoId": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "listDoingId": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "listDoneId": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "estacaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TrelloProbarDto": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "estacaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TrelloTablerosDto": {
+        "type": "object",
+        "properties": {
+          "tableros": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "url"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tableros"
+        ]
+      },
+      "TrelloListasDto": {
+        "type": "object",
+        "properties": {
+          "listas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "listas"
+        ]
+      },
+      "AppsScriptEstadoDto": {
+        "type": "object",
+        "properties": {
+          "webAppUrl": {
+            "type": "string"
+          },
+          "configurada": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "webAppUrl",
+          "configurada"
+        ]
+      },
+      "AppsScriptConfigDto": {
+        "type": "object",
+        "properties": {
+          "webAppUrl": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "webAppUrl"
+        ],
+        "additionalProperties": false
+      },
+      "AppsScriptCodigoDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo"
+        ]
+      },
+      "AppsScriptResultadoDto": {
+        "type": "object",
+        "properties": {
+          "voluntarios": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "actividades": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "finanzas": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "voluntarios",
+          "actividades",
+          "finanzas"
+        ]
+      },
+      "GoogleEstadoDto": {
+        "type": "object",
+        "properties": {
+          "configurada": {
+            "type": "boolean"
+          },
+          "conectada": {
+            "type": "boolean"
+          },
+          "correo": {
+            "type": "string"
+          },
+          "calendarioId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "configurada",
+          "conectada",
+          "correo",
+          "calendarioId"
+        ]
+      },
+      "GoogleAutorizarDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "GoogleResultadoDto": {
+        "type": "object",
+        "properties": {
+          "creados": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "actualizados": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "fallidos": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "creados",
+          "actualizados",
+          "fallidos",
+          "total"
+        ]
       },
       "ResumenPanelDto": {
         "type": "object",

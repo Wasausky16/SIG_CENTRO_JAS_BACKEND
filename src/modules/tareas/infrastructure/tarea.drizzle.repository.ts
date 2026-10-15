@@ -59,9 +59,10 @@ export class TareaDrizzleRepository extends TareaRepository {
     return convertir(fila)
   }
   async editar(id: string, datos: Partial<DatosTarea>, scope: StakeScope) {
+    // Se conserva la identidad de la tarjeta: editar solo deja la tarea pendiente de sincronizar,
+    // y la próxima sincronización actualiza esa misma tarjeta en lugar de crear otra.
     const [fila] = await this.db.update(tasks).set({ ...valores(datos),
       syncStatus: 'no_sincronizada', syncError: null, trelloSyncedAt: null,
-      trelloCardId: null, trelloCardUrl: null, trelloListId: null,
       updatedAt: new Date() })
       .where(and(eq(tasks.id, id), stakeFilter(tasks.stakeId, scope))).returning()
     return fila ? convertir(fila) : null

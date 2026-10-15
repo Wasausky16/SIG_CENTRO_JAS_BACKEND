@@ -22,6 +22,7 @@ import { TareasModule } from './modules/tareas/tareas.module'
 import { DashboardModule } from './modules/dashboard/dashboard.module'
 import { PrivacidadModule } from './modules/privacidad/privacidad.module'
 import { ArchivosModule } from './modules/archivos/archivos.module'
+import { IntegracionesModule } from './modules/integraciones/integraciones.module'
 
 @Module({
   imports: [
@@ -45,7 +46,8 @@ import { ArchivosModule } from './modules/archivos/archivos.module'
     ReunionesModule,
     TareasModule,
     DashboardModule,
-    PrivacidadModule
+    PrivacidadModule,
+    IntegracionesModule
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },
