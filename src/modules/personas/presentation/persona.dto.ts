@@ -10,6 +10,9 @@ export const listarPersonasSchema = z.object({
   q: z.string().trim().min(1).max(120).optional(),
   estacaId: uuid.optional(), barrioId: uuid.optional(),
   perfil: z.enum(['participante', 'voluntario', 'lider']).optional(),
+  // Estado del perfil: de participante o de voluntario, según `perfil`.
+  estado: z.enum(['Activo', 'Menos Activo', 'Investigador', 'Nuevo Ingreso', 'Graduado', 'En Pausa', 'Inactivo']).optional(),
+  areaId: uuid.optional(), rolId: uuid.optional(),
   activo: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20)
@@ -74,5 +77,8 @@ export class VoluntarioDto extends createZodDto(voluntarioSchema) {}
 export class PersonaRespuestaDto extends createZodDto(respuestaPersona) {}
 export class PersonaDetalleDto extends createZodDto(respuestaDetalle) {}
 export class ListaPersonasDto extends createZodDto(z.object({
-  items: z.array(respuestaPersona), total: z.number().int(), page: z.number().int(), limit: z.number().int()
+  items: z.array(respuestaPersona.extend({
+    participante: participanteSchema.nullable(), voluntario: voluntarioSchema.nullable(),
+    asistencias: z.number().int().min(0)
+  })), total: z.number().int(), page: z.number().int(), limit: z.number().int()
 })) {}

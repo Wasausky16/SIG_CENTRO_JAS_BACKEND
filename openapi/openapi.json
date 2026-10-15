@@ -1289,6 +1289,46 @@
             }
           },
           {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "description": "Estado del perfil indicado en `perfil`",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Activo",
+                "Menos Activo",
+                "Investigador",
+                "Nuevo Ingreso",
+                "Graduado",
+                "En Pausa",
+                "Inactivo"
+              ]
+            }
+          },
+          {
+            "name": "areaId",
+            "required": false,
+            "in": "query",
+            "description": "Área del voluntario (catálogo)",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "rolId",
+            "required": false,
+            "in": "query",
+            "description": "Rol del voluntario (catálogo)",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
             "name": "activo",
             "required": false,
             "in": "query",
@@ -6816,6 +6856,94 @@
                   "type": "string",
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "participante": {
+                  "type": "object",
+                  "properties": {
+                    "estado": {
+                      "default": "Nuevo Ingreso",
+                      "type": "string",
+                      "enum": [
+                        "Activo",
+                        "Menos Activo",
+                        "Investigador",
+                        "Nuevo Ingreso",
+                        "Graduado"
+                      ]
+                    },
+                    "talentos": {
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "default": null,
+                      "nullable": true
+                    }
+                  },
+                  "additionalProperties": false,
+                  "nullable": true
+                },
+                "voluntario": {
+                  "type": "object",
+                  "properties": {
+                    "areaId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "default": null,
+                      "nullable": true
+                    },
+                    "rolId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "default": null,
+                      "nullable": true
+                    },
+                    "estado": {
+                      "default": "Activo",
+                      "type": "string",
+                      "enum": [
+                        "Activo",
+                        "En Pausa",
+                        "Inactivo"
+                      ]
+                    },
+                    "habilidades": {
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "default": null,
+                      "nullable": true
+                    },
+                    "disponibilidad": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "default": null,
+                      "nullable": true
+                    },
+                    "ingresoEn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "default": null,
+                      "nullable": true
+                    }
+                  },
+                  "additionalProperties": false,
+                  "nullable": true
+                },
+                "asistencias": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -6835,7 +6963,10 @@
                 "notas",
                 "activo",
                 "creadoEn",
-                "actualizadoEn"
+                "actualizadoEn",
+                "participante",
+                "voluntario",
+                "asistencias"
               ]
             }
           },
