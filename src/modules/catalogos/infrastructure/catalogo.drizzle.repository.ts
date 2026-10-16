@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import { catalogItems } from '../../../database/schema'
+import { ordenAlfabetico } from '../../../database/text-search'
 import { CatalogoRepository } from '../application/ports/catalogo.repository'
 import { type Catalogo, CatalogoDuplicado, type TipoCatalogo } from '../domain/catalogo'
 
@@ -19,7 +20,7 @@ export class CatalogoDrizzleRepository extends CatalogoRepository {
     const filas = await this.db.select().from(catalogItems)
       .where(and(tipo ? eq(catalogItems.kind, tipo) : undefined,
         incluirInactivos ? undefined : eq(catalogItems.isActive, true)))
-      .orderBy(asc(catalogItems.kind), asc(catalogItems.sortOrder), asc(catalogItems.label))
+      .orderBy(asc(catalogItems.kind), asc(catalogItems.sortOrder), ordenAlfabetico(catalogItems.label))
     return filas.map(aDominio)
   }
 

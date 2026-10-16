@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import { stakes, wards } from '../../../database/schema'
+import { ordenAlfabetico } from '../../../database/text-search'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import { BarrioRepository } from '../application/ports/barrio.repository'
@@ -26,7 +27,7 @@ export class BarrioDrizzleRepository extends BarrioRepository {
       .innerJoin(stakes, eq(wards.stakeId, stakes.id))
       .where(and(estacaId ? eq(wards.stakeId, estacaId) : undefined, stakeFilter(wards.stakeId, scope),
         incluirInactivos ? undefined : and(eq(wards.isActive, true), eq(stakes.isActive, true))))
-      .orderBy(asc(wards.name))
+      .orderBy(ordenAlfabetico(wards.name))
     return filas.map(({ barrio }) => aDominio(barrio))
   }
 

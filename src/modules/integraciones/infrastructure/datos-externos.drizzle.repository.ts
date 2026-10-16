@@ -4,6 +4,7 @@ import { alias } from 'drizzle-orm/pg-core'
 import { DB, type Database } from '../../../database/database.module'
 import { activities, catalogItems, financialTransactions, meetings, people,
   volunteerProfiles } from '../../../database/schema'
+import { ordenAlfabetico } from '../../../database/text-search'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import { DatosExternosRepository } from '../application/ports/datos-externos.repository'
@@ -47,7 +48,7 @@ export class DatosExternosDrizzleRepository extends DatosExternosRepository {
       .leftJoin(area, eq(area.id, volunteerProfiles.areaId))
       .leftJoin(rol, eq(rol.id, volunteerProfiles.roleId))
       .where(and(stakeFilter(people.stakeId, scope), eq(people.isActive, true), isNull(people.anonymizedAt)))
-      .orderBy(asc(people.fullName))
+      .orderBy(ordenAlfabetico(people.fullName))
     return filas.map((f) => ({ id: f.id, nombre: f.nombre, area: f.area ?? '', rol: f.rol ?? '', estado: f.estado,
       habilidades: f.habilidades ?? [], disponibilidad: f.disponibilidad ?? '' }))
   }

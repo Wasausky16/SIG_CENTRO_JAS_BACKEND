@@ -6,7 +6,7 @@ import {
   people, stakes, users, volunteerProfiles, wards
 } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
-import { contieneTexto } from '../../../database/text-search'
+import { contieneTexto, ordenAlfabetico } from '../../../database/text-search'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import type { Cargo, PerfilParticipante, PerfilVoluntario, Persona } from '../domain/persona'
 import { PersonaDuplicada } from '../domain/persona'
@@ -55,7 +55,7 @@ export class PersonaDrizzleRepository extends PersonaRepository {
       f.activo !== undefined ? eq(people.isActive, f.activo) : undefined,
       f.personId ? eq(people.id, f.personId) : undefined, perfil)
     const [filas, [conteo]] = await Promise.all([
-      this.db.select().from(people).where(where).orderBy(asc(people.fullName), asc(people.id))
+      this.db.select().from(people).where(where).orderBy(ordenAlfabetico(people.fullName), asc(people.id))
         .limit(f.limit).offset((f.page - 1) * f.limit),
       this.db.select({ total: count() }).from(people).where(where)
     ])

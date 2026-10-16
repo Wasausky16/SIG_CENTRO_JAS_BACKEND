@@ -1,0 +1,1 @@
+ALTER TABLE "supplier_pricing_items" ADD COLUMN "position" smallint DEFAULT 0 NOT NULL;

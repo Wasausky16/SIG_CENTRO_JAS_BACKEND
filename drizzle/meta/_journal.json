@@ -64,6 +64,13 @@
       "when": 1791988379032,
       "tag": "0008_tense_zarda",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792173191812,
+      "tag": "0009_bitter_firebird",
+      "breakpoints": true
     }
   ]
 }
