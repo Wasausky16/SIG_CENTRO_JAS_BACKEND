@@ -103,6 +103,10 @@
         ],
         "tags": [
           "auditoria"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta"
         ]
       }
     },
@@ -373,6 +377,11 @@
         ],
         "tags": [
           "estacas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -464,6 +473,11 @@
         ],
         "tags": [
           "estacas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -504,6 +518,11 @@
         ],
         "tags": [
           "estacas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -605,6 +624,11 @@
         ],
         "tags": [
           "barrios"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -664,6 +688,11 @@
         ],
         "tags": [
           "barrios"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -710,6 +739,11 @@
         ],
         "tags": [
           "barrios"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -814,6 +848,11 @@
         ],
         "tags": [
           "catalogos"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -873,6 +912,11 @@
         ],
         "tags": [
           "catalogos"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -932,6 +976,11 @@
         ],
         "tags": [
           "usuarios"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       },
       "post": {
@@ -978,6 +1027,11 @@
         ],
         "tags": [
           "usuarios"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -1027,6 +1081,11 @@
         ],
         "tags": [
           "usuarios"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       },
       "patch": {
@@ -1087,6 +1146,11 @@
         ],
         "tags": [
           "usuarios"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -1139,6 +1203,11 @@
         ],
         "tags": [
           "usuarios"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -1188,6 +1257,11 @@
         ],
         "tags": [
           "usuarios"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -1237,6 +1311,9 @@
         ],
         "tags": [
           "usuarios"
+        ],
+        "x-roles": [
+          "admin"
         ]
       }
     },
@@ -1438,6 +1515,13 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -1544,6 +1628,13 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -1614,6 +1705,11 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -1660,6 +1756,13 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -1716,6 +1819,13 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "delete": {
@@ -1753,6 +1863,13 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -1809,6 +1926,13 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -1945,6 +2069,11 @@
         ],
         "tags": [
           "comite"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -2042,6 +2171,11 @@
         ],
         "tags": [
           "comite"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       },
       "delete": {
@@ -2089,6 +2223,11 @@
         ],
         "tags": [
           "comite"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -2154,6 +2293,13 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "get": {
@@ -2211,6 +2357,14 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador",
+          "voluntario"
         ]
       },
       "delete": {
@@ -2245,6 +2399,13 @@
         ],
         "tags": [
           "personas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -2390,6 +2551,13 @@
         ],
         "tags": [
           "actividades"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -2493,6 +2661,13 @@
         ],
         "tags": [
           "actividades"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "delete": {
@@ -2530,6 +2705,13 @@
         ],
         "tags": [
           "actividades"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -2586,6 +2768,13 @@
         ],
         "tags": [
           "actividades"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -2642,6 +2831,13 @@
         ],
         "tags": [
           "actividades"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -2701,6 +2897,13 @@
         ],
         "tags": [
           "actividades"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -2770,6 +2973,13 @@
         ],
         "tags": [
           "asistencia"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "get": {
@@ -2827,6 +3037,14 @@
         ],
         "tags": [
           "asistencia"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador",
+          "lectura"
         ]
       }
     },
@@ -2896,6 +3114,13 @@
         ],
         "tags": [
           "asistencia"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -2967,6 +3192,14 @@
         ],
         "tags": [
           "asistencia"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador",
+          "lectura"
         ]
       }
     },
@@ -3143,6 +3376,13 @@
         ],
         "tags": [
           "finanzas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "post": {
@@ -3183,6 +3423,12 @@
         ],
         "tags": [
           "finanzas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -3288,6 +3534,13 @@
         ],
         "tags": [
           "finanzas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -3386,6 +3639,13 @@
         ],
         "tags": [
           "finanzas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -3439,6 +3699,12 @@
         ],
         "tags": [
           "finanzas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       },
       "delete": {
@@ -3473,6 +3739,12 @@
         ],
         "tags": [
           "finanzas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -3548,6 +3820,12 @@
         ],
         "tags": [
           "proveedores"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       },
       "post": {
@@ -3588,6 +3866,12 @@
         ],
         "tags": [
           "proveedores"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -3631,6 +3915,12 @@
         ],
         "tags": [
           "proveedores"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       },
       "patch": {
@@ -3682,6 +3972,12 @@
         ],
         "tags": [
           "proveedores"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       },
       "delete": {
@@ -3716,6 +4012,12 @@
         ],
         "tags": [
           "proveedores"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -3769,6 +4071,12 @@
         ],
         "tags": [
           "proveedores"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -3877,6 +4185,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "post": {
@@ -3920,6 +4235,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -3969,6 +4291,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "patch": {
@@ -4023,6 +4352,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "delete": {
@@ -4060,6 +4396,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -4116,6 +4459,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -4162,6 +4512,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "post": {
@@ -4216,6 +4573,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -4282,6 +4646,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -4338,6 +4709,13 @@
         ],
         "tags": [
           "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -4476,6 +4854,13 @@
         ],
         "tags": [
           "tareas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "post": {
@@ -4519,6 +4904,13 @@
         ],
         "tags": [
           "tareas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -4568,6 +4960,13 @@
         ],
         "tags": [
           "tareas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "patch": {
@@ -4622,6 +5021,13 @@
         ],
         "tags": [
           "tareas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       },
       "delete": {
@@ -4659,6 +5065,13 @@
         ],
         "tags": [
           "tareas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -4705,6 +5118,13 @@
         ],
         "tags": [
           "tareas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -4751,6 +5171,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       },
       "put": {
@@ -4794,6 +5220,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       },
       "delete": {
@@ -4831,6 +5263,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -4876,6 +5314,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -4932,6 +5376,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -4967,6 +5417,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       },
       "put": {
@@ -5010,6 +5466,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -5045,6 +5507,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -5080,6 +5548,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -5115,6 +5589,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -5150,6 +5630,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -5208,6 +5694,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -5236,6 +5728,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -5271,6 +5769,12 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion"
         ]
       }
     },
@@ -5299,6 +5803,13 @@
         ],
         "tags": [
           "integraciones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -5386,6 +5897,13 @@
         ],
         "tags": [
           "dashboard"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -5411,6 +5929,13 @@
         ],
         "tags": [
           "dashboard"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "direccion",
+          "coordinador"
         ]
       }
     },
@@ -5457,6 +5982,12 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "coordinador"
         ]
       },
       "post": {
@@ -5508,6 +6039,11 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -5551,6 +6087,11 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -5604,6 +6145,11 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -5707,6 +6253,12 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "coordinador"
         ]
       }
     },
@@ -5750,6 +6302,12 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria",
+          "coordinador"
         ]
       }
     },
@@ -5803,6 +6361,11 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -5856,6 +6419,11 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -5909,6 +6477,11 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     },
@@ -5952,6 +6525,11 @@
         ],
         "tags": [
           "privacidad"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "secretaria"
         ]
       }
     }

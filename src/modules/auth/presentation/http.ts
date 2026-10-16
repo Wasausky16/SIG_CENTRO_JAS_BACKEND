@@ -1,4 +1,5 @@
-import { createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common'
+import { applyDecorators, createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common'
+import { ApiExtension } from '@nestjs/swagger'
 import { type AuthUser, type StakeScope, scopeOf, type UserRole } from '../domain/auth.domain'
 
 // Formas mínimas de petición/respuesta de Fastify: la capa HTTP no depende de los tipos del servidor.
@@ -32,7 +33,10 @@ export const Public = () => SetMetadata(IS_PUBLIC, true)
 export const AllowPendingPassword = () => SetMetadata(ALLOW_PENDING_PASSWORD, true)
 
 // Restringe a roles concretos. Sin @Roles basta con estar autenticado.
-export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles)
+// Los mismos roles se publican en el contrato OpenAPI como `x-roles`, para que los clientes (el frontend)
+// verifiquen sus permisos contra lo que el backend realmente aplica en lugar de copiarlo a mano.
+export const Roles = (...roles: UserRole[]) =>
+  applyDecorators(SetMetadata(ROLES_KEY, roles), ApiExtension('x-roles', roles))
 
 export const CurrentUser = createParamDecorator((_: unknown, context: ExecutionContext): AuthUser => {
   const request = context.switchToHttp().getRequest<HttpRequest>()

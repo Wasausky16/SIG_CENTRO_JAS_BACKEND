@@ -108,7 +108,7 @@ const ID = '11111111-1111-4111-8111-111111111111'
 const ORIGIN = 'http://localhost:4000'
 const PASSWORD = 'clave-sintetica-segura-1'
 const openapi = JSON.parse(readFileSync(resolve('openapi/openapi.json'), 'utf8')) as {
-  paths: Record<string, Record<string, unknown>>
+  paths: Record<string, Record<string, { 'x-roles'?: UserRole[] }>>
 }
 
 const operaciones = Object.entries(openapi.paths).flatMap(([ruta, metodos]) =>
@@ -158,6 +158,13 @@ describe('matriz de permisos del contrato OpenAPI', () => {
       Object.keys(metodos).map((metodo) => `${metodo.toUpperCase()} ${ruta}`)).sort()
     const publicadas = protegidas.map(({ metodo, ruta }) => `${metodo.toUpperCase()} ${ruta}`).sort()
     expect(declaradas).toEqual(publicadas)
+  })
+
+  it.each(protegidas)('$metodo $ruta publica en el contrato los mismos roles que aplica', ({ metodo, ruta }) => {
+    const politica = (matriz as Record<string, Record<string, keyof typeof roles>>)[ruta]?.[metodo]
+    // Sin x-roles basta con estar autenticado: pueden todos los roles.
+    const publicados = openapi.paths[ruta][metodo]['x-roles'] ?? USER_ROLES
+    expect([...publicados].sort()).toEqual([...roles[politica]].sort())
   })
 
   it.each(protegidas)('$metodo $ruta exige sesión y rechaza roles ajenos', async ({ metodo, ruta }) => {

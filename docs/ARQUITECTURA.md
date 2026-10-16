@@ -79,6 +79,10 @@ presupuesto) y en toda integración externa (Trello, Google, WhatsApp).
 Todos los endpoints de negocio cuelgan de `/api/v1/…`. La versión en la URL permite cambiar el contrato
 en el futuro sin romper a los clientes existentes (`/api/v2`). Los de salud (`/health`) no llevan versión.
 
+Cada operación protegida con `@Roles` publica sus roles en el contrato como `x-roles`; si falta, basta con tener sesión. Así el
+frontend verifica sus permisos contra lo que el backend aplica de verdad, sin copiarlos a mano. La prueba
+`test/matriz-permisos.spec.ts` comprueba que `x-roles` coincide con la política y que cada rol ajeno recibe 403.
+
 ## 6. Base de datos: SQL (relacional)
 
 **PostgreSQL**, que es **SQL**. No NoSQL. Por qué:
