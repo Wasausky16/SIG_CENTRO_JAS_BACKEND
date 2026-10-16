@@ -36,10 +36,11 @@ Con ~900 usuarios es un costo sin beneficio. La estructura modular deja la puert
 | **Dominio** | `modules/<x>/domain` | Reglas del negocio puras, sin tecnología | `Estaca`, `EstacaDuplicadaError` |
 | **Puertos** | `modules/<x>/application/ports` | Lo que el caso de uso necesita, sin decir cómo | `EstacaRepository` |
 | **Infraestructura** | `modules/<x>/infrastructure` | Cómo se resuelve en la práctica: BD, Trello, Google | `EstacaDrizzleRepository` |
-| **Base de datos** | `database/` | Definición única de tablas y conexión | `schema.ts` |
+| **Base de datos** | `database/` | Tablas y conexión, un archivo de esquema por dominio (`schema/identity.ts`, `activities.ts`, `finance.ts`, `meetings.ts`, `privacy.ts`) | `schema/index.ts` |
 | **Configuración** | `config/` | Variables de entorno validadas | `env.ts` |
 | **Estructura y catálogos** | `modules/estacas`, `modules/barrios`, `modules/catalogos` | Gestionan Estacas, barrios y listas editables | `GestionarBarrios` |
 | **Común** | `common/` | Piezas compartidas: errores, guardias | `RequireAuthGuard` |
+| **Módulos** | `modules/` | `actividades`, `archivos`, `asistencia` (incluye `reportes-asistencia`), `auditoria`, `auth`, `barrios`, `catalogos`, `dashboard` (incluye `plantilla`), `estacas`, `finanzas`, `health`, `integraciones`, `personas` (incluye participantes, voluntarios y comité), `privacidad`, `proteccion-datos`, `proveedores`, `reuniones` (incluye acuerdos), `tareas`, `usuarios` | `PersonasModule` |
 
 Regla de dependencia (la única que hay que recordar): **las flechas apuntan hacia el centro**.
 
@@ -53,11 +54,11 @@ Regla de dependencia (la única que hay que recordar): **las flechas apuntan hac
 El dominio no importa nada de NestJS ni de la BD. Por eso las reglas se prueban rápido y,
 si cambia Trello o la base de datos, solo se reemplaza un adaptador.
 
-## 4. Cómo agregar un módulo nuevo (por ejemplo, `voluntarios`)
+## 4. Cómo agregar un módulo nuevo
 
-1. Copia la carpeta `src/modules/estacas` como `src/modules/voluntarios`.
+1. Copia la carpeta `src/modules/estacas` como `src/modules/<modulo>`.
 2. Cambia nombres: entidad, puerto, casos de uso, controlador.
-3. Si necesita tabla: edita `src/database/schema.ts` y ejecuta `npm run db:generate`.
+3. Si necesita tabla: agrega su archivo en `src/database/schema/`, expórtalo desde `schema/index.ts` y ejecuta `npm run db:generate`.
 4. Regístralo en una línea en `src/app.module.ts`.
 5. Escribe las pruebas de los casos de uso (con un repositorio en memoria) y de permisos (401/403/2xx).
 
@@ -225,8 +226,9 @@ rol ↔ Estaca (los roles de Estaca la exigen; los de Centro no la tienen).
 
 ### Qué NO está resuelto todavía
 - `activities.approvals` sigue como `jsonb` hasta portar la regla de aprobaciones.
-- Las 7 Estacas y sus barrios reales deben cargarse con un *seed* (hoy solo se conoce Paucarpata y sus barrios).
-- La migración de datos desde el sistema anterior es una tarea aparte (ETL con *dry-run*).
+- `npm run db:seed:estructura` carga la estructura conocida (Paucarpata) y, si existe, las demás Estacas y barrios desde `scripts/data/estacas.csv` (admite `--dry-run`); esa carpeta está en `.gitignore`, así que los datos reales no se versionan.
+- Los cargos de liderazgo se cargan con `npm run db:seed:cargos`.
+- La migración de datos desde el sistema anterior tiene su ETL en `scripts/etl` (`npm run etl:legacy -- --source <DATABASE_URL> --dry-run`); ejecutarla con datos reales es una tarea operativa aparte.
 
 ## 10. Decisiones registradas
 
