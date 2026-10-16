@@ -261,8 +261,8 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `APP_ENCRYPTION_KEY` | ✔ | Cifrado de credenciales y datos sensibles (≥ 32 caracteres) |
 | `DOCUMENT_PEPPER` | ✔ | Secreto independiente para el índice ciego del DNI (≥ 32 caracteres) |
 | `PORT` | | Puerto de la API (4001) |
-| `CORS_ORIGINS` | | Orígenes del frontend, separados por coma |
-| `APP_PUBLIC_URL` | | URL pública de esta API |
+| `CORS_ORIGINS` | en producción | Orígenes del frontend, separados por coma (desarrollo: `http://localhost:4000`) |
+| `APP_PUBLIC_URL` | en producción | URL pública de esta API (desarrollo: `http://localhost:4001`) |
 | `SESSION_TTL_HOURS` | | Duración de la sesión, en horas (8) |
 | `ENABLE_DOCS` | | Swagger UI; activo salvo en producción |
 | `RATE_LIMIT_MAX` | | Peticiones por minuto por IP (120) |
@@ -272,7 +272,7 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `TRELLO_API_KEY`, `TRELLO_TOKEN` | | Integración con Trello |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Integración con Google Calendar |
 | `GOOGLE_REDIRECT_URI` | | URL de retorno OAuth registrada en Google Cloud (por defecto `APP_PUBLIC_URL` + `/api/v1/integraciones/google/callback`) |
-| `FRONTEND_URL` | `http://localhost:4000` | Adónde vuelve el navegador tras autorizar Google |
+| `FRONTEND_URL` | en producción | Adónde vuelve el navegador tras autorizar Google (desarrollo: `http://localhost:4000`) |
 
 ## 🔐 Seguridad
 

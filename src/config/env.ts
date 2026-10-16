@@ -5,14 +5,20 @@ const booleanFromString = z
   .enum(['true', 'false'])
   .transform((value) => value === 'true')
 
+// URLs que dependen del despliegue: en producción son obligatorias; en desarrollo y pruebas se usa localhost.
+const URLS_DESARROLLO = {
+  CORS_ORIGINS: 'http://localhost:4000',
+  APP_PUBLIC_URL: 'http://localhost:4001',
+  FRONTEND_URL: 'http://localhost:4000'
+} as const
+
+const origenes = (value: string) => value.split(',').map((origin) => origin.trim()).filter(Boolean)
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4001),
-  CORS_ORIGINS: z
-    .string()
-    .default('http://localhost:4000')
-    .transform((value) => value.split(',').map((origin) => origin.trim()).filter(Boolean)),
-  APP_PUBLIC_URL: z.url().default('http://localhost:4001'),
+  CORS_ORIGINS: z.string().optional(),
+  APP_PUBLIC_URL: z.url().optional(),
   ENABLE_DOCS: booleanFromString.optional(),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
@@ -33,8 +39,20 @@ export const envSchema = z.object({
   // URL registrada en Google Cloud para el retorno OAuth; por defecto, el callback de esta API.
   GOOGLE_REDIRECT_URI: z.url().optional(),
   // Dónde vuelve el navegador tras autorizar en Google.
-  FRONTEND_URL: z.url().default('http://localhost:4000')
+  FRONTEND_URL: z.url().optional()
 })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return
+    for (const clave of Object.keys(URLS_DESARROLLO) as (keyof typeof URLS_DESARROLLO)[]) {
+      if (!env[clave]) ctx.addIssue({ code: 'custom', path: [clave], message: `${clave} es obligatoria en producción` })
+    }
+  })
+  .transform((env) => ({
+    ...env,
+    CORS_ORIGINS: origenes(env.CORS_ORIGINS ?? URLS_DESARROLLO.CORS_ORIGINS),
+    APP_PUBLIC_URL: env.APP_PUBLIC_URL ?? URLS_DESARROLLO.APP_PUBLIC_URL,
+    FRONTEND_URL: env.FRONTEND_URL ?? URLS_DESARROLLO.FRONTEND_URL
+  }))
 
 export type Env = z.infer<typeof envSchema>
 
