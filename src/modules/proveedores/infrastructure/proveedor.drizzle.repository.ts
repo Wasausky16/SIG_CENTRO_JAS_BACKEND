@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, eq, or } from 'drizzle-orm'
-import { contieneTexto } from '../../../database/text-search'
+import { contieneTexto, ordenAlfabetico } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
 import { catalogItems, supplierPricingItems, suppliers } from '../../../database/schema'
 import { ProveedorRepository, type DatosProveedor, type FiltroProveedores } from '../application/ports/proveedor.repository'
@@ -25,7 +25,8 @@ export class ProveedorDrizzleRepository extends ProveedorRepository {
 
   private async convertir(f: Fila): Promise<Proveedor> {
     const filas = await this.db.select().from(supplierPricingItems)
-      .where(eq(supplierPricingItems.supplierId, f.id)).orderBy(asc(supplierPricingItems.id))
+      .where(eq(supplierPricingItems.supplierId, f.id))
+      .orderBy(asc(supplierPricingItems.position), asc(supplierPricingItems.id))
     return {
       id: f.id, nombre: f.name, contacto: f.contactPerson, telefono: f.phone,
       correo: f.email, categoriaId: f.categoryId, direccion: f.address, ruc: f.taxId,
@@ -39,7 +40,7 @@ export class ProveedorDrizzleRepository extends ProveedorRepository {
     const where = and(f.categoriaId ? eq(suppliers.categoryId, f.categoriaId) : undefined,
       f.q ? or(contieneTexto(suppliers.name, f.q), contieneTexto(suppliers.contactPerson, f.q)) : undefined)
     const [filas, [conteo]] = await Promise.all([
-      this.db.select().from(suppliers).where(where).orderBy(asc(suppliers.name), asc(suppliers.id))
+      this.db.select().from(suppliers).where(where).orderBy(ordenAlfabetico(suppliers.name), asc(suppliers.id))
         .limit(f.limit).offset((f.page - 1) * f.limit),
       this.db.select({ total: count() }).from(suppliers).where(where)
     ])
@@ -71,8 +72,8 @@ export class ProveedorDrizzleRepository extends ProveedorRepository {
         .where(eq(suppliers.id, id)).for('update').limit(1)
       if (!proveedor) return false
       await tx.delete(supplierPricingItems).where(eq(supplierPricingItems.supplierId, id))
-      if (items.length) await tx.insert(supplierPricingItems).values(items.map((c) => ({
-        supplierId: id, service: c.servicio, price: c.precio, unit: c.unidad
+      if (items.length) await tx.insert(supplierPricingItems).values(items.map((c, position) => ({
+        supplierId: id, service: c.servicio, price: c.precio, unit: c.unidad, position
       })))
       await tx.update(suppliers).set({ updatedAt: new Date() }).where(eq(suppliers.id, id))
       return true

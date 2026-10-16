@@ -82,7 +82,9 @@ export const supplierPricingItems = pgTable(
       .references(() => suppliers.id, { onDelete: 'cascade' }),
     service: text('service').notNull(),
     price: numeric('price', { precision: 12, scale: 2 }).notNull(),
-    unit: text('unit').notNull()
+    unit: text('unit').notNull(),
+    // Posición en la lista del proveedor: conserva el orden en que se guardaron las cotizaciones.
+    position: smallint('position').notNull().default(0)
   },
   (t) => [
     check('supplier_pricing_items_price_non_negative', sql`${t.price} >= 0`),
