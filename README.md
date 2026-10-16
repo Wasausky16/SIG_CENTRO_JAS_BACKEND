@@ -403,7 +403,7 @@ gitGraph
 
 1. Nadie trabaja directo en `main` ni en `dev`: siempre una rama nueva desde `dev`.
 2. Una rama = una tarea. Se abre un **Pull Request hacia `dev`**.
-3. El PR pasa el CI y se fusiona con *squash*.
+3. El PR pasa el CI y se fusiona con *merge commit* (ver «Flujo de ramas» en AGENTS.md).
 4. Todo bug corregido incluye su prueba de regresión.
 5. Commits en [Conventional Commits](https://www.conventionalcommits.org/): `feat(asistencia): …`, `fix(auth): …`.
 
