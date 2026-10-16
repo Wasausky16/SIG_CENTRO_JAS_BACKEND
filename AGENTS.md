@@ -31,9 +31,11 @@ impedirlo (plan gratuito), así que es regla de trabajo. Commits *Conventional C
   los commits de la rama quedan en el historial y se ve el avance. Squash y rebase están desactivados en el repo.
 - **Cambios grandes (varios PR relacionados):** rama de épica `epic/<nombre>` creada desde `dev`. De ella salen las ramas de
   tarea y sus PR van **hacia la épica**; la épica se mantiene al día con `dev` y entra a `dev` en un solo PR cuando está
-  completa. Se borra al fusionarla. El avance se ve en una rama, no en PR sueltos.
-- **Ramas de tarea:** cortas, desde `dev` o desde su épica; se borran al fusionar (el historial queda en el PR y en los
-  commits). Rama sin PR ni cambios nuevos en 30 días: se borra.
+  completa. El avance se ve en una rama, no en PR sueltos.
+- **Ramas de tarea:** cortas, desde `dev` o desde su épica, con el prefijo de su tipo (`feat/`, `fix/`, `refactor/`…).
+  **Se conservan después de fusionar** (GitHub no las borra solo): son el registro visible del avance y se consultan en
+  *Branches → All*. Lo que se borra al fusionar es el *worktree* local (`git worktree remove`), no la rama.
+- **Épicas:** se conservan igual; solo se borra una rama que se abrió por error o sin ningún commit propio.
 - **Versiones:** `dev → main` por PR (merge commit) cuando `dev` está estable. Cada fusión a `main` lleva una etiqueta
   `vMAYOR.MENOR.PARCHE` (SemVer; mientras no esté en producción, `v0.x`) y notas de release con
   `gh release create --generate-notes`. Los cambios de contrato con el backend o rupturas suben el MENOR (o MAYOR desde v1).
