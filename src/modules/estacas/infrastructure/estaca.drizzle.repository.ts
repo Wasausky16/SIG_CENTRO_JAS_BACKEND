@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import { EstacaRepository } from '../application/ports/estaca.repository'
 import { type Estaca, EstacaDuplicadaError } from '../domain/estaca'
 import { DB, type Database } from '../../../database/database.module'
 import { stakes } from '../../../database/schema'
+import { ordenAlfabetico } from '../../../database/text-search'
 import { stakeFilter } from '../../../database/stake-scope'
 
 type Fila = typeof stakes.$inferSelect
@@ -27,7 +28,7 @@ export class EstacaDrizzleRepository extends EstacaRepository {
   async listar(incluirInactivas = false, scope: StakeScope = { kind: 'all' }): Promise<Estaca[]> {
     const filas = await this.db.select().from(stakes)
       .where(and(incluirInactivas ? undefined : eq(stakes.isActive, true), stakeFilter(stakes.id, scope)))
-      .orderBy(asc(stakes.name))
+      .orderBy(ordenAlfabetico(stakes.name))
     return filas.map(aDominio)
   }
 

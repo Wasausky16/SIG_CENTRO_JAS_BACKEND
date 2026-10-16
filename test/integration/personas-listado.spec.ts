@@ -94,4 +94,12 @@ describe('PersonaDrizzleRepository (PostgreSQL)', () => {
     expect(await buscar('%')).toEqual([])
     expect(await buscar('_')).toEqual([])
   })
+
+  it('ordena los nombres en español: la Ñ y las tildes no van al final', async () => {
+    const [estaca] = await base.db.insert(stakes).values({ code: 'TEST-O', name: 'Estaca sintética' }).returning()
+    await base.db.insert(people).values(['Zúñiga Cáceres', 'Ñavincopa Ríos', 'Álvarez Soto', 'Alvarado Paz', 'Benítez Cruz']
+      .map((fullName, i) => ({ fullName, documentNumberEncrypted: `c${i}`, documentNumberHash: `o${i}`, stakeId: estaca.id })))
+    const orden = (await repo.listar({ page: 1, limit: 20 }, total)).items.map((p) => p.nombreCompleto)
+    expect(orden).toEqual(['Alvarado Paz', 'Álvarez Soto', 'Benítez Cruz', 'Ñavincopa Ríos', 'Zúñiga Cáceres'])
+  })
 })

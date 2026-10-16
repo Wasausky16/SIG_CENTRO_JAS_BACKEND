@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, eq, isNull, ne, or, sql } from 'drizzle-orm'
-import { contieneTexto } from '../../../database/text-search'
+import { contieneTexto, ordenAlfabetico } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
 import { auditLog, leaderAssignments, leadershipPositions, people, wards } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
@@ -29,7 +29,7 @@ export class ComiteDrizzleRepository extends ComiteRepository {
       f.cargo ? eq(leadershipPositions.id, f.cargo) : undefined,
       f.activo !== undefined ? eq(leaderAssignments.isActive, f.activo) : undefined)
     const [items, [total]] = await Promise.all([
-      asignacion(this.db).where(where).orderBy(asc(people.fullName), asc(leaderAssignments.id))
+      asignacion(this.db).where(where).orderBy(ordenAlfabetico(people.fullName), asc(leaderAssignments.id))
         .limit(f.limit).offset((f.page - 1) * f.limit),
       this.db.select({ value: count() }).from(leaderAssignments)
         .innerJoin(people, eq(leaderAssignments.personId, people.id))
@@ -42,7 +42,7 @@ export class ComiteDrizzleRepository extends ComiteRepository {
     const filas = await this.db.select({ id: leadershipPositions.id, nombre: leadershipPositions.name,
       alcance: leadershipPositions.scope, exclusiva: leadershipPositions.isExclusive })
       .from(leadershipPositions).where(eq(leadershipPositions.isActive, true))
-      .orderBy(asc(leadershipPositions.name))
+      .orderBy(ordenAlfabetico(leadershipPositions.name))
     return filas
   }
 
