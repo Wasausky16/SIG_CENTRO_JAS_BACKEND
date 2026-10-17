@@ -31,38 +31,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
       - name: Instalar dependencias
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Tipos
-        run: npm run typecheck
+        run: pnpm run typecheck
 
       - name: Pruebas
-        run: npm test
+        run: pnpm test
 
       - name: Matriz de permisos OpenAPI
-        run: npm test -- --runInBand test/matriz-permisos.spec.ts
+        run: pnpm run test --runInBand test/matriz-permisos.spec.ts
 
       - name: Auditoría de dependencias de producción
-        run: npm audit --omit=dev --audit-level=high
+        run: pnpm audit --omit=dev --audit-level=high
 
       - name: Pruebas de integración con PostgreSQL
         env:
           DATABASE_URL: postgres://sig:sig_test_password@localhost:5432/sig_jas_test
-        run: npm run test:integration
+        run: pnpm run test:integration
 
       - name: Build
-        run: npm run build
+        run: pnpm run build
 
       - name: El contrato OpenAPI está al día
         run: |
-          npm run openapi:export
-          git diff --exit-code openapi/openapi.json || (echo "openapi/openapi.json desactualizado: ejecuta npm run openapi:export y commitea" && exit 1)
+          pnpm run openapi:export
+          git diff --exit-code openapi/openapi.json || (echo "openapi/openapi.json desactualizado: ejecuta pnpm run openapi:export y commitea" && exit 1)

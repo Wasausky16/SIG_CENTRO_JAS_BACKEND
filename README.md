@@ -130,7 +130,7 @@ Más detalle y la guía para agregar un módulo: [`docs/ARQUITECTURA.md`](docs/A
 
 ## 🚀 Inicio rápido
 
-**Requisitos:** Node.js ≥ 22 y Docker Desktop.
+**Requisitos:** Node.js ≥ 22, **pnpm** (`corepack enable` activa la versión fijada en `packageManager`) y Docker Desktop. Este repo usa solo pnpm: no uses `npm` ni `yarn` (no hay `package-lock.json`).
 
 ```bash
 git clone https://github.com/fransvargas/SIG_CENTRO_JAS_BACKEND.git
@@ -138,11 +138,11 @@ cd SIG_CENTRO_JAS_BACKEND
 git checkout dev
 
 cp .env.example .env              # completa SESSION_SECRET y APP_ENCRYPTION_KEY
-npm install
+pnpm install
 docker compose up -d db           # PostgreSQL en el puerto 5433
-npm run db:migrate                # crea las tablas
-npm run auth:create-admin -- --email tu@correo.pe --name "Tu Nombre"
-npm run start:dev                 # http://localhost:4001
+pnpm run db:migrate                # crea las tablas
+pnpm run auth:create-admin --email tu@correo.pe --name "Tu Nombre"
+pnpm run start:dev                 # http://localhost:4001
 ```
 
 El último comando de creación imprime una **contraseña temporal una sola vez**; al primer ingreso
@@ -324,10 +324,10 @@ AGENTS.md · GEMINI.md             reglas para agentes de IA
 
 ### Migración desde el sistema anterior
 
-Con la BD destino migrada y `npm run db:seed:estructura` ejecutado, prepara una vista previa:
+Con la BD destino migrada y `pnpm run db:seed:estructura` ejecutado, prepara una vista previa:
 
 ```bash
-npm run etl:legacy -- --source "<DATABASE_URL_DEL_ORIGEN>" --dry-run --report .local/etl-preview.json
+pnpm run etl:legacy --source "<DATABASE_URL_DEL_ORIGEN>" --dry-run --report .local/etl-preview.json
 ```
 
 Revisa `tablas` y `rechazos` antes de cargar. El reporte solo contiene conteos, ID legado,
@@ -350,22 +350,22 @@ carga de archivos separada y no se copian como si fueran claves privadas.
 
 | Comando | Qué hace |
 |---|---|
-| `npm run start:dev` | API con recarga automática |
-| `npm run build` · `npm start` | Compila y ejecuta producción |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | Verificación de tipos |
-| `npm test` | Pruebas (casos de uso y flujo HTTP completo) |
-| `npm run test:integration` | Crea y migra `sig_jas_test`, y prueba repositorios Drizzle con PostgreSQL real |
-| `npm run db:generate` | Genera una migración desde `src/database/schema.ts` |
-| `npm run db:migrate` | Aplica migraciones |
-| `npm run openapi:export` | Regenera `openapi/openapi.json` |
-| `npm run auth:create-admin` | Crea el primer administrador |
-| `npm run db:seed:demo` | Carga datos **sintéticos** de demostración (16 personas, 6 actividades, finanzas, reuniones, tareas y un usuario por rol). Idempotente; requiere `db:seed:estructura` y `db:seed:cargos` antes. Se niega a correr en producción o contra una BD no local (`--permitir-remoto` para forzarlo) |
-| `npm run db:seed:demo -- --limpiar` | Elimina solo lo que creó el seed de demostración |
+| `pnpm run start:dev` | API con recarga automática |
+| `pnpm run build` · `pnpm start` | Compila y ejecuta producción |
+| `pnpm run lint` | ESLint |
+| `pnpm run typecheck` | Verificación de tipos |
+| `pnpm test` | Pruebas (casos de uso y flujo HTTP completo) |
+| `pnpm run test:integration` | Crea y migra `sig_jas_test`, y prueba repositorios Drizzle con PostgreSQL real |
+| `pnpm run db:generate` | Genera una migración desde `src/database/schema.ts` |
+| `pnpm run db:migrate` | Aplica migraciones |
+| `pnpm run openapi:export` | Regenera `openapi/openapi.json` |
+| `pnpm run auth:create-admin` | Crea el primer administrador |
+| `pnpm run db:seed:demo` | Carga datos **sintéticos** de demostración (16 personas, 6 actividades, finanzas, reuniones, tareas y un usuario por rol). Idempotente; requiere `db:seed:estructura` y `db:seed:cargos` antes. Se niega a correr en producción o contra una BD no local (`--permitir-remoto` para forzarlo) |
+| `pnpm run db:seed:demo --limpiar` | Elimina solo lo que creó el seed de demostración |
 
 El CI ejecuta lint, tipos, pruebas, build y comprueba que `openapi/openapi.json` esté al día.
 Para las pruebas de integración locales, inicia PostgreSQL con `docker compose up -d db` y ejecuta
-`npm run test:integration`. El comando usa solo `sig_jas_test`, limpia los datos sintéticos entre
+`pnpm run test:integration`. El comando usa solo `sig_jas_test`, limpia los datos sintéticos entre
 pruebas y nunca migra `sig_jas`. Si cambian las credenciales o el puerto, define `DATABASE_URL`
 con una URL cuyo nombre de base sea exactamente `sig_jas_test`. En CI se usa PostgreSQL 16.
 

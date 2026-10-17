@@ -1,4 +1,4 @@
-// Crea el primer administrador. Uso: npm run auth:create-admin -- --email correo@dominio.pe --name "Nombre Apellido"
+// Crea el primer administrador. Uso: pnpm run auth:create-admin --email correo@dominio.pe --name "Nombre Apellido"
 // Imprime una contraseña temporal UNA sola vez; el usuario debe cambiarla en el primer ingreso.
 import 'dotenv/config'
 import { randomBytes } from 'node:crypto'

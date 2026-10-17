@@ -5,7 +5,7 @@
 <!-- Problema que resuelve o requisito del que viene (RF-xx, hallazgo, etc.). -->
 
 ## Cómo se probó
-- [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`
+- [ ] `pnpm run lint`, `pnpm run typecheck`, `pnpm test`, `pnpm run build`
 - [ ] Prueba nueva o de regresión
 - [ ] Permisos: sin sesión 401 / rol no permitido 403 / permitido 2xx (si toca endpoints)
 

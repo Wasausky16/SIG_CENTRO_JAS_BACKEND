@@ -58,7 +58,7 @@ si cambia Trello o la base de datos, solo se reemplaza un adaptador.
 
 1. Copia la carpeta `src/modules/estacas` como `src/modules/<modulo>`.
 2. Cambia nombres: entidad, puerto, casos de uso, controlador.
-3. Si necesita tabla: agrega su archivo en `src/database/schema/`, expórtalo desde `schema/index.ts` y ejecuta `npm run db:generate`.
+3. Si necesita tabla: agrega su archivo en `src/database/schema/`, expórtalo desde `schema/index.ts` y ejecuta `pnpm run db:generate`.
 4. Regístralo en una línea en `src/app.module.ts`.
 5. Escribe las pruebas de los casos de uso (con un repositorio en memoria) y de permisos (401/403/2xx).
 
@@ -114,7 +114,7 @@ La matriz de `test/matriz-permisos.spec.ts` enumera método, ruta y roles permit
 protegida del contrato `openapi/openapi.json`. Falla si aparece una operación nueva sin política, comprueba
 401 sin sesión y 403 con un rol excluido cuando existe. Las rutas disponibles para todos los roles
 autenticados no tienen un rol excluido que permita esperar 403. CI ejecuta la matriz y
-`npm audit --omit=dev --audit-level=high`.
+`pnpm audit --omit=dev --audit-level=high`.
 
 Reuniones, acuerdos y tareas solo las leen los roles de staff (`voluntario` y `lectura` reciben 403).
 Las sesiones caducadas o revocadas se eliminan al arrancar y cada hora, con un día de retención;
@@ -230,9 +230,9 @@ rol ↔ Estaca (los roles de Estaca la exigen; los de Centro no la tienen).
 
 ### Qué NO está resuelto todavía
 - `activities.approvals` sigue como `jsonb` hasta portar la regla de aprobaciones.
-- `npm run db:seed:estructura` carga la estructura conocida (Paucarpata) y, si existe, las demás Estacas y barrios desde `scripts/data/estacas.csv` (admite `--dry-run`); esa carpeta está en `.gitignore`, así que los datos reales no se versionan.
-- Los cargos de liderazgo se cargan con `npm run db:seed:cargos`.
-- La migración de datos desde el sistema anterior tiene su ETL en `scripts/etl` (`npm run etl:legacy -- --source <DATABASE_URL> --dry-run`); ejecutarla con datos reales es una tarea operativa aparte.
+- `pnpm run db:seed:estructura` carga la estructura conocida (Paucarpata) y, si existe, las demás Estacas y barrios desde `scripts/data/estacas.csv` (admite `--dry-run`); esa carpeta está en `.gitignore`, así que los datos reales no se versionan.
+- Los cargos de liderazgo se cargan con `pnpm run db:seed:cargos`.
+- La migración de datos desde el sistema anterior tiene su ETL en `scripts/etl` (`pnpm run etl:legacy --source <DATABASE_URL> --dry-run`); ejecutarla con datos reales es una tarea operativa aparte.
 
 ## 10. Decisiones registradas
 

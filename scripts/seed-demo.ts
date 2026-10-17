@@ -1,6 +1,6 @@
 // Carga datos SINTÉTICOS para demostrar y probar el sistema completo (ver scripts/demo/datos.ts).
-// Uso:   npm run db:seed:demo               (idempotente: identifica sus filas por ID determinista)
-//        npm run db:seed:demo -- --limpiar  (elimina solo lo que este script creó)
+// Uso:   pnpm run db:seed:demo               (idempotente: identifica sus filas por ID determinista)
+//        pnpm run db:seed:demo --limpiar  (elimina solo lo que este script creó)
 // Requiere haber cargado antes `db:seed:estructura` y `db:seed:cargos`. Nunca corre en producción.
 import 'dotenv/config'
 import { createHash } from 'node:crypto'
@@ -75,13 +75,13 @@ type Db = ReturnType<typeof drizzle>
 async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
   const protector = new AesDocumentProtector(env)
   const [pau] = await db.select().from(stakes).where(eq(stakes.code, ESTACA_PRINCIPAL)).limit(1)
-  if (!pau) throw new Error(`No existe la Estaca ${ESTACA_PRINCIPAL}: ejecuta antes npm run db:seed:estructura`)
+  if (!pau) throw new Error(`No existe la Estaca ${ESTACA_PRINCIPAL}: ejecuta antes pnpm run db:seed:estructura`)
   const barrios = new Map((await db.select().from(wards).where(eq(wards.stakeId, pau.id))).map((w) => [w.name, w.id]))
   const catalogo = new Map((await db.select().from(catalogItems)).map((c) => [`${c.kind}:${c.label.toLowerCase()}`, c.id]))
   const cargos = new Map((await db.select().from(leadershipPositions)).map((c) => [c.name, c.id]))
   const cat = (kind: string, label: string) => {
     const found = catalogo.get(`${kind}:${label.toLowerCase()}`)
-    if (!found) throw new Error(`Falta el catálogo ${kind} «${label}»: ejecuta npm run db:seed:estructura`)
+    if (!found) throw new Error(`Falta el catálogo ${kind} «${label}»: ejecuta pnpm run db:seed:estructura`)
     return found
   }
   const d = ids()
@@ -99,7 +99,7 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
   const barrioDe = (nombre: string, otra?: boolean) => {
     if (otra) return d.barrioOtra
     const found = barrios.get(nombre)
-    if (!found) throw new Error(`Falta el barrio ${nombre}: ejecuta npm run db:seed:estructura`)
+    if (!found) throw new Error(`Falta el barrio ${nombre}: ejecuta pnpm run db:seed:estructura`)
     return found
   }
 
@@ -125,7 +125,7 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
   }))).onConflictDoNothing()
   await db.insert(leaderAssignments).values(CARGOS.map((c) => {
     const cargo = cargos.get(c.cargo)
-    if (!cargo) throw new Error(`Falta el cargo ${c.cargo}: ejecuta npm run db:seed:cargos`)
+    if (!cargo) throw new Error(`Falta el cargo ${c.cargo}: ejecuta pnpm run db:seed:cargos`)
     return { id: id(`cargo:${c.persona}`), personId: personaId(c.persona), positionId: cargo,
       stakeId: c.cargo.startsWith('Presidenta del Centro') ? null : pau.id,
       wardId: c.barrio ? barrioDe(c.barrio) : null, startsOn: dia(-150) }
