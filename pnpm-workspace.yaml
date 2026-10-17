@@ -1,0 +1,10 @@
+# Ajustes de pnpm (reemplazan a `overrides` de npm).
+overrides:
+  'fastify': '5.12.5'
+
+# Dependencias autorizadas a ejecutar scripts de instalación (binarios nativos). El resto queda bloqueado.
+allowBuilds:
+  '@parcel/watcher': true
+  '@scarf/scarf': false
+  esbuild: true
+  unrs-resolver: true

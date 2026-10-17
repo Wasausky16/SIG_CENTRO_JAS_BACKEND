@@ -1,4 +1,4 @@
-# Postgres 16 para desarrollo. La API corre en el host (npm run start:dev).
+# Postgres 16 para desarrollo. La API corre en el host (pnpm run start:dev).
 name: sig_jas_backend
 services:
   db:
