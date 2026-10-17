@@ -1,6 +1,7 @@
 # Ajustes de pnpm: overrides de dependencias transitivas.
 overrides:
   'fastify': '5.12.5'
+  'js-yaml': '>=5.4.1'
 
 # Dependencias autorizadas a ejecutar scripts de instalación (binarios nativos). El resto queda bloqueado.
 allowBuilds:
