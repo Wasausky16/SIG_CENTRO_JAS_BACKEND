@@ -130,7 +130,7 @@ Más detalle y la guía para agregar un módulo: [`docs/ARQUITECTURA.md`](docs/A
 
 ## 🚀 Inicio rápido
 
-**Requisitos:** Node.js ≥ 22, **pnpm** (`corepack enable` activa la versión fijada en `packageManager`) y Docker Desktop. Este repo usa solo pnpm: no uses `npm` ni `yarn` (no hay `package-lock.json`).
+**Requisitos:** Node.js ≥ 22, **pnpm** (`corepack enable` activa la versión fijada en `packageManager`) y Docker Desktop. Este repo usa solo pnpm.
 
 ```bash
 git clone https://github.com/fransvargas/SIG_CENTRO_JAS_BACKEND.git
