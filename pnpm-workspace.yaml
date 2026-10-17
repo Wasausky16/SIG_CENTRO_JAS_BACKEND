@@ -1,4 +1,4 @@
-# Ajustes de pnpm (reemplazan a `overrides` de npm).
+# Ajustes de pnpm: overrides de dependencias transitivas.
 overrides:
   'fastify': '5.12.5'
 

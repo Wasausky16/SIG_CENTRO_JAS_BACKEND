@@ -114,7 +114,7 @@ La matriz de `test/matriz-permisos.spec.ts` enumera método, ruta y roles permit
 protegida del contrato `openapi/openapi.json`. Falla si aparece una operación nueva sin política, comprueba
 401 sin sesión y 403 con un rol excluido cuando existe. Las rutas disponibles para todos los roles
 autenticados no tienen un rol excluido que permita esperar 403. CI ejecuta la matriz y
-`pnpm audit --omit=dev --audit-level=high`.
+`pnpm audit --prod --audit-level=high`.
 
 Reuniones, acuerdos y tareas solo las leen los roles de staff (`voluntario` y `lectura` reciben 403).
 Las sesiones caducadas o revocadas se eliminan al arrancar y cada hora, con un día de retención;
