@@ -22,9 +22,24 @@ El frontend es otro repo (`SIG_CENTRO_JAS_FRONTEND`): solo se habla por HTTP con
 10. Archivos ≤ ~300 líneas. Sin `console.log` (usa el logger de Nest).
 
 ## Flujo de ramas
-`main` (producción) ← `dev` (integración) ← ramas de tarea: `feat/…`, `fix/…`, `refactor/…`, `test/…`, `docs/…`, `chore/…`,
-`agent/<claude|codex|gemini>/<tarea>`. **Nunca commitear en `main` ni en `dev`.** PR hacia `dev`, CI en verde, squash.
-Commits *Conventional Commits* en español. `git checkout dev && git pull` antes de empezar.
+`main` (estable, solo recibe versiones) ← `dev` (integración) ← ramas de tarea: `feat/…`, `fix/…`, `refactor/…`, `test/…`,
+`docs/…`, `chore/…`, `agent/<claude|codex|gemini>/<tarea>`. **Nunca commitear en `main` ni en `dev`**: GitHub no puede
+impedirlo (plan gratuito), así que es regla de trabajo. Commits *Conventional Commits* en español.
+`git checkout dev && git pull` antes de empezar.
+
+- **Un PR por tema, hacia `dev`**, con `Closes #N` y CI en verde. Se fusiona con **merge commit** (no squash ni rebase):
+  los commits de la rama quedan en el historial y se ve el avance. Squash y rebase están desactivados en el repo.
+- **Cambios grandes (varios PR relacionados):** rama de épica `epic/<nombre>` creada desde `dev`. De ella salen las ramas de
+  tarea y sus PR van **hacia la épica**; la épica se mantiene al día con `dev` y entra a `dev` en un solo PR cuando está
+  completa. El avance se ve en una rama, no en PR sueltos.
+- **Ramas de tarea:** cortas, desde `dev` o desde su épica, con el prefijo de su tipo (`feat/`, `fix/`, `refactor/`…).
+  **Se conservan después de fusionar** (GitHub no las borra solo): son el registro visible del avance y se consultan en
+  *Branches → All*. Lo que se borra al fusionar es el *worktree* local (`git worktree remove`), no la rama.
+- **Épicas:** se conservan igual; solo se borra una rama que se abrió por error o sin ningún commit propio.
+- **Versiones:** `dev → main` por PR (merge commit) cuando `dev` está estable. Cada fusión a `main` lleva una etiqueta
+  `vMAYOR.MENOR.PARCHE` (SemVer; mientras no esté en producción, `v0.x`) y notas de release con
+  `gh release create --generate-notes`. Los cambios de contrato con el backend o rupturas suben el MENOR (o MAYOR desde v1).
+- **Hotfix:** rama `fix/…` desde `main`, PR a `main` y luego se lleva el mismo cambio a `dev`.
 
 ## Definición de hecho
 1. `pnpm run lint`, `pnpm run typecheck`, `pnpm test` y `pnpm run build` pasan.
