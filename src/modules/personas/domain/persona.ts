@@ -8,7 +8,6 @@ export interface Persona {
   telefono: string | null
   correo: string | null
   fechaNacimiento: string | null
-  direccion: string | null
   fotoClave: string | null
   contactoEmergenciaNombre: string | null
   contactoEmergenciaTelefono: string | null
@@ -21,13 +20,18 @@ export interface Persona {
 }
 
 export interface PerfilParticipante { esMiembro: boolean; talentos: string[] | null }
+export const DIAS_SEMANA = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'] as const
+export type DiaSemana = (typeof DIAS_SEMANA)[number]
 export interface PerfilVoluntario {
   areaId: string | null
-  rolId: string | null
-  estado: 'Activo' | 'En Pausa' | 'Inactivo'
+  // Estado marcado a mano. El que se muestra (`EstadoVoluntario`) también considera la inactividad.
+  estado: 'Activo' | 'Inactivo'
   habilidades: string[] | null
-  disponibilidad: string | null
+  diasDisponibles: DiaSemana[] | null
   ingresoEn: string | null
+}
+export interface VoluntarioConActividad extends PerfilVoluntario {
+  ultimaActividadEn: string | null
 }
 export interface Cargo {
   id: string
@@ -55,7 +59,7 @@ export class TerritorioInvalido extends Error {
   constructor() { super('La Estaca o el barrio no están activos o no corresponden') }
 }
 export class CatalogoInvalido extends Error {
-  constructor() { super('El área o rol de voluntario no está activo o no corresponde') }
+  constructor() { super('El área de voluntario no está activa o no corresponde') }
 }
 export class LimiteRevelacionesAlcanzado extends Error {
   constructor() { super('Límite de revelaciones de documento alcanzado') }

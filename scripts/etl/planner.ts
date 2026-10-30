@@ -3,7 +3,7 @@ import type { DocumentProtector } from '../../src/modules/proteccion-datos/appli
 import { choice, date, list, money, plain, SOURCE_TABLES, type Operation, type Report, type Row, type Source } from './types'
 
 const PARTICIPANT = ['Activo', 'Menos Activo', 'Investigador', 'Nuevo Ingreso', 'Graduado']
-const VOLUNTEER = ['Activo', 'En Pausa', 'Inactivo']
+const VOLUNTEER = ['Activo', 'Inactivo']
 const ACTIVITY = ['Planificada', 'En Curso', 'Finalizada', 'Cancelada']
 const ATTENDANCE = ['Presente', 'Tarde', 'Ausente', 'Justificado']
 const PAYMENT = ['Transferencia Bancaria', 'Billetera Digital', 'Efectivo', 'Tarjeta']
@@ -95,7 +95,7 @@ export function plan(source: Source, target: Record<string, Row[]>, docs: Map<st
       operations.push({ table: 'people', values: {
         id, full_name: name, document_number_encrypted: protector.encrypt(dni),
         document_number_hash: hash, phone: plain(row.phone), email: plain(row.email),
-        birth_date: date(row.birth_date), address: plain(row.address), stake_id: stake,
+        birth_date: date(row.birth_date), stake_id: stake,
         ward_id: barrio, notes, emergency_contact_name: plain(emergency.name),
         emergency_contact_phone: plain(emergency.phone)
       } })
@@ -114,11 +114,10 @@ export function plan(source: Source, target: Record<string, Row[]>, docs: Map<st
   for (const row of source.volunteers) {
     const status = choice(row.status, VOLUNTEER)
     const area = cat('volunteer_area', row.area)
-    const role = cat('volunteer_role', row.role)
-    if (!status || (row.area != null && !area) || (row.role != null && !role)) { reject('volunteers', row, 'catalogo_sin_equivalencia'); continue }
+    if (!status || (row.area != null && !area)) { reject('volunteers', row, 'catalogo_sin_equivalencia'); continue }
     const id = person('volunteers', row, row.dni, 'volunteer')
-    if (id) add('volunteer_profiles', id, { person_id: id, status, area_id: area, role_id: role,
-      skills: list(row.skills), availability: plain(row.availability), joined_on: date(row.joined_date) }, 'volunteers', String(row.id))
+    if (id) add('volunteer_profiles', id, { person_id: id, status, area_id: area,
+      skills: list(row.skills), joined_on: date(row.joined_date) }, 'volunteers', String(row.id))
     if (id && plain(row.avatar_url)) reject('volunteers', row, 'foto_url_sin_objeto_privado')
   }
   const positions = new Map(target.leadership_positions.map((r) => [String(r.name).toLowerCase(), String(r.id)]))

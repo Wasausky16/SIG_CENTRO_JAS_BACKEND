@@ -2,17 +2,18 @@ import { canReadStake, type StakeScope } from '../../src/modules/auth/domain/aut
 import {
   type CambiosPersona, type DatosDuplicado, type FiltroPersonas, type NuevaPersona, PersonaRepository
 } from '../../src/modules/personas/application/ports/persona.repository'
-import { type Cargo, type PerfilParticipante, type PerfilVoluntario, type Persona } from '../../src/modules/personas/domain/persona'
+import { type Cargo, type PerfilParticipante, type PerfilVoluntario, type Persona, type VoluntarioConActividad } from '../../src/modules/personas/domain/persona'
 
 export class PersonasEnMemoria extends PersonaRepository {
   readonly datos: Persona[] = []
   readonly estacas = new Set<string>()
   readonly barrios = new Map<string, string>()
-  readonly catalogos = new Map<string, 'volunteer_area' | 'volunteer_role'>()
+  readonly areas = new Set<string>()
   readonly posiciones = new Set<string>()
   readonly cuentas = new Map<string, string>()
   readonly participantes = new Map<string, PerfilParticipante>()
-  readonly voluntarios = new Map<string, PerfilVoluntario>()
+  readonly voluntarios = new Map<string, VoluntarioConActividad>()
+  readonly reactivaciones = new Map<string, string>()
   readonly asignaciones = new Map<string, Cargo[]>()
   readonly asistencias = new Map<string, number>()
 
@@ -27,8 +28,7 @@ export class PersonasEnMemoria extends PersonaRepository {
         (f.miembro === undefined || this.participantes.get(p.id)?.esMiembro === f.miembro) :
         f.perfil === 'voluntario' ? this.voluntarios.has(p.id) &&
           (!f.estado || this.voluntarios.get(p.id)?.estado === f.estado) &&
-          (!f.areaId || this.voluntarios.get(p.id)?.areaId === f.areaId) &&
-          (!f.rolId || this.voluntarios.get(p.id)?.rolId === f.rolId) :
+          (!f.areaId || this.voluntarios.get(p.id)?.areaId === f.areaId) :
           Boolean(this.asignaciones.get(p.id)?.length))))
       .sort((a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto))
     return { items: datos.slice((f.page - 1) * f.limit, f.page * f.limit), total: datos.length }
@@ -50,9 +50,7 @@ export class PersonasEnMemoria extends PersonaRepository {
   async personaDeUsuario(usuarioId: string) { return this.cuentas.get(usuarioId) ?? null }
   async estacaActiva(id: string) { return this.estacas.has(id) }
   async barrioValido(id: string, estacaId: string) { return this.barrios.get(id) === estacaId }
-  async catalogoValido(id: string, tipo: 'volunteer_area' | 'volunteer_role') {
-    return this.catalogos.get(id) === tipo
-  }
+  async areaValida(id: string) { return this.areas.has(id) }
   async cargoValido(id: string) { return this.posiciones.has(id) }
   async crear(datos: NuevaPersona) {
     const now = new Date()
@@ -74,9 +72,11 @@ export class PersonasEnMemoria extends PersonaRepository {
   }
   async quitarParticipante(id: string) { this.participantes.delete(id) }
   async voluntario(id: string) { return this.voluntarios.get(id) ?? null }
-  async guardarVoluntario(id: string, datos: PerfilVoluntario) {
-    this.voluntarios.set(id, datos)
-    return datos
+  async guardarVoluntario(id: string, datos: PerfilVoluntario, reactivadoEn?: string) {
+    if (reactivadoEn) this.reactivaciones.set(id, reactivadoEn)
+    const guardado = { ...datos, ultimaActividadEn: reactivadoEn ?? datos.ingresoEn }
+    this.voluntarios.set(id, guardado)
+    return guardado
   }
   async cargos(id: string) { return this.asignaciones.get(id) ?? [] }
 }

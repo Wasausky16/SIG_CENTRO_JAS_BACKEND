@@ -31,7 +31,7 @@ export class PrivacidadDrizzleRepository extends PrivacidadRepository {
     const [f] = await this.db.select({ id: people.id, estacaId: people.stakeId,
       nombreCompleto: people.fullName, dniCifrado: people.documentNumberEncrypted, tipoDocumento: people.documentType,
       telefono: people.phone, correo: people.email, fechaNacimiento: people.birthDate,
-      direccion: people.address, anonimizadaEn: people.anonymizedAt })
+      anonimizadaEn: people.anonymizedAt })
       .from(people).where(and(eq(people.id, id), stakeFilter(people.stakeId, scope))).limit(1)
     return f ?? null
   }
@@ -135,13 +135,13 @@ export class PrivacidadDrizzleRepository extends PrivacidadRepository {
       if (anonimizar) {
         await tx.update(people).set({ fullName: 'Persona anonimizada',
           documentType: null, documentNumberEncrypted: null, documentNumberHash: null,
-          phone: null, email: null, birthDate: null, address: null, photoKey: null,
+          phone: null, email: null, birthDate: null, photoKey: null,
           emergencyContactName: null, emergencyContactPhone: null, notes: null,
           isActive: false, anonymizedAt: new Date(), updatedAt: new Date() })
           .where(and(eq(people.id, visible.solicitud.personId), stakeFilter(people.stakeId, scope)))
         await tx.update(participantProfiles).set({ talents: null })
           .where(eq(participantProfiles.personId, visible.solicitud.personId))
-        await tx.update(volunteerProfiles).set({ skills: null, availability: null })
+        await tx.update(volunteerProfiles).set({ skills: null, availableDays: null })
           .where(eq(volunteerProfiles.personId, visible.solicitud.personId))
       }
       const [fila] = await tx.update(dataSubjectRequests).set({ status: estados[estado],

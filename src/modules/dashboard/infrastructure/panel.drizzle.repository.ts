@@ -5,6 +5,7 @@ import {
   activities, attendance, financialTransactions, participantProfiles, people, volunteerProfiles
 } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
+import { estadoVoluntarioSql } from '../../../database/volunteer-activity'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import { PanelRepository, type FilaMatriz, type ResumenPanel } from '../application/ports/panel.repository'
 
@@ -39,7 +40,7 @@ export class PanelDrizzleRepository extends PanelRepository {
           .where(alcancePersonas),
         this.db.select({ n: count() }).from(volunteerProfiles)
           .innerJoin(people, eq(people.id, volunteerProfiles.personId))
-          .where(and(alcancePersonas, eq(volunteerProfiles.status, 'Activo'))),
+          .where(and(alcancePersonas, sql`${estadoVoluntarioSql} = 'Activo'`)),
         this.db.select({ estado: activities.status, total: count() }).from(activities)
           .where(alcanceActividades).groupBy(activities.status),
         this.db.select({ id: activities.id, codigo: activities.code, titulo: activities.title,

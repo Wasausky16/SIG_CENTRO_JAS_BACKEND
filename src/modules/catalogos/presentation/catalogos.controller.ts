@@ -19,7 +19,7 @@ export class CatalogosController {
 
   @Get()
   @ApiQuery({ name: 'tipo', required: false, enum: [
-    'volunteer_area', 'volunteer_role', 'supplier_category',
+    'volunteer_area', 'supplier_category',
     'finance_category', 'activity_type', 'meeting_type'
   ] })
   @ApiQuery({ name: 'incluirInactivos', required: false, type: Boolean })

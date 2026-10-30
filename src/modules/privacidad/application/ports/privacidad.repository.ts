@@ -10,7 +10,6 @@ export interface PersonaPrivacidad {
   telefono: string | null
   correo: string | null
   fechaNacimiento: string | null
-  direccion: string | null
   anonimizadaEn: Date | null
 }
 

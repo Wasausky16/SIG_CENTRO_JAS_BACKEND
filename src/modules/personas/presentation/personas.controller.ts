@@ -15,7 +15,7 @@ import { CatalogoInvalido, DocumentoNoRegistrado, LimiteRevelacionesAlcanzado, P
 import {
   CrearPersonaDto, DocumentoReveladoDto, EditarPersonaDto, ListaPersonasDto,
   ListarPersonasDto, ParticipanteDto, PersonaCreadaDto, PersonaDetalleDto, PersonaIdDto, PersonaRespuestaDto,
-  RevelarDocumentoDto, VoluntarioDto
+  RevelarDocumentoDto, VoluntarioDto, VoluntarioRespuestaDto
 } from './persona.dto'
 
 const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
@@ -34,10 +34,9 @@ export class PersonasController {
   @ApiQuery({ name: 'estacaId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'barrioId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'perfil', required: false, enum: ['participante', 'voluntario', 'lider'] })
-  @ApiQuery({ name: 'estado', required: false, enum: ['Activo', 'En Pausa', 'Inactivo'], description: 'Estado del voluntario (con `perfil=voluntario`)' })
+  @ApiQuery({ name: 'estado', required: false, enum: ['Activo', 'Inactivo'], description: 'Estado real del voluntario: incluye inactividad por 60 días (con `perfil=voluntario`)' })
   @ApiQuery({ name: 'miembro', required: false, type: Boolean, description: 'Participantes: miembro o no miembro (con `perfil=participante`)' })
   @ApiQuery({ name: 'areaId', required: false, format: 'uuid', description: 'Área del voluntario (catálogo)' })
-  @ApiQuery({ name: 'rolId', required: false, format: 'uuid', description: 'Rol del voluntario (catálogo)' })
   @ApiQuery({ name: 'activo', required: false, type: Boolean })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Máximo 100' })
@@ -114,7 +113,7 @@ export class PersonasController {
   @Put(':id/perfil-voluntario')
   @Roles(...EDITORES)
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse({ type: VoluntarioDto })
+  @ApiOkResponse({ type: VoluntarioRespuestaDto })
   voluntario(@Param() params: PersonaIdDto, @Body() dto: VoluntarioDto,
     @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
     return this.resolver(() => this.gestionar.guardarVoluntario(params.id, dto, actor, scope))

@@ -758,7 +758,6 @@
             "schema": {
               "enum": [
                 "volunteer_area",
-                "volunteer_role",
                 "supplier_category",
                 "finance_category",
                 "activity_type",
@@ -1369,11 +1368,10 @@
             "name": "estado",
             "required": false,
             "in": "query",
-            "description": "Estado del voluntario (con `perfil=voluntario`)",
+            "description": "Estado real del voluntario: incluye inactividad por 60 días (con `perfil=voluntario`)",
             "schema": {
               "enum": [
                 "Activo",
-                "En Pausa",
                 "Inactivo"
               ],
               "type": "string"
@@ -1397,17 +1395,6 @@
             "required": false,
             "in": "query",
             "description": "Área del voluntario (catálogo)",
-            "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "type": "string"
-            }
-          },
-          {
-            "name": "rolId",
-            "required": false,
-            "in": "query",
-            "description": "Rol del voluntario (catálogo)",
             "schema": {
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1907,7 +1894,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VoluntarioDto"
+                  "$ref": "#/components/schemas/VoluntarioRespuestaDto"
                 }
               }
             }
@@ -6946,7 +6933,6 @@
             "type": "string",
             "enum": [
               "volunteer_area",
-              "volunteer_role",
               "supplier_category",
               "finance_category",
               "activity_type",
@@ -6980,7 +6966,6 @@
             "type": "string",
             "enum": [
               "volunteer_area",
-              "volunteer_role",
               "supplier_category",
               "finance_category",
               "activity_type",
@@ -7011,7 +6996,6 @@
             "type": "string",
             "enum": [
               "volunteer_area",
-              "volunteer_role",
               "supplier_category",
               "finance_category",
               "activity_type",
@@ -7389,12 +7373,6 @@
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                   "nullable": true
                 },
-                "direccion": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
                 "fotoClave": {
                   "type": [
                     "string",
@@ -7475,19 +7453,11 @@
                       "default": null,
                       "nullable": true
                     },
-                    "rolId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "default": null,
-                      "nullable": true
-                    },
                     "estado": {
                       "default": "Activo",
                       "type": "string",
                       "enum": [
                         "Activo",
-                        "En Pausa",
                         "Inactivo"
                       ]
                     },
@@ -7502,9 +7472,21 @@
                       "default": null,
                       "nullable": true
                     },
-                    "disponibilidad": {
-                      "type": "string",
-                      "maxLength": 500,
+                    "diasDisponibles": {
+                      "maxItems": 7,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "lunes",
+                          "martes",
+                          "miercoles",
+                          "jueves",
+                          "viernes",
+                          "sabado",
+                          "domingo"
+                        ]
+                      },
                       "default": null,
                       "nullable": true
                     },
@@ -7514,8 +7496,17 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                       "default": null,
                       "nullable": true
+                    },
+                    "ultimaActividadEn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "nullable": true
                     }
                   },
+                  "required": [
+                    "ultimaActividadEn"
+                  ],
                   "additionalProperties": false,
                   "nullable": true
                 },
@@ -7533,7 +7524,6 @@
                 "telefono",
                 "correo",
                 "fechaNacimiento",
-                "direccion",
                 "fotoClave",
                 "contactoEmergenciaNombre",
                 "contactoEmergenciaTelefono",
@@ -7617,12 +7607,6 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "nullable": true
           },
-          "direccion": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "fotoClave": {
             "type": "array",
             "items": {
@@ -7703,19 +7687,11 @@
                 "default": null,
                 "nullable": true
               },
-              "rolId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                "default": null,
-                "nullable": true
-              },
               "estado": {
                 "default": "Activo",
                 "type": "string",
                 "enum": [
                   "Activo",
-                  "En Pausa",
                   "Inactivo"
                 ]
               },
@@ -7730,9 +7706,21 @@
                 "default": null,
                 "nullable": true
               },
-              "disponibilidad": {
-                "type": "string",
-                "maxLength": 500,
+              "diasDisponibles": {
+                "maxItems": 7,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "lunes",
+                    "martes",
+                    "miercoles",
+                    "jueves",
+                    "viernes",
+                    "sabado",
+                    "domingo"
+                  ]
+                },
                 "default": null,
                 "nullable": true
               },
@@ -7742,8 +7730,17 @@
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                 "default": null,
                 "nullable": true
+              },
+              "ultimaActividadEn": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "nullable": true
               }
             },
+            "required": [
+              "ultimaActividadEn"
+            ],
             "additionalProperties": false,
             "nullable": true
           },
@@ -7811,7 +7808,6 @@
           "telefono",
           "correo",
           "fechaNacimiento",
-          "direccion",
           "fotoClave",
           "contactoEmergenciaNombre",
           "contactoEmergenciaTelefono",
@@ -7885,11 +7881,6 @@
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "nullable": true
-          },
-          "direccion": {
-            "type": "string",
-            "maxLength": 500,
             "nullable": true
           },
           "contactoEmergenciaNombre": {
@@ -7970,12 +7961,6 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "nullable": true
           },
-          "direccion": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "fotoClave": {
             "type": "array",
             "items": {
@@ -8053,7 +8038,6 @@
           "telefono",
           "correo",
           "fechaNacimiento",
-          "direccion",
           "fotoClave",
           "contactoEmergenciaNombre",
           "contactoEmergenciaTelefono",
@@ -8090,11 +8074,6 @@
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "nullable": true
-          },
-          "direccion": {
-            "type": "string",
-            "maxLength": 500,
             "nullable": true
           },
           "contactoEmergenciaNombre": {
@@ -8171,12 +8150,6 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "nullable": true
           },
-          "direccion": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "fotoClave": {
             "type": "array",
             "items": {
@@ -8234,7 +8207,6 @@
           "telefono",
           "correo",
           "fechaNacimiento",
-          "direccion",
           "fotoClave",
           "contactoEmergenciaNombre",
           "contactoEmergenciaTelefono",
@@ -8277,19 +8249,11 @@
             "default": null,
             "nullable": true
           },
-          "rolId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "default": null,
-            "nullable": true
-          },
           "estado": {
             "default": "Activo",
             "type": "string",
             "enum": [
               "Activo",
-              "En Pausa",
               "Inactivo"
             ]
           },
@@ -8304,9 +8268,21 @@
             "default": null,
             "nullable": true
           },
-          "disponibilidad": {
-            "type": "string",
-            "maxLength": 500,
+          "diasDisponibles": {
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "lunes",
+                "martes",
+                "miercoles",
+                "jueves",
+                "viernes",
+                "sabado",
+                "domingo"
+              ]
+            },
             "default": null,
             "nullable": true
           },
@@ -8318,6 +8294,72 @@
             "nullable": true
           }
         },
+        "additionalProperties": false
+      },
+      "VoluntarioRespuestaDto": {
+        "type": "object",
+        "properties": {
+          "areaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "default": null,
+            "nullable": true
+          },
+          "estado": {
+            "default": "Activo",
+            "type": "string",
+            "enum": [
+              "Activo",
+              "Inactivo"
+            ]
+          },
+          "habilidades": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "default": null,
+            "nullable": true
+          },
+          "diasDisponibles": {
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "lunes",
+                "martes",
+                "miercoles",
+                "jueves",
+                "viernes",
+                "sabado",
+                "domingo"
+              ]
+            },
+            "default": null,
+            "nullable": true
+          },
+          "ingresoEn": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "default": null,
+            "nullable": true
+          },
+          "ultimaActividadEn": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ultimaActividadEn"
+        ],
         "additionalProperties": false
       },
       "ListaComiteDto": {
@@ -12630,9 +12672,6 @@
             "type": "string"
           },
           "fechaNacimiento": {
-            "type": "string"
-          },
-          "direccion": {
             "type": "string"
           },
           "estacaId": {
