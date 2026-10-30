@@ -201,19 +201,10 @@ export const volunteerProfiles = pgTable(
 // ─── Liderazgo ─────────────────────────────────────────────────────────────────────────────────────
 
 export const positionScope = pgEnum('position_scope', ['centro', 'estaca', 'barrio'])
-export const authorityLevel = pgEnum('authority_level', [
-  'Presidenta',
-  'Secretaria',
-  'Conducto Regular',
-  'Apoyo Institucional',
-  'Coordinador Directivo'
-])
-
 export const leadershipPositions = pgTable('leadership_positions', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull().unique(),
   scope: positionScope('scope').notNull(),
-  authorityLevel: authorityLevel('authority_level'),
   isExclusive: boolean('is_exclusive').notNull().default(false),
   isActive: boolean('is_active').notNull().default(true)
 })

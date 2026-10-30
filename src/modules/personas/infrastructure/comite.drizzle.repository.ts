@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import { contieneTexto, ordenAlfabetico } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
-import { auditLog, leaderAssignments, leadershipPositions, people, wards } from '../../../database/schema'
+import { auditLog, leaderAssignments, leadershipPositions, people, volunteerProfiles, wards } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import { CargoOcupado, type CargoComite } from '../domain/comite'
@@ -32,6 +32,7 @@ export class ComiteDrizzleRepository extends ComiteRepository {
     const where = and(stakeFilter(leaderAssignments.stakeId, scope, { includeCenter: true }),
       f.q ? or(contieneTexto(people.fullName, f.q), contieneTexto(leadershipPositions.name, f.q)) : undefined,
       f.cargo ? eq(leadershipPositions.id, f.cargo) : undefined,
+      f.alcance ? eq(leadershipPositions.scope, f.alcance) : undefined,
       f.activo !== undefined ? eq(leaderAssignments.isActive, f.activo) : undefined)
     const [items, [total]] = await Promise.all([
       asignacion(this.db).where(where).orderBy(ordenAlfabetico(people.fullName), asc(leaderAssignments.id))
@@ -116,8 +117,9 @@ export class ComiteDrizzleRepository extends ComiteRepository {
       entity: 'persona', entityId: personaId, metadata: {} })
   }
 
-  // Quien deja de tener un cargo activo de Centro pierde el documento (solo la Presidencia lo conserva).
-  private async limpiarDocumentoHuerfano(tx: Tx, personaId: string, actorId: string) {
+  // Al dejar la Presidencia (sin otro cargo activo de Centro) la persona pierde el documento y pasa a ser
+  // voluntaria activa, para no perderla del padrón. Cada paso queda en la auditoría.
+  private async retirarDePresidencia(tx: Tx, personaId: string, actorId: string) {
     const [vigente] = await tx.select({ id: leaderAssignments.id }).from(leaderAssignments)
       .innerJoin(leadershipPositions, eq(leaderAssignments.positionId, leadershipPositions.id))
       .where(and(eq(leaderAssignments.personId, personaId), eq(leaderAssignments.isActive, true),
@@ -128,6 +130,13 @@ export class ComiteDrizzleRepository extends ComiteRepository {
       .where(and(eq(people.id, personaId), isNotNull(people.documentNumberHash))).returning({ id: people.id })
     if (borrada) {
       await tx.insert(auditLog).values({ actorUserId: actorId, action: 'persona.documento.eliminado',
+        entity: 'persona', entityId: personaId, metadata: {} })
+    }
+    const hoy = new Date().toISOString().slice(0, 10)
+    const [voluntaria] = await tx.insert(volunteerProfiles).values({ personId: personaId, joinedOn: hoy })
+      .onConflictDoNothing().returning({ id: volunteerProfiles.personId })
+    if (voluntaria) {
+      await tx.insert(auditLog).values({ actorUserId: actorId, action: 'comite.salida_presidencia',
         entity: 'persona', entityId: personaId, metadata: {} })
     }
   }
@@ -148,17 +157,17 @@ export class ComiteDrizzleRepository extends ComiteRepository {
     documento?: DocumentoPersona): Promise<CargoComite | null> {
     const actualizado = await this.db.transaction(async (tx) => {
       await this.verificarExclusividad(tx, datos, id)
-      const [previo] = await tx.select({ personaId: leaderAssignments.personId }).from(leaderAssignments)
+      const [previo] = await tx.select({ personaId: leaderAssignments.personId, activo: leaderAssignments.isActive,
+        alcance: leadershipPositions.scope }).from(leaderAssignments)
+        .innerJoin(leadershipPositions, eq(leaderAssignments.positionId, leadershipPositions.id))
         .where(eq(leaderAssignments.id, id)).limit(1)
       const [fila] = await tx.update(leaderAssignments).set(this.valores(datos))
         .where(and(eq(leaderAssignments.id, id), stakeFilter(leaderAssignments.stakeId, scope,
           { includeCenter: true }))).returning({ id: leaderAssignments.id })
       if (!fila) return false
       if (documento) await this.guardarDocumento(tx, datos.personaId, documento, actorId)
-      await this.limpiarDocumentoHuerfano(tx, datos.personaId, actorId)
-      if (previo && previo.personaId !== datos.personaId) {
-        await this.limpiarDocumentoHuerfano(tx, previo.personaId, actorId)
-      }
+      // Solo se revisa la salida si el cargo editado era un cargo activo de Centro.
+      if (previo?.activo && previo.alcance === 'centro') await this.retirarDePresidencia(tx, previo.personaId, actorId)
       await tx.insert(auditLog).values({ actorUserId: actorId,
         action: datos.activo ? 'comite.cargo.editado' : 'comite.cargo.desactivado',
         entity: 'cargo', entityId: id, metadata: {} })

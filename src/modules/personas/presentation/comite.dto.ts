@@ -6,7 +6,7 @@ const fecha = z.iso.date()
 export const comiteIdSchema = z.object({ id: uuid })
 export const listarComiteSchema = z.object({
   q: z.string().trim().min(1).max(120).optional(),
-  cargo: uuid.optional(), activo: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  cargo: uuid.optional(), alcance: z.enum(['centro', 'estaca', 'barrio']).optional(), activo: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20)
 })

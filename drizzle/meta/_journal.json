@@ -120,6 +120,20 @@
       "when": 1793392063805,
       "tag": "0016_awesome_micromax",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793392658189,
+      "tag": "0017_orange_stone_men",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793392659554,
+      "tag": "0018_desactivar_cargos_centro_antiguos",
+      "breakpoints": true
     }
   ]
 }

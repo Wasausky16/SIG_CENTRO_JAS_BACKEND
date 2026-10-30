@@ -1951,6 +1951,20 @@
             }
           },
           {
+            "name": "alcance",
+            "required": false,
+            "in": "query",
+            "description": "centro = Presidencia; estaca y barrio = líderes JAS por Estaca y barrio",
+            "schema": {
+              "enum": [
+                "centro",
+                "estaca",
+                "barrio"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "activo",
             "required": false,
             "in": "query",

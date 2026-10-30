@@ -25,6 +25,8 @@ export class ComiteController {
   @Get()
   @ApiQuery({ name: 'q', required: false })
   @ApiQuery({ name: 'cargo', required: false, format: 'uuid' })
+  @ApiQuery({ name: 'alcance', required: false, enum: ['centro', 'estaca', 'barrio'],
+    description: 'centro = Presidencia; estaca y barrio = líderes JAS por Estaca y barrio' })
   @ApiQuery({ name: 'activo', required: false, type: Boolean })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })

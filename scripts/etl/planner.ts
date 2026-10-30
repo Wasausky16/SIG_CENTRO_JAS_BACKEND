@@ -135,7 +135,7 @@ export function plan(source: Source, target: Record<string, Row[]>, docs: Map<st
     if (!position) {
       position = randomUUID()
       positions.set(role.toLowerCase(), position)
-      operations.push({ table: 'leadership_positions', values: { id: position, name: role, scope: scopeForRole(role), authority_level: row.authority_level } })
+      operations.push({ table: 'leadership_positions', values: { id: position, name: role, scope: scopeForRole(role) } })
     }
     add('leader_assignments', id, { id, person_id: personId, position_id: position,
       stake_id: stake, ward_id: ward(row.barrio), is_active: row.is_active !== false }, 'stake_leaders')

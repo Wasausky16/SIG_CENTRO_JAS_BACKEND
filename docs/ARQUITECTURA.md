@@ -232,7 +232,8 @@ rol ↔ Estaca (los roles de Estaca la exigen; los de Centro no la tienen).
 ### Qué NO está resuelto todavía
 - `activities.approvals` sigue como `jsonb` hasta portar la regla de aprobaciones.
 - `pnpm run db:seed:estructura` carga la estructura conocida (Paucarpata) y, si existe, las demás Estacas y barrios desde `scripts/data/estacas.csv` (admite `--dry-run`); esa carpeta está en `.gitignore`, así que los datos reales no se versionan.
-- Los cargos de liderazgo se cargan con `pnpm run db:seed:cargos`.
+- Los cargos de liderazgo se cargan con `pnpm run db:seed:cargos`. Los cargos de Centro son solo Presidenta y
+  Vicepresidente; los demás cargos de Centro del modelo anterior quedan desactivados (migración 0018).
 - La migración de datos desde el sistema anterior tiene su ETL en `scripts/etl` (`pnpm run etl:legacy --source <DATABASE_URL> --dry-run`); ejecutarla con datos reales es una tarea operativa aparte.
 
 ## 10. Decisiones registradas
