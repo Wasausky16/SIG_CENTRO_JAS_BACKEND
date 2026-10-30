@@ -12261,6 +12261,50 @@
               "porEstado"
             ]
           },
+          "asistenciaPorEstaca": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "estacaId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "estaca": {
+                  "type": "string"
+                },
+                "registros": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "presentes": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "confirmaron": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "porcentaje": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "estacaId",
+                "estaca",
+                "registros",
+                "presentes",
+                "confirmaron",
+                "porcentaje"
+              ]
+            }
+          },
           "finanzas": {
             "type": "object",
             "properties": {
@@ -12309,6 +12353,7 @@
           "personas",
           "actividades",
           "asistencia",
+          "asistenciaPorEstaca",
           "finanzas"
         ]
       },
