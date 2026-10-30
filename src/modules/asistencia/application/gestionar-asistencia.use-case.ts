@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { AccessDeniedError } from '../../../common/domain-error'
 import { canWriteStake, type AuthUser, type StakeScope } from '../../auth/domain/auth.domain'
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
-import { RecursoNoEncontrado, type RegistroAsistencia } from '../domain/asistencia'
+import { RecursoNoEncontrado, type RegistroAsistencia, type TipoListado } from '../domain/asistencia'
 import { AsistenciaRepository } from './ports/asistencia.repository'
 
 @Injectable()
@@ -21,6 +21,11 @@ export class GestionarAsistencia {
   async sesion(id: string, fecha: string, scope: StakeScope) {
     if (!await this.repo.actividad(id, scope)) throw new RecursoNoEncontrado()
     return { actividadId: id, fecha, registros: await this.repo.sesion(id, fecha, scope) }
+  }
+
+  async listado(id: string, fecha: string, tipo: TipoListado, scope: StakeScope) {
+    if (!await this.repo.actividad(id, scope)) throw new RecursoNoEncontrado()
+    return this.repo.listado(id, fecha, tipo, scope)
   }
 
   async generarReporte(id: string, fecha: string, notas: string | null, actor: AuthUser,

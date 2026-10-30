@@ -151,7 +151,7 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
     const actividad = ACTIVIDADES.find((a) => a.clave === act)!
     return filas.map(([persona, status]) => ({
       id: id(`asistencia:${act}:${persona}`), activityId: actividadId(act), personId: personaId(persona),
-      sessionDate: dia(actividad.inicio), wardId: wardDe(persona), status, recordedBy: coordinador
+      sessionDate: dia(actividad.inicio), wardId: wardDe(persona), status, confirmed: true, recordedBy: coordinador
     }))
   })).onConflictDoNothing()
 
