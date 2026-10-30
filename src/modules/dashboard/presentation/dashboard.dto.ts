@@ -16,6 +16,8 @@ export class ResumenPanelDto extends createZodDto(z.object({
     }))
   }),
   asistencia: z.object({ registros: z.number().int(), presentes: z.number().int(), porEstado: z.array(conteo) }),
+  asistenciaPorEstaca: z.array(z.object({ estacaId: z.uuid(), estaca: z.string(), registros: z.number().int(),
+    presentes: z.number().int(), confirmaron: z.number().int(), porcentaje: z.number().int() })),
   finanzas: z.object({
     ingresos: dinero, egresos: dinero, balance: dinero,
     mensual: z.array(z.object({ mes: z.string(), ingresos: dinero, egresos: dinero }))

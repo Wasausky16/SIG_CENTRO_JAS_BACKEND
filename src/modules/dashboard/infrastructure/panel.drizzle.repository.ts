@@ -2,12 +2,13 @@ import { Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, desc, eq, gte, sql } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import {
-  activities, attendance, financialTransactions, participantProfiles, people, volunteerProfiles
+  activities, attendance, financialTransactions, participantProfiles, people, stakes, volunteerProfiles
 } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
+import { ordenAlfabetico } from '../../../database/text-search'
 import { estadoVoluntarioSql } from '../../../database/volunteer-activity'
 import type { StakeScope } from '../../auth/domain/auth.domain'
-import { PanelRepository, type FilaMatriz, type ResumenPanel } from '../application/ports/panel.repository'
+import { PanelRepository, type AsistenciaEstaca, type FilaMatriz, type ResumenPanel } from '../application/ports/panel.repository'
 
 // Drizzle no califica la tabla en subconsultas de una sola tabla: se correlaciona a mano con "activities"."id".
 const gastado = sql<string>`coalesce((select sum(${financialTransactions.amount})
@@ -67,8 +68,33 @@ export class PanelDrizzleRepository extends PanelRepository {
       asistencia: {
         registros: porEstadoAsis.reduce((suma, x) => suma + x.total, 0), presentes, porEstado: porEstadoAsis
       },
+      asistenciaPorEstaca: await this.asistenciaPorEstaca(scope),
       finanzas: conFinanzas ? await this.finanzas(scope) : null
     }
+  }
+
+  // Una fila por Estaca activa del alcance, aunque no tenga registros, para que el panel muestre las 7.
+  private async asistenciaPorEstaca(scope: StakeScope): Promise<AsistenciaEstaca[]> {
+    const presente = sql`${attendance.status} in ('Presente', 'Tarde')`
+    const [estacas, sumas] = await Promise.all([
+      this.db.select({ id: stakes.id, nombre: stakes.name }).from(stakes)
+        .where(and(eq(stakes.isActive, true), stakeFilter(stakes.id, scope))).orderBy(ordenAlfabetico(stakes.name)),
+      this.db.select({ estacaId: people.stakeId, registros: count(),
+        presentes: sql<number>`(count(*) filter (where ${presente}))::integer`,
+        confirmaron: sql<number>`(count(*) filter (where ${attendance.confirmed}))::integer` })
+        .from(attendance).innerJoin(people, eq(people.id, attendance.personId))
+        .innerJoin(activities, eq(activities.id, attendance.activityId))
+        .where(and(stakeFilter(people.stakeId, scope), stakeFilter(activities.stakeId, scope, { includeCenter: true })))
+        .groupBy(people.stakeId)
+    ])
+    const porEstaca = new Map(sumas.map((s) => [s.estacaId, s]))
+    return estacas.map((e) => {
+      const s = porEstaca.get(e.id)
+      const registros = s?.registros ?? 0
+      const presentes = s?.presentes ?? 0
+      return { estacaId: e.id, estaca: e.nombre, registros, presentes, confirmaron: s?.confirmaron ?? 0,
+        porcentaje: registros > 0 ? Math.round((presentes / registros) * 100) : 0 }
+    })
   }
 
   private async finanzas(scope: StakeScope): Promise<NonNullable<ResumenPanel['finanzas']>> {

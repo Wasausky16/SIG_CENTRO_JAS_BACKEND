@@ -10,12 +10,25 @@ export interface ResumenPanel {
     siguientes: { id: string; codigo: string; titulo: string; fecha: string | null; estado: string }[]
   }
   asistencia: { registros: number; presentes: number; porEstado: { estado: string; total: number }[] }
+  // Asistencia de los participantes agrupada por la Estaca a la que pertenecen (todas las Estacas del alcance).
+  asistenciaPorEstaca: AsistenciaEstaca[]
   finanzas: {
     ingresos: string
     egresos: string
     balance: string
     mensual: { mes: string; ingresos: string; egresos: string }[]
   } | null
+}
+
+export interface AsistenciaEstaca {
+  estacaId: string
+  estaca: string
+  // Registros de asistencia, los que cuentan como asistencia real (presente o tarde) y los que confirmaron.
+  registros: number
+  presentes: number
+  confirmaron: number
+  // Presentes sobre registros, en porcentaje entero (0 si no hay registros).
+  porcentaje: number
 }
 
 export interface FilaMatriz {
