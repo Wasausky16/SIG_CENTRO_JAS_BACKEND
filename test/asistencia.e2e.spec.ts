@@ -8,8 +8,8 @@ import type { StakeScope, UserRole } from '../src/modules/auth/domain/auth.domai
 import { BcryptPasswordHasher } from '../src/modules/auth/infrastructure/security.adapters'
 import { AuditLogRepository } from '../src/modules/auditoria/application/ports/audit-log'
 import { AsistenciaRepository } from '../src/modules/asistencia/application/ports/asistencia.repository'
-import { PersonaInvalida, type AsistenciaGuardada, type RegistroAsistencia,
-  type ReporteAsistencia } from '../src/modules/asistencia/domain/asistencia'
+import { PersonaInvalida, PersonaNoParticipante, type AsistenciaGuardada, type RegistroAsistencia,
+  type ReporteAsistencia, type TipoListado } from '../src/modules/asistencia/domain/asistencia'
 import { InMemoryAuditRepository } from './support/in-memory-audit'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 
@@ -28,6 +28,7 @@ class AsistenciaEnMemoria extends AsistenciaRepository {
   sesiones = new Map<string, AsistenciaGuardada[]>()
   instantaneas: ReporteAsistencia[] = []
   usuarios = new Map<string, string>()
+  noParticipantes = new Set<string>()
   private estaca(id: string) { return id === ACTIVIDAD_A ? A : id === ACTIVIDAD_B ? B : null }
   private visible(estacaId: string, scope: StakeScope) {
     return scope.kind === 'all' || (scope.kind === 'stake' && scope.stakeId === estacaId)
@@ -46,6 +47,7 @@ class AsistenciaEnMemoria extends AsistenciaRepository {
     if (!await this.actividad(id, scope)) return false
     if (!(await Promise.all(registros.map((r) => this.personaVisible(r.personaId, scope))))
       .every(Boolean)) throw new PersonaInvalida()
+    if (registros.some((r) => this.noParticipantes.has(r.personaId))) throw new PersonaNoParticipante()
     this.sesiones.set(`${id}:${fecha}`, registros.map((r) => ({ ...r,
       barrioId: r.personaId === PERSONA_A ? BARRIO_A : null })))
     return true
@@ -66,9 +68,19 @@ class AsistenciaEnMemoria extends AsistenciaRepository {
         porcentaje: (100 * presentesBarrio / barrio.length).toFixed(2) }
     })
     const reporte = { id: crypto.randomUUID(), actividadId: id, fecha,
-      esperados: registros.length, presentes, porcentaje, porBarrio, notas, generadoEn: new Date() }
+      esperados: registros.length, presentes, confirmados: registros.filter((r) => r.confirmado).length,
+      porcentaje, porBarrio, notas, generadoEn: new Date() }
     this.instantaneas.push(reporte)
     return reporte
+  }
+  async listado(id: string, fecha: string, tipo: TipoListado, scope: StakeScope) {
+    const registros = await this.sesion(id, fecha, scope)
+    const asistio = (r: AsistenciaGuardada) => r.estado === 'Presente' || r.estado === 'Tarde'
+    const elegidos = registros.filter((r) => tipo === 'confirmados' ? r.confirmado : asistio(r))
+    return { actividadId: id, fecha, tipo, confirmaron: registros.filter((r) => r.confirmado).length,
+      asistenciaReal: registros.filter(asistio).length, enEsteReporte: elegidos.length,
+      filas: elegidos.map((r) => ({ nombre: `Persona ${r.personaId.slice(0, 4)}`, celular: '900000001',
+        fechaNacimiento: '2000-01-01', miembro: true, edad: 26, estaca: 'Estaca sintética', barrio: null })) }
   }
   async reportes(filtro: { actividadId?: string; page: number; limit: number }, scope: StakeScope) {
     const items = this.instantaneas.filter((r) => this.visible(this.estaca(r.actividadId)!, scope) &&
@@ -127,7 +139,7 @@ describe('asistencia (HTTP)', () => {
 
   it('exige sesión y roles adecuados', async () => {
     const rutas = [
-      ['PUT', sesionA], ['GET', sesionA],
+      ['PUT', sesionA], ['GET', sesionA], ['GET', `${sesionA.replace('/asistencia', '/listado')}?tipo=asistencia`],
       ['POST', `/api/v1/actividades/${ACTIVIDAD_A}/sesiones/${FECHA}/reporte`],
       ['GET', '/api/v1/reportes-asistencia'], ['GET', `/api/v1/personas/${PERSONA_A}/asistencia`]
     ] as const
@@ -136,24 +148,48 @@ describe('asistencia (HTTP)', () => {
     expect((await pedir('POST', `/api/v1/actividades/${ACTIVIDAD_A}/sesiones/${FECHA}/reporte`,
       cookies.lectura, {})).statusCode).toBe(403)
     expect((await pedir('GET', sesionA, cookies.voluntario)).statusCode).toBe(403)
+    expect((await pedir('GET', `${sesionA.replace('/asistencia', '/listado')}?tipo=asistencia`, cookies.lectura)).statusCode).toBe(403)
     expect((await pedir('GET', sesionA, cookies.lectura)).statusCode).toBe(200)
   })
 
   it('reemplaza de forma idempotente y conserva instantáneas agregadas', async () => {
-    const datos = [{ personaId: PERSONA_A, estado: 'Tarde', notas: null }]
+    const datos = [{ personaId: PERSONA_A, estado: 'Tarde', confirmado: true, notas: null }]
     expect((await pedir('PUT', sesionA, cookies.coordinador, datos)).statusCode).toBe(200)
     expect((await pedir('PUT', sesionA, cookies.coordinador, datos)).statusCode).toBe(200)
     expect((await pedir('GET', sesionA, cookies.coordinador)).json().registros).toHaveLength(1)
     const reporte = await pedir('POST', `/api/v1/actividades/${ACTIVIDAD_A}/sesiones/${FECHA}/reporte`,
       cookies.coordinador, {})
     expect(reporte.statusCode).toBe(201)
-    expect(reporte.json()).toMatchObject({ esperados: 1, presentes: 1, porcentaje: '100.00',
+    expect(reporte.json()).toMatchObject({ esperados: 1, presentes: 1, confirmados: 1, porcentaje: '100.00',
       porBarrio: [{ barrioId: BARRIO_A, esperados: 1, presentes: 1, porcentaje: '100.00' }] })
     expect(JSON.stringify(reporte.json())).not.toMatch(/nombre|dni/i)
     expect((await pedir('PUT', sesionA, cookies.coordinador, [])).statusCode).toBe(200)
     expect((await pedir('GET', sesionA, cookies.coordinador)).json().registros).toHaveLength(0)
     expect((await pedir('GET', '/api/v1/reportes-asistencia', cookies.coordinador)).json().items[0])
       .toMatchObject({ esperados: 1, presentes: 1 })
+  })
+
+  it('solo registra asistencia de participantes y distingue confirmados de asistencia real', async () => {
+    asistencia.noParticipantes.add(PERSONA_A)
+    const rechazo = await pedir('PUT', sesionA, cookies.coordinador, [{ personaId: PERSONA_A, estado: 'Presente' }])
+    expect(rechazo.statusCode).toBe(400)
+    expect(rechazo.json().message).toContain('participantes')
+    asistencia.noParticipantes.delete(PERSONA_A)
+    const registros = [{ personaId: PERSONA_A, estado: 'Presente', confirmado: true },
+      { personaId: PERSONA_B, estado: 'Ausente' }]
+    // PERSONA_B es de la Estaca B: el coordinador de A no puede registrarla.
+    expect((await pedir('PUT', sesionA, cookies.coordinador, registros)).statusCode).toBe(400)
+    const guardado = await pedir('PUT', sesionA, cookies.coordinador, [registros[0]])
+    expect(guardado.json().registros).toEqual([expect.objectContaining({ personaId: PERSONA_A, confirmado: true })])
+    const ruta = sesionA.replace('/asistencia', '/listado')
+    const confirmados = await pedir('GET', `${ruta}?tipo=confirmados`, cookies.coordinador)
+    expect(confirmados.statusCode).toBe(200)
+    expect(confirmados.json()).toMatchObject({ tipo: 'confirmados', confirmaron: 1, asistenciaReal: 1, enEsteReporte: 1 })
+    expect(Object.keys(confirmados.json().filas[0]).sort()).toEqual(
+      ['barrio', 'celular', 'edad', 'estaca', 'fechaNacimiento', 'miembro', 'nombre'])
+    expect((await pedir('GET', `${ruta}?tipo=otro`, cookies.coordinador)).statusCode).toBe(400)
+    expect((await pedir('GET', `${ruta}`, cookies.coordinador)).statusCode).toBe(400)
+    expect((await pedir('GET', `${sesionB.replace('/asistencia', '/listado')}?tipo=asistencia`, cookies.coordinador)).statusCode).toBe(404)
   })
 
   it('impide leer y escribir la Estaca B y falla cerrado sin Estaca', async () => {

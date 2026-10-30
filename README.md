@@ -72,7 +72,7 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Personas y perfiles | ✅ Listo | Padrón único sin DNI (solo la Presidencia lo tiene, protegido), aviso de duplicados, búsqueda y alcance por Estaca |
 | Actividades | ✅ Listo | Asignaciones, checklist, estados y presupuesto derivado |
 | Usuarios (CRUD) | ✅ Listo | Con reglas anti escalada de privilegios |
-| Participantes y asistencia | ✅ Asistencia lista | Registro por sesión, historial e instantáneas agregadas; migración de datos pendiente |
+| Participantes y asistencia | ✅ Asistencia lista | Solo participantes (no voluntarios ni directiva); confirmados y asistencia real por sesión, historial, listados como los PDF e instantáneas agregadas; migración de datos pendiente |
 | Finanzas y proveedores | ✅ Listo | Transacciones, resumen SQL, CSV y cotizaciones |
 | Reuniones, acuerdos y tareas | ✅ Listo | Alcance por Estaca; Trello sin configurar informa `fallida` |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
@@ -204,8 +204,9 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `PUT` | `/api/v1/actividades/:id/asignaciones` | Roles de edición | Reemplaza personas asignadas |
 | `PUT` | `/api/v1/actividades/:id/checklist` | Roles de edición | Reemplaza el checklist |
 | `POST` | `/api/v1/actividades/:id/estado` | Roles de edición | Cambia el estado según las transiciones permitidas |
-| `PUT` | `/api/v1/actividades/:id/sesiones/:fecha/asistencia` | Roles de edición | Reemplaza los registros de una sesión |
+| `PUT` | `/api/v1/actividades/:id/sesiones/:fecha/asistencia` | Roles de edición | Reemplaza los registros de una sesión; solo personas con perfil de participante y marca quién confirmó |
 | `GET` | `/api/v1/actividades/:id/sesiones/:fecha/asistencia` | Centro, coordinador y lectura | Consulta la sesión |
+| `GET` | `/api/v1/actividades/:id/sesiones/:fecha/listado?tipo=confirmados\|asistencia` | Roles de edición | Listado Confirmaron / Asistencia real con nombre, celular, fecha de nacimiento, miembro, edad, Estaca y barrio |
 | `POST` | `/api/v1/actividades/:id/sesiones/:fecha/reporte` | Roles de edición | Guarda una instantánea agregada por barrio |
 | `GET` | `/api/v1/reportes-asistencia` | Centro, coordinador y lectura | Lista reportes visibles |
 | `GET` | `/api/v1/personas/:id/asistencia` | Sesión; voluntario solo su historial | Historial y conteo de asistencia |

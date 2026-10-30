@@ -71,6 +71,7 @@ const matriz = {
   '/api/v1/actividades/{id}/checklist': { put: 'E' },
   '/api/v1/actividades/{id}/estado': { post: 'E' },
   '/api/v1/actividades/{id}/sesiones/{fecha}/asistencia': { put: 'E', get: 'L' },
+  '/api/v1/actividades/{id}/sesiones/{fecha}/listado': { get: 'E' },
   '/api/v1/actividades/{id}/sesiones/{fecha}/reporte': { post: 'E' },
   '/api/v1/reportes-asistencia': { get: 'L' },
   '/api/v1/personas/{id}/asistencia': { get: 'T' },

@@ -96,6 +96,8 @@ export const attendance = pgTable(
     // Barrio de la persona EN ESE MOMENTO (si luego cambia de barrio, el histórico no se altera).
     wardId: uuid('ward_id').references(() => wards.id, { onDelete: 'set null' }),
     status: attendanceStatus('status').notNull(),
+    // Confirmó que asistiría (los reportes distinguen Confirmaron de Asistencia real).
+    confirmed: boolean('confirmed').notNull().default(false),
     notes: text('notes'),
     recordedBy: uuid('recorded_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -121,6 +123,7 @@ export const attendanceReports = pgTable(
     sessionDate: date('session_date').notNull(),
     totalExpected: integer('total_expected').notNull().default(0),
     totalPresent: integer('total_present').notNull().default(0),
+    totalConfirmed: integer('total_confirmed').notNull().default(0),
     attendancePercentage: numeric('attendance_percentage', { precision: 5, scale: 2 }).notNull().default('0'),
     wardBreakdown: jsonb('ward_breakdown').notNull().default([]),
     notes: text('notes'),
