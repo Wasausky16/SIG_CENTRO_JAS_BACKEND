@@ -53,7 +53,6 @@ export const wards = pgTable(
 
 export const catalogKind = pgEnum('catalog_kind', [
   'volunteer_area',
-  'volunteer_role',
   'supplier_category',
   'finance_category',
   'activity_type',
@@ -142,7 +141,6 @@ export const people = pgTable(
     phone: text('phone'),
     email: text('email'),
     birthDate: date('birth_date'),
-    address: text('address'),
     // Clave del objeto en almacenamiento privado (NO una URL pública).
     photoKey: text('photo_key'),
     emergencyContactName: text('emergency_contact_name'),
@@ -178,7 +176,7 @@ export const participantProfiles = pgTable('participant_profiles', {
   talents: text('talents').array()
 })
 
-export const volunteerStatus = pgEnum('volunteer_status', ['Activo', 'En Pausa', 'Inactivo'])
+export const volunteerStatus = pgEnum('volunteer_status', ['Activo', 'Inactivo'])
 
 // Perfil "voluntario" de una persona (0..1 por persona). Las horas totales se calculan, no se guardan.
 export const volunteerProfiles = pgTable(
@@ -188,13 +186,16 @@ export const volunteerProfiles = pgTable(
     .primaryKey()
     .references(() => people.id, { onDelete: 'cascade' }),
   areaId: uuid('area_id').references(() => catalogItems.id),
-  roleId: uuid('role_id').references(() => catalogItems.id),
+  // Estado marcado a mano; el estado real también considera 60 días sin actividad (ver volunteer-activity.ts).
   status: volunteerStatus('status').notNull().default('Activo'),
   skills: text('skills').array(),
-  availability: text('availability'),
-  joinedOn: date('joined_on')
+  // Días de la semana en que puede ayudar: lunes a domingo.
+  availableDays: text('available_days').array(),
+  joinedOn: date('joined_on'),
+  // Última vez que alguien pasó a Activo a mano: reinicia el plazo de inactividad.
+  reactivatedOn: date('reactivated_on')
   },
-  (t) => [index('volunteer_profiles_area_idx').on(t.areaId), index('volunteer_profiles_role_idx').on(t.roleId)]
+  (t) => [index('volunteer_profiles_area_idx').on(t.areaId)]
 )
 
 // ─── Liderazgo ─────────────────────────────────────────────────────────────────────────────────────

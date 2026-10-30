@@ -103,6 +103,6 @@ export class GestionarPrivacidad {
       ...(persona.telefono !== null ? { telefono: persona.telefono } : {}),
       ...(persona.correo !== null ? { correo: persona.correo } : {}),
       ...(persona.fechaNacimiento !== null ? { fechaNacimiento: persona.fechaNacimiento } : {}),
-      ...(persona.direccion !== null ? { direccion: persona.direccion } : {}), estacaId: persona.estacaId }
+      estacaId: persona.estacaId }
   }
 }

@@ -191,6 +191,7 @@ erDiagram
 | 11 | **`consents` y `data_subject_requests`** | Soporte estructural de consentimiento y derechos ARCO de la Ley 29733 |
 | 12 | **Integraciones a nivel Centro/Estaca** (`integration_connections`) | Antes cada usuario tenía su propia conexión a Trello/Google (INT-03) |
 | 13 | **Restricciones en la BD**: importes > 0, calificación 1–5, unicidad sin distinguir mayúsculas | Los datos inválidos no deben poder entrar ni por error de código |
+| 14 | **Estado real del voluntario calculado en SQL** (`src/database/volunteer-activity.ts`) | El estado guardado es Activo o Inactivo marcado a mano; el que se muestra pasa a Inactivo si pasan 60 días sin actividad (ingreso, reactivación manual, actividad ya iniciada a la que fue asignado o tarea completada). No hay tareas programadas ni datos duplicados; pasar a Activo a mano reinicia el plazo (`volunteer_profiles.reactivated_on`) |
 
 El módulo `integraciones` guarda las conexiones en `integration_connections` (Centro o Estaca, secreto
 cifrado con `SecretProtector`, una clave derivada distinta a la de los documentos). Cada proveedor entra por un

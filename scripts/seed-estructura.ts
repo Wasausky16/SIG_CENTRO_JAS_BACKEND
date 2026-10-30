@@ -20,8 +20,8 @@ const PAUCARPATA: EstacaSeed = {
 }
 // Valores de los enums del sistema anterior (fuente: server/db/schema.ts del frontend). Editables luego por el negocio.
 const CATALOGO_VALORES: Record<TipoCatalogo, string[]> = {
-  volunteer_area: ['Educación', 'Salud', 'Medio Ambiente', 'Logística', 'Comunicaciones', 'Finanzas', 'Alianzas'],
-  volunteer_role: ['Coordinador', 'Voluntario Regular', 'Nuevo Ingreso', 'Apoyo Técnico', 'Líder Comunitario'],
+  // El Centro JAS solo trabaja con dos áreas de voluntariado (NOTAS GENERALES, 30-oct-2026).
+  volunteer_area: ['Logística', 'Comunicaciones'],
   supplier_category: [
     'Sonido e Iluminación', 'Catering y Refrigerios', 'Transporte', 'Alquiler de Local / Canchas',
     'Impresión y Merchandising', 'Materiales y Útiles', 'Fotografía y Video', 'Música y Animación', 'Otro'

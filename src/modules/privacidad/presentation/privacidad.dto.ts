@@ -36,6 +36,5 @@ export class PrivacidadListaSolicitudesDto extends createZodDto(z.strictObject({
 export class PrivacidadAccesoDto extends createZodDto(z.strictObject({
   personaId: uuid, nombreCompleto: z.string(), dni: z.string().optional(), telefono: z.string().optional(),
   correo: z.string().optional(), fechaNacimiento: z.string().optional(),
-  direccion: z.string().optional(),
   estacaId: uuid
 })) {}

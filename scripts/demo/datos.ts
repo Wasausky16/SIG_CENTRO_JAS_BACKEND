@@ -12,24 +12,24 @@ export type RolDemo = 'admin' | 'presidenta' | 'secretaria' | 'direccion' | 'coo
 
 export interface PersonaDemo {
   clave: string; nombre: string; dni?: string; barrio: string; miembro?: boolean
-  voluntario?: { area: string; rol: string }
+  voluntario?: { area: string }
   otraEstaca?: boolean
 }
 
 export const PERSONAS: PersonaDemo[] = [
-  { clave: 'lucia', nombre: 'Lucía Quispe Mamani', dni: '90000001', barrio: 'Paucarpata', voluntario: { area: 'Educación', rol: 'Coordinador' } },
-  { clave: 'diego', nombre: 'Diego Condori Huanca', barrio: 'Ciudad Blanca', voluntario: { area: 'Logística', rol: 'Voluntario Regular' } },
+  { clave: 'lucia', nombre: 'Lucía Quispe Mamani', dni: '90000001', barrio: 'Paucarpata', voluntario: { area: 'Comunicaciones' } },
+  { clave: 'diego', nombre: 'Diego Condori Huanca', barrio: 'Ciudad Blanca', voluntario: { area: 'Logística' } },
   { clave: 'camila', nombre: 'Camila Flores Ccori', barrio: 'Miguel Grau' },
   { clave: 'mateo', nombre: 'Mateo Apaza Cutipa', barrio: 'Israel' },
-  { clave: 'valeria', nombre: 'Valeria Choque Salas', barrio: 'Colonial', voluntario: { area: 'Comunicaciones', rol: 'Apoyo Técnico' } },
+  { clave: 'valeria', nombre: 'Valeria Choque Salas', barrio: 'Colonial', voluntario: { area: 'Comunicaciones' } },
   { clave: 'sebastian', nombre: 'Sebastián Vilca Ramos', barrio: 'Manuel Prado', miembro: false },
-  { clave: 'andrea', nombre: 'Andrea Mendoza Paredes', barrio: 'Campo Marte', voluntario: { area: 'Salud', rol: 'Voluntario Regular' } },
+  { clave: 'andrea', nombre: 'Andrea Mendoza Paredes', barrio: 'Campo Marte', voluntario: { area: 'Logística' } },
   { clave: 'joaquin', nombre: 'Joaquín Rojas Béjar', barrio: 'Paucarpata' },
   { clave: 'fernanda', nombre: 'Fernanda Huamaní Torres', barrio: 'Ciudad Blanca' },
-  { clave: 'rodrigo', nombre: 'Rodrigo Zúñiga Cáceres', barrio: 'Miguel Grau', voluntario: { area: 'Finanzas', rol: 'Líder Comunitario' } },
+  { clave: 'rodrigo', nombre: 'Rodrigo Zúñiga Cáceres', barrio: 'Miguel Grau', voluntario: { area: 'Comunicaciones' } },
   { clave: 'daniela', nombre: 'Daniela Pinto Arce', barrio: 'Israel' },
   { clave: 'gabriel', nombre: 'Gabriel Callo Yucra', barrio: 'Colonial' },
-  { clave: 'renata', nombre: 'Renata Salazar Gómez', barrio: 'Manuel Prado', voluntario: { area: 'Medio Ambiente', rol: 'Voluntario Regular' } },
+  { clave: 'renata', nombre: 'Renata Salazar Gómez', barrio: 'Manuel Prado', voluntario: { area: 'Logística' } },
   { clave: 'tomas', nombre: 'Tomás Cárdenas Luque', barrio: 'Campo Marte', miembro: false },
   { clave: 'ext1', nombre: 'Paula Ortega Díaz', barrio: ESTACA_OTRA.barrio, otraEstaca: true },
   { clave: 'ext2', nombre: 'Hugo Salinas Vera', barrio: ESTACA_OTRA.barrio, otraEstaca: true }

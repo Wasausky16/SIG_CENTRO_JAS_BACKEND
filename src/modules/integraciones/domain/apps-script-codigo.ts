@@ -19,7 +19,7 @@ const CLAVE_SINCRONIZACION = '${clave}';
 
 const HOJAS = {
   voluntarios: { nombre: 'Voluntarios', color: '#1e293b',
-    columnas: ['ID', 'Nombre', 'Área', 'Rol', 'Estado', 'Habilidades', 'Disponibilidad'] },
+    columnas: ['ID', 'Nombre', 'Área', 'Estado', 'Habilidades', 'Disponibilidad'] },
   actividades: { nombre: 'Planes_Actividades', color: '#2563eb',
     columnas: ['Código', 'Título', 'Tipo', 'Inicio', 'Fin', 'Lugar', 'Estado', 'Presupuesto', 'Gasto real', 'Beneficiarios'] },
   finanzas: { nombre: 'Finanzas_Reporte', color: '#7c3aed',

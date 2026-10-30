@@ -14,7 +14,6 @@ export interface DatosPersona {
   telefono?: string | null
   correo?: string | null
   fechaNacimiento?: string | null
-  direccion?: string | null
   fotoClave?: string | null
   contactoEmergenciaNombre?: string | null
   contactoEmergenciaTelefono?: string | null
@@ -80,7 +79,7 @@ export class GestionarPersonas {
     const persona = await this.personas.crear({
       nombreCompleto: datos.nombreCompleto.trim(),
       telefono: datos.telefono ?? null, correo: datos.correo ?? null,
-      fechaNacimiento: datos.fechaNacimiento ?? null, direccion: datos.direccion ?? null,
+      fechaNacimiento: datos.fechaNacimiento ?? null,
       fotoClave: datos.fotoClave ?? null, contactoEmergenciaNombre: datos.contactoEmergenciaNombre ?? null,
       contactoEmergenciaTelefono: datos.contactoEmergenciaTelefono ?? null,
       estacaId: datos.estacaId, barrioId: datos.barrioId ?? null, notas: datos.notas ?? null, creadoPor: actor.id
@@ -101,7 +100,7 @@ export class GestionarPersonas {
     await this.validarTerritorio(estacaId, barrioId)
     const cambios: CambiosPersona = {}
     if (datos.nombreCompleto !== undefined) cambios.nombreCompleto = datos.nombreCompleto.trim()
-    for (const clave of ['telefono', 'correo', 'fechaNacimiento', 'direccion', 'fotoClave',
+    for (const clave of ['telefono', 'correo', 'fechaNacimiento', 'fotoClave',
       'contactoEmergenciaNombre', 'contactoEmergenciaTelefono', 'notas'] as const) {
       if (datos[clave] !== undefined) cambios[clave] = datos[clave]
     }
@@ -136,13 +135,13 @@ export class GestionarPersonas {
 
   async guardarVoluntario(id: string, datos: PerfilVoluntario, actor: AuthUser, scope: StakeScope) {
     await this.verificarEdicion(id, actor, scope)
-    if (datos.areaId && !await this.personas.catalogoValido(datos.areaId, 'volunteer_area')) {
-      throw new CatalogoInvalido()
-    }
-    if (datos.rolId && !await this.personas.catalogoValido(datos.rolId, 'volunteer_role')) {
-      throw new CatalogoInvalido()
-    }
-    return this.personas.guardarVoluntario(id, datos)
+    if (datos.areaId && !await this.personas.areaValida(datos.areaId)) throw new CatalogoInvalido()
+    const hoy = new Date().toISOString().slice(0, 10)
+    const actual = await this.personas.voluntario(id)
+    // Pasar a Activo a mano a quien figura Inactivo (marcado o por 60 días sin actividad) reinicia el plazo.
+    const reactiva = datos.estado === 'Activo' && actual?.estado === 'Inactivo'
+    return this.personas.guardarVoluntario(id, { ...datos, ingresoEn: datos.ingresoEn ?? actual?.ingresoEn ?? hoy },
+      reactiva ? hoy : undefined)
   }
 
   private async validarTerritorio(estacaId: string, barrioId: string | null) {
@@ -179,7 +178,6 @@ export class GestionarPersonas {
       telefono: contacto ? persona.telefono : ocultar(persona.telefono),
       correo: contacto ? persona.correo : ocultar(persona.correo),
       fechaNacimiento: persona.fechaNacimiento,
-      direccion: contacto ? persona.direccion : null,
       fotoClave: contacto ? persona.fotoClave : null,
       contactoEmergenciaNombre: contacto ? persona.contactoEmergenciaNombre : null,
       contactoEmergenciaTelefono: contacto ? persona.contactoEmergenciaTelefono : ocultar(persona.contactoEmergenciaTelefono),
