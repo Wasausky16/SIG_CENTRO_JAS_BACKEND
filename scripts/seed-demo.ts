@@ -136,7 +136,7 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
     id: actividadId(a.clave), code: a.codigo, title: a.titulo, description: a.descripcion,
     typeId: cat('activity_type', a.tipo), stakeId: a.otraEstaca ? d.estacaOtra : pau.id,
     startDate: dia(a.inicio), endDate: dia(a.fin), location: a.lugar, status: a.estado,
-    coordinatorUserId: coordinador, budgetEstimated: a.presupuesto, targetBeneficiaries: a.beneficiarios,
+    coordinatorUserId: coordinador, budgetEstimated: a.presupuesto, targetAttendance: a.metaAsistencia,
     objectives: ['Fortalecer la participación', 'Servir a la comunidad'], createdBy: coordinador
   }))).onConflictDoNothing()
   await db.insert(activityAssignments).values(ACTIVIDADES.flatMap((a) => a.voluntarios.map((p) => ({

@@ -47,7 +47,7 @@ class DatosFalsos extends DatosExternosRepository {
   }
   async actividades() {
     return [{ codigo: 'ACT-1', titulo: 'Taller', tipo: 'Capacitación', inicio: '2026-11-05', fin: '2026-11-05',
-      lugar: 'Salón 1', estado: 'Planificada', presupuesto: '100.00', gastado: '40.00', beneficiarios: 30 }]
+      lugar: 'Salón 1', estado: 'Planificada', presupuesto: '100.00', gastado: '40.00', metaAsistencia: 30 }]
   }
   async finanzas() {
     return [{ id: 'f1', tipo: 'Egreso', categoria: 'Insumos', monto: '40.00', fecha: '2026-10-30',

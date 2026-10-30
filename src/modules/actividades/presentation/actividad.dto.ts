@@ -13,7 +13,7 @@ const datos = z.strictObject({
   lugar: z.string().trim().max(300).nullable().optional(),
   coordinadorUsuarioId: uuid.nullable().optional(),
   presupuestoEstimado: decimal.nullable().optional(),
-  beneficiariosObjetivo: z.number().int().min(0).nullable().optional(),
+  metaAsistencia: z.number().int().min(0).nullable().optional(),
   objetivos: z.array(z.string().trim().min(1).max(500)).max(50).nullable().optional()
 })
 export const crearActividadSchema = datos.refine((v) => !v.inicio || !v.fin || v.fin >= v.inicio,
@@ -38,7 +38,7 @@ const respuesta = z.object({
   id: uuid, codigo: z.string(), titulo: z.string(), descripcion: z.string().nullable(),
   tipoId: uuid.nullable(), estacaId: uuid.nullable(), inicio: fecha.nullable(), fin: fecha.nullable(),
   lugar: z.string().nullable(), estado, coordinadorUsuarioId: uuid.nullable(),
-  beneficiariosObjetivo: z.number().int().nullable(), objetivos: z.array(z.string()).nullable(),
+  metaAsistencia: z.number().int().nullable(), objetivos: z.array(z.string()).nullable(),
   presupuesto: z.object({ estimado: z.string(), gastado: z.string(), saldo: z.string() }),
   creadoEn: z.iso.datetime(), actualizadoEn: z.iso.datetime()
 })

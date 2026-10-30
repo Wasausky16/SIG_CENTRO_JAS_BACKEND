@@ -59,12 +59,12 @@ export class DatosExternosDrizzleRepository extends DatosExternosRepository {
       where ${financialTransactions.activityId} = ${activities.id} and ${financialTransactions.type} = 'Egreso'), 0)`
     const filas = await this.db.select({ codigo: activities.code, titulo: activities.title, tipo: tipo.label,
       inicio: activities.startDate, fin: activities.endDate, lugar: activities.location, estado: activities.status,
-      presupuesto: activities.budgetEstimated, gastado, beneficiarios: activities.targetBeneficiaries })
+      presupuesto: activities.budgetEstimated, gastado, metaAsistencia: activities.targetAttendance })
       .from(activities).leftJoin(tipo, eq(tipo.id, activities.typeId))
       .where(stakeFilter(activities.stakeId, scope, incluirCentro)).orderBy(asc(activities.startDate))
     return filas.map((f) => ({ codigo: f.codigo, titulo: f.titulo, tipo: f.tipo ?? '', inicio: f.inicio ?? '',
       fin: f.fin ?? '', lugar: f.lugar ?? '', estado: f.estado, presupuesto: f.presupuesto ?? '0',
-      gastado: String(f.gastado), beneficiarios: f.beneficiarios }))
+      gastado: String(f.gastado), metaAsistencia: f.metaAsistencia }))
   }
 
   async finanzas(scope: StakeScope): Promise<FilaFinanza[]> {

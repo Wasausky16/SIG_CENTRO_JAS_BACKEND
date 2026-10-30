@@ -53,7 +53,7 @@ export interface FilaVoluntario {
 }
 export interface FilaActividad {
   codigo: string; titulo: string; tipo: string; inicio: string; fin: string; lugar: string; estado: string
-  presupuesto: string; gastado: string; beneficiarios: number | null
+  presupuesto: string; gastado: string; metaAsistencia: number | null
 }
 export interface FilaFinanza {
   id: string; tipo: string; categoria: string; monto: string; fecha: string; descripcion: string

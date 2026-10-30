@@ -1,0 +1,1 @@
+ALTER TABLE "activities" ADD COLUMN "target_attendance" integer;

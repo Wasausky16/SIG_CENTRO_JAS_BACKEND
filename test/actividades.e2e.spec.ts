@@ -47,7 +47,7 @@ class ActividadesEnMemoria extends ActividadRepository {
       titulo: d.titulo, descripcion: d.descripcion ?? null, tipoId: d.tipoId ?? null,
       estacaId: d.estacaId ?? null, inicio: d.inicio ?? null, fin: d.fin ?? null,
       lugar: d.lugar ?? null, estado: 'Planificada', coordinadorUsuarioId: d.coordinadorUsuarioId ?? null,
-      presupuestoEstimado: d.presupuestoEstimado ?? null, beneficiariosObjetivo: d.beneficiariosObjetivo ?? null,
+      presupuestoEstimado: d.presupuestoEstimado ?? null, metaAsistencia: d.metaAsistencia ?? null,
       objetivos: d.objetivos ?? null, creadoEn: ahora, actualizadoEn: ahora, gastado: '0.00'
     }
     this.datos.push(a)
