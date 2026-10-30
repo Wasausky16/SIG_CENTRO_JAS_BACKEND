@@ -20,7 +20,7 @@ export interface Persona {
   actualizadoEn: Date
 }
 
-export interface PerfilParticipante { estado: 'Activo' | 'Menos Activo' | 'Investigador' | 'Nuevo Ingreso' | 'Graduado'; talentos: string[] | null }
+export interface PerfilParticipante { esMiembro: boolean; talentos: string[] | null }
 export interface PerfilVoluntario {
   areaId: string | null
   rolId: string | null

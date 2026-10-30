@@ -168,20 +168,13 @@ export const people = pgTable(
   ]
 )
 
-export const participantStatus = pgEnum('participant_status', [
-  'Activo',
-  'Menos Activo',
-  'Investigador',
-  'Nuevo Ingreso',
-  'Graduado'
-])
-
 // Perfil "participante JAS" de una persona (0..1 por persona). El conteo de asistencias NO se guarda: se calcula.
 export const participantProfiles = pgTable('participant_profiles', {
   personId: uuid('person_id')
     .primaryKey()
     .references(() => people.id, { onDelete: 'cascade' }),
-  status: participantStatus('status').notNull().default('Nuevo Ingreso'),
+  // Único estado que maneja el Centro JAS: miembro de la Iglesia o no.
+  isMember: boolean('is_member').notNull().default(true),
   talents: text('talents').array()
 })
 

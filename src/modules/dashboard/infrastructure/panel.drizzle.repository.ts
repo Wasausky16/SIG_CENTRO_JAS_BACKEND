@@ -36,7 +36,7 @@ export class PanelDrizzleRepository extends PanelRepository {
         this.db.select({ n: count() }).from(people).where(alcancePersonas),
         this.db.select({ n: count() }).from(participantProfiles)
           .innerJoin(people, eq(people.id, participantProfiles.personId))
-          .where(and(alcancePersonas, eq(participantProfiles.status, 'Activo'))),
+          .where(alcancePersonas),
         this.db.select({ n: count() }).from(volunteerProfiles)
           .innerJoin(people, eq(people.id, volunteerProfiles.personId))
           .where(and(alcancePersonas, eq(volunteerProfiles.status, 'Activo'))),

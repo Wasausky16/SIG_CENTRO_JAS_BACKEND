@@ -108,7 +108,7 @@ export function plan(source: Source, target: Record<string, Row[]>, docs: Map<st
     const status = choice(row.status, PARTICIPANT)
     if (!status) { reject('jas_participants', row, 'estado_invalido'); continue }
     const id = person('jas_participants', row, row.dni, 'participant')
-    if (id) add('participant_profiles', id, { person_id: id, status, talents: list(row.talents_skills) }, 'jas_participants', String(row.id))
+    if (id) add('participant_profiles', id, { person_id: id, is_member: true, talents: list(row.talents_skills) }, 'jas_participants', String(row.id))
     if (id && plain(row.photo_url)) reject('jas_participants', row, 'foto_url_sin_objeto_privado')
   }
   for (const row of source.volunteers) {

@@ -23,7 +23,7 @@ async function datos() {
     { fullName: 'Carla sintética', stakeId: estaca.id }
   ]).returning()
   await base.db.insert(participantProfiles).values([
-    { personId: ana.id, status: 'Investigador', talents: ['canto'] }, { personId: beto.id, status: 'Graduado' }
+    { personId: ana.id, isMember: false, talents: ['canto'] }, { personId: beto.id }
   ])
   const [area] = await base.db.insert(catalogItems).values({ kind: 'volunteer_area', label: 'Área sintética' }).returning()
   await base.db.insert(volunteerProfiles).values({ personId: ana.id, status: 'En Pausa', areaId: area.id })
@@ -40,13 +40,13 @@ async function datos() {
 }
 
 describe('PersonaDrizzleRepository (PostgreSQL)', () => {
-  it('filtra por estado del perfil y por barrio', async () => {
+  it('filtra por miembro, estado de voluntario y barrio', async () => {
     const { ana, beto, barrioB } = await datos()
     const base_ = { page: 1, limit: 20 }
-    const investigadores = await repo.listar({ ...base_, perfil: 'participante', estado: 'Investigador' }, total)
-    expect(investigadores.items.map((p) => p.id)).toEqual([ana.id])
-    const graduados = await repo.listar({ ...base_, perfil: 'participante', estado: 'Graduado' }, total)
-    expect(graduados.items.map((p) => p.id)).toEqual([beto.id])
+    const noMiembros = await repo.listar({ ...base_, perfil: 'participante', miembro: false }, total)
+    expect(noMiembros.items.map((p) => p.id)).toEqual([ana.id])
+    const miembros = await repo.listar({ ...base_, perfil: 'participante', miembro: true }, total)
+    expect(miembros.items.map((p) => p.id)).toEqual([beto.id])
     const enPausa = await repo.listar({ ...base_, perfil: 'voluntario', estado: 'En Pausa' }, total)
     expect(enPausa.items.map((p) => p.id)).toEqual([ana.id])
     const sinVoluntarios = await repo.listar({ ...base_, perfil: 'voluntario', estado: 'Activo' }, total)
@@ -66,9 +66,9 @@ describe('PersonaDrizzleRepository (PostgreSQL)', () => {
     const { ana, beto, sinPerfil } = await datos()
     const resumen = await repo.resumenPerfiles([ana.id, beto.id, sinPerfil.id])
     expect(resumen.get(ana.id)).toMatchObject({
-      asistencias: 2, participante: { estado: 'Investigador', talentos: ['canto'] }, voluntario: { estado: 'En Pausa' }
+      asistencias: 2, participante: { esMiembro: false, talentos: ['canto'] }, voluntario: { estado: 'En Pausa' }
     })
-    expect(resumen.get(beto.id)).toMatchObject({ asistencias: 0, voluntario: null, participante: { estado: 'Graduado' } })
+    expect(resumen.get(beto.id)).toMatchObject({ asistencias: 0, voluntario: null, participante: { esMiembro: true } })
     expect(resumen.get(sinPerfil.id)).toEqual({ participante: null, voluntario: null, asistencias: 0 })
     expect((await repo.resumenPerfiles([])).size).toBe(0)
   })

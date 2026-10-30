@@ -31,7 +31,7 @@ async function datos() {
       stakeId: b.id, wardId: barrioB.id }
   ]).returning()
   await base.db.insert(participantProfiles).values([
-    { personId: personaA.id, status: 'Activo' }, { personId: personaB.id, status: 'Activo' }
+    { personId: personaA.id }, { personId: personaB.id }
   ])
   const [actA, actB] = await base.db.insert(activities).values([
     { code: 'ACT-2026-001', title: 'Actividad sintética A', stakeId: a.id, status: 'En Curso',

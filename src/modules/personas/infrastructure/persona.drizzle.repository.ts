@@ -33,10 +33,10 @@ export class PersonaDrizzleRepository extends PersonaRepository {
   constructor(@Inject(DB) private readonly db: Database) { super() }
 
   async listar(f: FiltroPersonas, scope: StakeScope) {
-    const estadoParticipante = f.estado ? eq(participantProfiles.status, f.estado as never) : undefined
     const estadoVoluntario = f.estado ? eq(volunteerProfiles.status, f.estado as never) : undefined
     const perfil = f.perfil === 'participante' ? exists(this.db.select({ id: participantProfiles.personId })
-      .from(participantProfiles).where(and(eq(participantProfiles.personId, people.id), estadoParticipante))) :
+      .from(participantProfiles).where(and(eq(participantProfiles.personId, people.id),
+        f.miembro !== undefined ? eq(participantProfiles.isMember, f.miembro) : undefined))) :
       f.perfil === 'voluntario' ? exists(this.db.select({ id: volunteerProfiles.personId })
         .from(volunteerProfiles).where(and(eq(volunteerProfiles.personId, people.id), estadoVoluntario,
           f.areaId ? eq(volunteerProfiles.areaId, f.areaId) : undefined,
@@ -71,7 +71,7 @@ export class PersonaDrizzleRepository extends PersonaRepository {
     ])
     for (const f of participantes) {
       const r = resumen.get(f.personId)
-      if (r) r.participante = { estado: f.status, talentos: f.talents }
+      if (r) r.participante = { esMiembro: f.isMember, talentos: f.talents }
     }
     for (const f of voluntarios) {
       const r = resumen.get(f.personId)
@@ -153,12 +153,12 @@ export class PersonaDrizzleRepository extends PersonaRepository {
   }
   async participante(id: string): Promise<PerfilParticipante | null> {
     const [f] = await this.db.select().from(participantProfiles).where(eq(participantProfiles.personId, id)).limit(1)
-    return f ? { estado: f.status, talentos: f.talents } : null
+    return f ? { esMiembro: f.isMember, talentos: f.talents } : null
   }
   async guardarParticipante(id: string, datos: PerfilParticipante) {
-    const [f] = await this.db.insert(participantProfiles).values({ personId: id, status: datos.estado, talents: datos.talentos })
-      .onConflictDoUpdate({ target: participantProfiles.personId, set: { status: datos.estado, talents: datos.talentos } }).returning()
-    return { estado: f.status, talentos: f.talents }
+    const [f] = await this.db.insert(participantProfiles).values({ personId: id, isMember: datos.esMiembro, talents: datos.talentos })
+      .onConflictDoUpdate({ target: participantProfiles.personId, set: { isMember: datos.esMiembro, talents: datos.talentos } }).returning()
+    return { esMiembro: f.isMember, talentos: f.talents }
   }
   async quitarParticipante(id: string) {
     await this.db.delete(participantProfiles).where(eq(participantProfiles.personId, id))

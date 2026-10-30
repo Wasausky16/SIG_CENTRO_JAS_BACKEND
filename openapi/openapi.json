@@ -1369,17 +1369,26 @@
             "name": "estado",
             "required": false,
             "in": "query",
-            "description": "Estado del perfil indicado en `perfil`",
+            "description": "Estado del voluntario (con `perfil=voluntario`)",
             "schema": {
-              "type": "string",
               "enum": [
                 "Activo",
-                "Menos Activo",
-                "Investigador",
-                "Nuevo Ingreso",
-                "Graduado",
                 "En Pausa",
                 "Inactivo"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "miembro",
+            "required": false,
+            "in": "query",
+            "description": "Participantes: miembro o no miembro (con `perfil=participante`)",
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                "true",
+                "false"
               ]
             }
           },
@@ -7437,16 +7446,9 @@
                 "participante": {
                   "type": "object",
                   "properties": {
-                    "estado": {
-                      "default": "Nuevo Ingreso",
-                      "type": "string",
-                      "enum": [
-                        "Activo",
-                        "Menos Activo",
-                        "Investigador",
-                        "Nuevo Ingreso",
-                        "Graduado"
-                      ]
+                    "esMiembro": {
+                      "default": true,
+                      "type": "boolean"
                     },
                     "talentos": {
                       "maxItems": 50,
@@ -7672,16 +7674,9 @@
           "participante": {
             "type": "object",
             "properties": {
-              "estado": {
-                "default": "Nuevo Ingreso",
-                "type": "string",
-                "enum": [
-                  "Activo",
-                  "Menos Activo",
-                  "Investigador",
-                  "Nuevo Ingreso",
-                  "Graduado"
-                ]
+              "esMiembro": {
+                "default": true,
+                "type": "boolean"
               },
               "talentos": {
                 "maxItems": 50,
@@ -8254,16 +8249,9 @@
       "ParticipanteDto": {
         "type": "object",
         "properties": {
-          "estado": {
-            "default": "Nuevo Ingreso",
-            "type": "string",
-            "enum": [
-              "Activo",
-              "Menos Activo",
-              "Investigador",
-              "Nuevo Ingreso",
-              "Graduado"
-            ]
+          "esMiembro": {
+            "default": true,
+            "type": "boolean"
           },
           "talentos": {
             "maxItems": 50,

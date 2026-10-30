@@ -1,0 +1,1 @@
+ALTER TABLE "participant_profiles" ADD COLUMN "is_member" boolean DEFAULT true NOT NULL;

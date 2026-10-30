@@ -11,7 +11,8 @@ export const listarPersonasSchema = z.object({
   estacaId: uuid.optional(), barrioId: uuid.optional(),
   perfil: z.enum(['participante', 'voluntario', 'lider']).optional(),
   // Estado del perfil: de participante o de voluntario, según `perfil`.
-  estado: z.enum(['Activo', 'Menos Activo', 'Investigador', 'Nuevo Ingreso', 'Graduado', 'En Pausa', 'Inactivo']).optional(),
+  estado: z.enum(['Activo', 'En Pausa', 'Inactivo']).optional(),
+  miembro: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   areaId: uuid.optional(), rolId: uuid.optional(),
   activo: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -33,7 +34,7 @@ export const editarPersonaSchema = crearPersonaSchema.partial().refine(
   (valor) => Object.keys(valor).length > 0, 'Se requiere al menos un cambio'
 )
 export const participanteSchema = z.strictObject({
-  estado: z.enum(['Activo', 'Menos Activo', 'Investigador', 'Nuevo Ingreso', 'Graduado']).default('Nuevo Ingreso'),
+  esMiembro: z.boolean().default(true),
   talentos: z.array(z.string().trim().min(1).max(100)).max(50).nullable().default(null)
 })
 export const voluntarioSchema = z.strictObject({
