@@ -25,9 +25,9 @@ async function datos() {
     { email: 'a@example.test', displayName: 'Usuario sintético A', passwordHash: 'hash', role: 'coordinador', stakeId: a.id }
   ]).returning()
   const [personaA, personaB] = await base.db.insert(people).values([
-    { fullName: 'Persona sintética A', documentNumberEncrypted: 'cifrado-a', documentNumberHash: 'indice-a',
+    { fullName: 'Persona sintética A',
       stakeId: a.id, wardId: barrioA.id },
-    { fullName: 'Persona sintética B', documentNumberEncrypted: 'cifrado-b', documentNumberHash: 'indice-b',
+    { fullName: 'Persona sintética B',
       stakeId: b.id, wardId: barrioB.id }
   ]).returning()
   await base.db.insert(participantProfiles).values([

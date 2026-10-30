@@ -19,10 +19,7 @@ export const listarPersonasSchema = z.object({
 })
 export const crearPersonaSchema = z.strictObject({
   nombreCompleto: z.string().trim().min(2).max(200),
-  // Número del documento; con tipo DNI son 8 dígitos. El formato final lo valida el servidor según el tipo.
-  dni: z.string().trim().toUpperCase().regex(/^[0-9A-Z]{6,12}$/),
-  // Sin valor por defecto en el esquema: en PATCH un valor implícito pisaría el tipo guardado. El alta usa DNI si falta.
-  tipoDocumento: tipoDocumentoSchema.optional(),
+  // El documento ya no se pide aquí: solo lo registran los miembros de la Presidencia (módulo comité).
   telefono: z.string().trim().max(40).nullable().optional(),
   correo: z.email().max(254).nullable().optional(),
   fechaNacimiento: fecha.nullable().optional(),
@@ -54,14 +51,18 @@ const cargoSchema = z.strictObject({
   'La fecha final debe ser posterior a la inicial')
 
 const respuestaPersona = z.object({
-  id: uuid, nombreCompleto: z.string(), tipoDocumento: tipoDocumentoSchema, dni: z.string(),
+  id: uuid, nombreCompleto: z.string(), tipoDocumento: tipoDocumentoSchema.nullable(), dni: z.string().nullable(),
   telefono: z.string().nullable(),
   correo: z.string().nullable(), fechaNacimiento: fecha.nullable(), direccion: z.string().nullable(),
   fotoClave: z.string().nullable(), contactoEmergenciaNombre: z.string().nullable(),
   contactoEmergenciaTelefono: z.string().nullable(), estacaId: uuid, barrioId: uuid.nullable(),
   notas: z.string().nullable(), activo: z.boolean(), creadoEn: z.iso.datetime(), actualizadoEn: z.iso.datetime()
 })
-const respuestaDetalle = respuestaPersona.extend({
+const respuestaCreada = respuestaPersona.extend({
+  // Personas del alcance con el mismo nombre y fecha de nacimiento, o el mismo celular (aviso, no bloquea el alta).
+  posiblesDuplicados: z.array(z.object({ id: uuid, nombreCompleto: z.string() }))
+})
+const respuestaDetalle =respuestaPersona.extend({
   participante: participanteSchema.nullable(), voluntario: voluntarioSchema.nullable(),
   cargos: z.array(cargoSchema.extend({ id: uuid }))
 })
@@ -75,6 +76,7 @@ export class EditarPersonaDto extends createZodDto(editarPersonaSchema) {}
 export class ParticipanteDto extends createZodDto(participanteSchema) {}
 export class VoluntarioDto extends createZodDto(voluntarioSchema) {}
 export class PersonaRespuestaDto extends createZodDto(respuestaPersona) {}
+export class PersonaCreadaDto extends createZodDto(respuestaCreada) {}
 export class PersonaDetalleDto extends createZodDto(respuestaDetalle) {}
 export class ListaPersonasDto extends createZodDto(z.object({
   items: z.array(respuestaPersona.extend({

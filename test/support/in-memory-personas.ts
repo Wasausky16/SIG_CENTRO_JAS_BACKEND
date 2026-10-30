@@ -1,8 +1,8 @@
 import { canReadStake, type StakeScope } from '../../src/modules/auth/domain/auth.domain'
 import {
-  type CambiosPersona, type FiltroPersonas, type NuevaPersona, PersonaRepository
+  type CambiosPersona, type DatosDuplicado, type FiltroPersonas, type NuevaPersona, PersonaRepository
 } from '../../src/modules/personas/application/ports/persona.repository'
-import { type Cargo, type PerfilParticipante, type PerfilVoluntario, type Persona, PersonaDuplicada } from '../../src/modules/personas/domain/persona'
+import { type Cargo, type PerfilParticipante, type PerfilVoluntario, type Persona } from '../../src/modules/personas/domain/persona'
 
 export class PersonasEnMemoria extends PersonaRepository {
   readonly datos: Persona[] = []
@@ -21,7 +21,7 @@ export class PersonasEnMemoria extends PersonaRepository {
       (!f.personId || p.id === f.personId) && (!f.estacaId || p.estacaId === f.estacaId) &&
       (!f.barrioId || p.barrioId === f.barrioId) &&
       (f.activo === undefined || p.activo === f.activo) &&
-      (!f.qIndices?.length || f.qIndices.includes(p.dniIndice)) &&
+      (!f.qIndices?.length || (p.dniIndice !== null && f.qIndices.includes(p.dniIndice))) &&
       (!f.qNombre || p.nombreCompleto.toLowerCase().includes(f.qNombre.toLowerCase())) &&
       (!f.perfil || (f.perfil === 'participante' ? this.participantes.has(p.id) &&
         (!f.estado || this.participantes.get(p.id)?.estado === f.estado) :
@@ -40,9 +40,12 @@ export class PersonasEnMemoria extends PersonaRepository {
   async buscar(id: string, scope: StakeScope) {
     return this.datos.find((p) => p.id === id && canReadStake(scope, p.estacaId)) ?? null
   }
-  async buscarPorIndice(indice: string) {
-    const persona = this.datos.find((p) => p.dniIndice === indice)
-    return persona ? { id: persona.id } : null
+  async buscarPosiblesDuplicados(d: DatosDuplicado, scope: StakeScope) {
+    return this.datos.filter((p) => canReadStake(scope, p.estacaId) &&
+      ((d.fechaNacimiento && p.fechaNacimiento === d.fechaNacimiento &&
+        p.nombreCompleto.trim().toLowerCase() === d.nombreCompleto.trim().toLowerCase()) ||
+        (d.telefono && p.telefono === d.telefono)))
+      .map((p) => ({ id: p.id, nombreCompleto: p.nombreCompleto }))
   }
   async personaDeUsuario(usuarioId: string) { return this.cuentas.get(usuarioId) ?? null }
   async estacaActiva(id: string) { return this.estacas.has(id) }
@@ -52,9 +55,8 @@ export class PersonasEnMemoria extends PersonaRepository {
   }
   async cargoValido(id: string) { return this.posiciones.has(id) }
   async crear(datos: NuevaPersona) {
-    if (this.datos.some((p) => p.dniIndice === datos.dniIndice)) throw new PersonaDuplicada()
     const now = new Date()
-    const persona: Persona = { ...datos, id: crypto.randomUUID(), activo: true,
+    const persona: Persona = { ...datos, tipoDocumento: null, dniCifrado: null, dniIndice: null, id: crypto.randomUUID(), activo: true,
       creadoEn: now, actualizadoEn: now }
     this.datos.push(persona)
     return persona
@@ -62,9 +64,6 @@ export class PersonasEnMemoria extends PersonaRepository {
   async editar(id: string, cambios: CambiosPersona, scope: StakeScope) {
     const persona = await this.buscar(id, scope)
     if (!persona) return null
-    if (cambios.dniIndice && this.datos.some((p) => p.id !== id && p.dniIndice === cambios.dniIndice)) {
-      throw new PersonaDuplicada()
-    }
     Object.assign(persona, cambios, { actualizadoEn: new Date() })
     return persona
   }

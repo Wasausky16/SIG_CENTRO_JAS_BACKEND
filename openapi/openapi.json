@@ -1325,7 +1325,7 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Nombre parcial o número de documento exacto (DNI, CE o pasaporte)",
+            "description": "Nombre parcial o número de documento exacto (solo la Presidencia tiene documento)",
             "schema": {
               "minLength": 1,
               "maxLength": 120,
@@ -1490,7 +1490,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PersonaRespuestaDto"
+                  "$ref": "#/components/schemas/PersonaCreadaDto"
                 }
               }
             }
@@ -1503,9 +1503,6 @@
           },
           "403": {
             "description": "Rol o alcance no permitido"
-          },
-          "409": {
-            "description": "Documento ya registrado"
           }
         },
         "security": [
@@ -1616,9 +1613,6 @@
           },
           "403": {
             "description": "Rol o alcance no permitido"
-          },
-          "409": {
-            "description": "Documento ya registrado"
           }
         },
         "security": [
@@ -1692,7 +1686,7 @@
             "description": "Rol o alcance no permitido"
           },
           "404": {
-            "description": "Persona no encontrada o fuera de alcance"
+            "description": "Persona no encontrada, fuera de alcance o sin documento registrado"
           },
           "429": {
             "description": "Más de 30 revelaciones en la última hora"
@@ -2059,7 +2053,7 @@
             "description": "Rol o Estaca no permitidos"
           },
           "409": {
-            "description": "Cargo exclusivo ocupado"
+            "description": "Cargo exclusivo ocupado o documento ya registrado"
           }
         },
         "security": [
@@ -7357,11 +7351,16 @@
                   "enum": [
                     "DNI",
                     "CE",
-                    "PASAPORTE"
-                  ]
+                    "PASAPORTE",
+                    null
+                  ],
+                  "nullable": true
                 },
                 "dni": {
-                  "type": "string"
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "telefono": {
                   "type": [
@@ -7587,11 +7586,16 @@
             "enum": [
               "DNI",
               "CE",
-              "PASAPORTE"
-            ]
+              "PASAPORTE",
+              null
+            ],
+            "nullable": true
           },
           "dni": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "telefono": {
             "type": "array",
@@ -7870,18 +7874,6 @@
             "minLength": 2,
             "maxLength": 200
           },
-          "dni": {
-            "type": "string",
-            "pattern": "^[0-9A-Z]{6,12}$"
-          },
-          "tipoDocumento": {
-            "type": "string",
-            "enum": [
-              "DNI",
-              "CE",
-              "PASAPORTE"
-            ]
-          },
           "telefono": {
             "type": "string",
             "maxLength": 40,
@@ -7934,9 +7926,209 @@
         },
         "required": [
           "nombreCompleto",
-          "dni",
           "estacaId"
         ],
+        "additionalProperties": false
+      },
+      "PersonaCreadaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "nombreCompleto": {
+            "type": "string"
+          },
+          "tipoDocumento": {
+            "type": "string",
+            "enum": [
+              "DNI",
+              "CE",
+              "PASAPORTE",
+              null
+            ],
+            "nullable": true
+          },
+          "dni": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "telefono": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fechaNacimiento": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "direccion": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fotoClave": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contactoEmergenciaNombre": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contactoEmergenciaTelefono": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "estacaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "barrioId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "notas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "creadoEn": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "actualizadoEn": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "posiblesDuplicados": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "nombreCompleto": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "nombreCompleto"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "nombreCompleto",
+          "tipoDocumento",
+          "dni",
+          "telefono",
+          "correo",
+          "fechaNacimiento",
+          "direccion",
+          "fotoClave",
+          "contactoEmergenciaNombre",
+          "contactoEmergenciaTelefono",
+          "estacaId",
+          "barrioId",
+          "notas",
+          "activo",
+          "creadoEn",
+          "actualizadoEn",
+          "posiblesDuplicados"
+        ]
+      },
+      "EditarPersonaDto": {
+        "type": "object",
+        "properties": {
+          "nombreCompleto": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "telefono": {
+            "type": "string",
+            "maxLength": 40,
+            "nullable": true
+          },
+          "correo": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "nullable": true
+          },
+          "fechaNacimiento": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "direccion": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "contactoEmergenciaNombre": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "contactoEmergenciaTelefono": {
+            "type": "string",
+            "maxLength": 40,
+            "nullable": true
+          },
+          "estacaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "barrioId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "notas": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          }
+        },
         "additionalProperties": false
       },
       "PersonaRespuestaDto": {
@@ -7955,11 +8147,16 @@
             "enum": [
               "DNI",
               "CE",
-              "PASAPORTE"
-            ]
+              "PASAPORTE",
+              null
+            ],
+            "nullable": true
           },
           "dni": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "telefono": {
             "type": "array",
@@ -8053,78 +8250,6 @@
           "creadoEn",
           "actualizadoEn"
         ]
-      },
-      "EditarPersonaDto": {
-        "type": "object",
-        "properties": {
-          "nombreCompleto": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 200
-          },
-          "dni": {
-            "type": "string",
-            "pattern": "^[0-9A-Z]{6,12}$"
-          },
-          "tipoDocumento": {
-            "type": "string",
-            "enum": [
-              "DNI",
-              "CE",
-              "PASAPORTE"
-            ]
-          },
-          "telefono": {
-            "type": "string",
-            "maxLength": 40,
-            "nullable": true
-          },
-          "correo": {
-            "type": "string",
-            "maxLength": 254,
-            "format": "email",
-            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-            "nullable": true
-          },
-          "fechaNacimiento": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "nullable": true
-          },
-          "direccion": {
-            "type": "string",
-            "maxLength": 500,
-            "nullable": true
-          },
-          "contactoEmergenciaNombre": {
-            "type": "string",
-            "maxLength": 200,
-            "nullable": true
-          },
-          "contactoEmergenciaTelefono": {
-            "type": "string",
-            "maxLength": 40,
-            "nullable": true
-          },
-          "estacaId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "barrioId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "nullable": true
-          },
-          "notas": {
-            "type": "string",
-            "maxLength": 2000,
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
       },
       "ParticipanteDto": {
         "type": "object",
@@ -8374,6 +8499,18 @@
           "activo": {
             "default": true,
             "type": "boolean"
+          },
+          "dni": {
+            "type": "string",
+            "pattern": "^[0-9A-Z]{6,12}$"
+          },
+          "tipoDocumento": {
+            "type": "string",
+            "enum": [
+              "DNI",
+              "CE",
+              "PASAPORTE"
+            ]
           }
         },
         "required": [
@@ -8487,6 +8624,18 @@
           },
           "activo": {
             "type": "boolean"
+          },
+          "dni": {
+            "type": "string",
+            "pattern": "^[0-9A-Z]{6,12}$"
+          },
+          "tipoDocumento": {
+            "type": "string",
+            "enum": [
+              "DNI",
+              "CE",
+              "PASAPORTE"
+            ]
           }
         },
         "additionalProperties": false
@@ -12507,7 +12656,6 @@
         "required": [
           "personaId",
           "nombreCompleto",
-          "dni",
           "estacaId"
         ],
         "additionalProperties": false

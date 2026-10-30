@@ -1,4 +1,5 @@
 import type { StakeScope } from '../../../auth/domain/auth.domain'
+import type { TipoDocumento } from '../../../proteccion-datos/application/ports/document-protector'
 import type { CargoComite, PosicionComite } from '../../domain/comite'
 
 export interface FiltroComite {
@@ -18,13 +19,23 @@ export interface DatosCargo {
   activo: boolean
 }
 
+// Documento ya protegido (cifrado + índice ciego) que se guarda junto con el cargo, en la misma transacción.
+export interface DocumentoPersona {
+  tipoDocumento: TipoDocumento
+  cifrado: string
+  indice: string
+}
+
 export abstract class ComiteRepository {
   abstract listar(filtro: FiltroComite, scope: StakeScope): Promise<{ items: CargoComite[]; total: number }>
   abstract posiciones(): Promise<PosicionComite[]>
   abstract posicion(id: string): Promise<PosicionComite | null>
-  abstract persona(id: string, scope: StakeScope): Promise<{ estacaId: string; activo: boolean } | null>
+  abstract persona(id: string, scope: StakeScope):
+    Promise<{ estacaId: string; activo: boolean; tieneDocumento: boolean } | null>
   abstract cargo(id: string, scope: StakeScope): Promise<CargoComite | null>
   abstract barrioValido(id: string, estacaId: string): Promise<boolean>
-  abstract crear(datos: DatosCargo, actorId: string): Promise<CargoComite>
-  abstract editar(id: string, datos: DatosCargo, scope: StakeScope, actorId: string): Promise<CargoComite | null>
+  abstract crear(datos: DatosCargo, actorId: string, documento?: DocumentoPersona): Promise<CargoComite>
+  // Si la persona se queda sin cargo activo de Centro, su documento se borra en la misma transacción.
+  abstract editar(id: string, datos: DatosCargo, scope: StakeScope, actorId: string,
+    documento?: DocumentoPersona): Promise<CargoComite | null>
 }

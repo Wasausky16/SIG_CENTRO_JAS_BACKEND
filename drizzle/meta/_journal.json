@@ -71,6 +71,13 @@
       "when": 1792173191812,
       "tag": "0009_bitter_firebird",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793389660084,
+      "tag": "0010_parallel_patriot",
+      "breakpoints": true
     }
   ]
 }

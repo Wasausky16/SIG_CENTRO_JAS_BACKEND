@@ -1,11 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { and, count, desc, eq, exists, inArray, isNull } from 'drizzle-orm'
-import { randomUUID } from 'node:crypto'
 import { DB, type Database } from '../../../database/database.module'
 import { consents, dataSubjectRequests, participantProfiles, people, users, volunteerProfiles } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
-import { DocumentProtector } from '../../proteccion-datos/application/ports/document-protector'
 import type { Consentimiento, EstadoArco, SolicitudArco, TipoArco } from '../domain/privacidad'
 import { type FiltroArco, PrivacidadRepository } from '../application/ports/privacidad.repository'
 
@@ -27,7 +25,7 @@ const aConsentimiento = (f: FilaConsentimiento): Consentimiento => ({
 
 @Injectable()
 export class PrivacidadDrizzleRepository extends PrivacidadRepository {
-  constructor(@Inject(DB) private readonly db: Database, private readonly dni: DocumentProtector) { super() }
+  constructor(@Inject(DB) private readonly db: Database) { super() }
 
   async persona(id: string, scope: StakeScope) {
     const [f] = await this.db.select({ id: people.id, estacaId: people.stakeId,
@@ -136,7 +134,7 @@ export class PrivacidadDrizzleRepository extends PrivacidadRepository {
       if (!visible || visible.solicitud.status !== 'En Proceso') return null
       if (anonimizar) {
         await tx.update(people).set({ fullName: 'Persona anonimizada',
-          documentType: 'DNI', documentNumberEncrypted: this.dni.encrypt('00000000'), documentNumberHash: randomUUID(),
+          documentType: null, documentNumberEncrypted: null, documentNumberHash: null,
           phone: null, email: null, birthDate: null, address: null, photoKey: null,
           emergencyContactName: null, emergencyContactPhone: null, notes: null,
           isActive: false, anonymizedAt: new Date(), updatedAt: new Date() })

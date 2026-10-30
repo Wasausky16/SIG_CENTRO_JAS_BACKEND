@@ -10,16 +10,21 @@ export const listarComiteSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20)
 })
+// Documento de la persona: solo para cargos de Centro (Presidencia). El formato final lo valida el servidor según el tipo.
+const documento = {
+  dni: z.string().trim().toUpperCase().regex(/^[0-9A-Z]{6,12}$/).optional(),
+  tipoDocumento: z.enum(['DNI', 'CE', 'PASAPORTE']).optional()
+}
 export const crearCargoComiteSchema = z.strictObject({
   personaId: uuid, positionId: uuid, estacaId: uuid.nullable(), barrioId: uuid.nullable().default(null),
   iniciaEn: fecha.nullable().default(null), terminaEn: fecha.nullable().default(null),
-  activo: z.boolean().default(true)
+  activo: z.boolean().default(true), ...documento
 }).refine((v) => !v.iniciaEn || !v.terminaEn || v.iniciaEn <= v.terminaEn,
   'La fecha final debe ser posterior a la inicial')
 export const editarCargoComiteSchema = z.strictObject({
   personaId: uuid.optional(), positionId: uuid.optional(), estacaId: uuid.nullable().optional(),
   barrioId: uuid.nullable().optional(), iniciaEn: fecha.nullable().optional(),
-  terminaEn: fecha.nullable().optional(), activo: z.boolean().optional()
+  terminaEn: fecha.nullable().optional(), activo: z.boolean().optional(), ...documento
 }).refine((v) => Object.keys(v).length > 0, 'Se requiere al menos un cambio')
 const cargoRespuesta = z.object({
   id: uuid, personaId: uuid, nombreCompleto: z.string(), positionId: uuid, cargo: z.string(),

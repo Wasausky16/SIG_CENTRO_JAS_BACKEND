@@ -8,8 +8,11 @@ describe('datos de demostración', () => {
   const reuniones = new Set(REUNIONES.map((r) => r.clave))
   const protector = new AesDocumentProtector({ APP_ENCRYPTION_KEY: 'a'.repeat(32), DOCUMENT_PEPPER: 'b'.repeat(32) })
 
-  it('usa documentos sintéticos válidos y sin repetir', () => {
-    const dnis = PERSONAS.map((p) => p.dni)
+  it('solo la Presidencia tiene documento, sintético, válido y sin repetir', () => {
+    const conDocumento = PERSONAS.filter((p) => p.dni)
+    const presidencia = new Set(CARGOS.filter((c) => c.cargo.startsWith('Presidenta del Centro')).map((c) => c.persona))
+    expect(conDocumento.map((p) => p.clave).sort()).toEqual([...presidencia].sort())
+    const dnis = conDocumento.map((p) => p.dni!)
     expect(new Set(dnis).size).toBe(dnis.length)
     for (const dni of dnis) {
       expect(protector.validate('DNI', dni)).toBe(true)

@@ -23,6 +23,12 @@ export interface PosicionComite {
 export class CargoNoEncontrado extends Error {
   constructor() { super('Cargo no encontrado') }
 }
+export class DocumentoRequerido extends Error {
+  constructor() { super('Un cargo de la Presidencia requiere el documento de la persona') }
+}
+export class DocumentoNoPermitido extends Error {
+  constructor() { super('Solo los miembros de la Presidencia registran documento') }
+}
 export class CargoOcupado extends DomainError {
   constructor() { super('Ya existe una asignación activa de este cargo en el territorio') }
 }

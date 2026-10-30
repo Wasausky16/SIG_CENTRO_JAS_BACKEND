@@ -23,10 +23,10 @@ async function datos() {
     email: 'reuniones@example.test', displayName: 'Usuario sintético', passwordHash: 'hash', role: 'admin'
   }).returning()
   const [personaA1, personaA2, personaB, inactiva] = await base.db.insert(people).values([
-    { fullName: 'Persona A1', documentNumberEncrypted: 'c1', documentNumberHash: 'i1', stakeId: a.id },
-    { fullName: 'Persona A2', documentNumberEncrypted: 'c2', documentNumberHash: 'i2', stakeId: a.id },
-    { fullName: 'Persona B', documentNumberEncrypted: 'c3', documentNumberHash: 'i3', stakeId: b.id },
-    { fullName: 'Persona inactiva', documentNumberEncrypted: 'c4', documentNumberHash: 'i4', stakeId: a.id, isActive: false }
+    { fullName: 'Persona A1', stakeId: a.id },
+    { fullName: 'Persona A2', stakeId: a.id },
+    { fullName: 'Persona B', stakeId: b.id },
+    { fullName: 'Persona inactiva', stakeId: a.id, isActive: false }
   ]).returning()
   const [primera, segunda, centro, ajena] = await base.db.insert(meetings).values([
     { title: 'Consejo de planificación', startsAt: new Date('2026-10-05T15:00:00Z'), stakeId: a.id, typeId: consejo.id },

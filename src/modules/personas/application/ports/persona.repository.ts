@@ -18,8 +18,13 @@ export interface FiltroPersonas {
   page: number
   limit: number
 }
-export type NuevaPersona = Omit<Persona, 'id' | 'activo' | 'creadoEn' | 'actualizadoEn'> & { creadoPor: string }
+// El documento no se gestiona desde el padrón: solo lo escribe el módulo de Presidencia.
+type SinDocumento = Omit<Persona, 'tipoDocumento' | 'dniCifrado' | 'dniIndice'>
+export type NuevaPersona = Omit<SinDocumento, 'id' | 'activo' | 'creadoEn' | 'actualizadoEn'> & { creadoPor: string }
 export type CambiosPersona = Partial<Omit<NuevaPersona, 'creadoPor'>> & { activo?: boolean }
+
+export interface PosibleDuplicado { id: string; nombreCompleto: string }
+export interface DatosDuplicado { nombreCompleto: string; fechaNacimiento: string | null; telefono: string | null }
 
 export interface ResumenPerfiles {
   participante: PerfilParticipante | null
@@ -32,7 +37,8 @@ export abstract class PersonaRepository {
   abstract listar(filtro: FiltroPersonas, scope: StakeScope): Promise<{ items: Persona[]; total: number }>
   abstract resumenPerfiles(ids: string[]): Promise<Map<string, ResumenPerfiles>>
   abstract buscar(id: string, scope: StakeScope): Promise<Persona | null>
-  abstract buscarPorIndice(indice: string): Promise<{ id: string } | null>
+  // Personas del alcance con el mismo nombre y fecha de nacimiento, o el mismo celular: aviso, no bloqueo.
+  abstract buscarPosiblesDuplicados(datos: DatosDuplicado, scope: StakeScope): Promise<PosibleDuplicado[]>
   abstract personaDeUsuario(usuarioId: string): Promise<string | null>
   abstract estacaActiva(id: string): Promise<boolean>
   abstract barrioValido(id: string, estacaId: string): Promise<boolean>

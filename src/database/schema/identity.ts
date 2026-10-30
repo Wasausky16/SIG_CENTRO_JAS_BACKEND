@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -132,11 +133,12 @@ export const people = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     fullName: text('full_name').notNull(),
-    // DNI: cifrado en reposo (AES-256-GCM) + índice ciego HMAC para buscar y garantizar unicidad.
-    // Tipo del documento (todo el padrón existente es DNI).
-    documentType: documentType('document_type').notNull().default('DNI'),
-    documentNumberEncrypted: text('document_number_encrypted').notNull(),
-    documentNumberHash: text('document_number_hash').notNull().unique(),
+    // Documento: solo lo tienen los miembros de la Presidencia (decisión del Centro JAS, 30-oct-2026).
+    // Cifrado en reposo (AES-256-GCM) + índice ciego HMAC para garantizar unicidad. Las tres columnas
+    // van juntas: o están todas o ninguna (`people_document_all_or_none`).
+    documentType: documentType('document_type'),
+    documentNumberEncrypted: text('document_number_encrypted'),
+    documentNumberHash: text('document_number_hash').unique(),
     phone: text('phone'),
     email: text('email'),
     birthDate: date('birth_date'),
@@ -160,7 +162,9 @@ export const people = pgTable(
   (t) => [
     index('people_stake_idx').on(t.stakeId),
     index('people_ward_idx').on(t.wardId),
-    index('people_name_idx').on(sql`lower(${t.fullName})`)
+    index('people_name_idx').on(sql`lower(${t.fullName})`),
+    check('people_document_all_or_none', sql`(${t.documentType} is null) = (${t.documentNumberEncrypted} is null)
+      and (${t.documentType} is null) = (${t.documentNumberHash} is null)`)
   ]
 )
 

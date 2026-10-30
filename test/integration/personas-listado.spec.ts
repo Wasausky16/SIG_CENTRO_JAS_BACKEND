@@ -18,9 +18,9 @@ async function datos() {
     { stakeId: estaca.id, name: 'Barrio sintético A' }, { stakeId: estaca.id, name: 'Barrio sintético B' }
   ]).returning()
   const [ana, beto, sinPerfil] = await base.db.insert(people).values([
-    { fullName: 'Ana sintética', documentNumberEncrypted: 'c1', documentNumberHash: 'i1', stakeId: estaca.id, wardId: barrioA.id },
-    { fullName: 'Beto sintético', documentNumberEncrypted: 'c2', documentNumberHash: 'i2', stakeId: estaca.id, wardId: barrioB.id },
-    { fullName: 'Carla sintética', documentNumberEncrypted: 'c3', documentNumberHash: 'i3', stakeId: estaca.id }
+    { fullName: 'Ana sintética', stakeId: estaca.id, wardId: barrioA.id },
+    { fullName: 'Beto sintético', stakeId: estaca.id, wardId: barrioB.id },
+    { fullName: 'Carla sintética', stakeId: estaca.id }
   ]).returning()
   await base.db.insert(participantProfiles).values([
     { personId: ana.id, status: 'Investigador', talents: ['canto'] }, { personId: beto.id, status: 'Graduado' }
@@ -76,9 +76,9 @@ describe('PersonaDrizzleRepository (PostgreSQL)', () => {
   it('busca por nombre sin distinguir mayúsculas ni acentos y trata % y _ como texto', async () => {
     const [estaca] = await base.db.insert(stakes).values({ code: 'TEST-Q', name: 'Estaca sintética' }).returning()
     await base.db.insert(people).values([
-      { fullName: 'Lucía Zúñiga Cáceres', documentNumberEncrypted: 'c1', documentNumberHash: 'q1', stakeId: estaca.id },
-      { fullName: 'ÁNGEL PEÑA', documentNumberEncrypted: 'c2', documentNumberHash: 'q2', stakeId: estaca.id },
-      { fullName: 'Pedro Ramos', documentNumberEncrypted: 'c3', documentNumberHash: 'q3', stakeId: estaca.id }
+      { fullName: 'Lucía Zúñiga Cáceres', stakeId: estaca.id },
+      { fullName: 'ÁNGEL PEÑA', stakeId: estaca.id },
+      { fullName: 'Pedro Ramos', stakeId: estaca.id }
     ])
     const buscar = async (qNombre: string) =>
       (await repo.listar({ page: 1, limit: 20, qNombre }, total)).items.map((p) => p.nombreCompleto)
@@ -98,7 +98,7 @@ describe('PersonaDrizzleRepository (PostgreSQL)', () => {
   it('ordena los nombres en español: la Ñ y las tildes no van al final', async () => {
     const [estaca] = await base.db.insert(stakes).values({ code: 'TEST-O', name: 'Estaca sintética' }).returning()
     await base.db.insert(people).values(['Zúñiga Cáceres', 'Ñavincopa Ríos', 'Álvarez Soto', 'Alvarado Paz', 'Benítez Cruz']
-      .map((fullName, i) => ({ fullName, documentNumberEncrypted: `c${i}`, documentNumberHash: `o${i}`, stakeId: estaca.id })))
+      .map((fullName) => ({ fullName, stakeId: estaca.id })))
     const orden = (await repo.listar({ page: 1, limit: 20 }, total)).items.map((p) => p.nombreCompleto)
     expect(orden).toEqual(['Alvarado Paz', 'Álvarez Soto', 'Benítez Cruz', 'Ñavincopa Ríos', 'Zúñiga Cáceres'])
   })
