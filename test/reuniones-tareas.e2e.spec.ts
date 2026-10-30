@@ -169,7 +169,7 @@ class ReunionesEnMemoria extends ReunionRepository {
     a.tareaId = t.id
     return { tareaId: t.id }
   }
-  async personasValidas(ids: string[], estacaId: string | null) {
+  async integrantesValidos(ids: string[], estacaId: string | null) {
     return ids.every((id) => id === P_A && (estacaId === A || estacaId === null) ||
       id === P_B && (estacaId === B || estacaId === null))
   }

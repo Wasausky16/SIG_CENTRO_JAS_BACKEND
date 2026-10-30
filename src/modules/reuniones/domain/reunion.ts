@@ -18,7 +18,7 @@ export class AcuerdoNoEncontrado extends DomainError {
   constructor() { super('Acuerdo no encontrado') }
 }
 export class ReferenciaReunionInvalida extends DomainError {
-  constructor() { super('Referencia inválida o fuera de alcance') }
+  constructor() { super('Referencia inválida, fuera de alcance o persona que no integra la Presidencia') }
 }
 export class AcuerdoYaVinculado extends DomainError {
   constructor() { super('El acuerdo ya tiene una tarea') }

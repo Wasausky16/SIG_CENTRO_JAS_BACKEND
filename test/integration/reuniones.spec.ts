@@ -1,5 +1,8 @@
 import 'reflect-metadata'
-import { agreements, catalogItems, meetings, people, stakes, tasks, users } from '../../src/database/schema'
+import {
+  agreements, catalogItems, leaderAssignments, leadershipPositions, meetings, people, stakes, tasks, users
+} from '../../src/database/schema'
+import { eq } from 'drizzle-orm'
 import type { StakeScope } from '../../src/modules/auth/domain/auth.domain'
 import { ReunionDrizzleRepository } from '../../src/modules/reuniones/infrastructure/reunion.drizzle.repository'
 import { crearBaseDePrueba } from './db'
@@ -28,6 +31,10 @@ async function datos() {
     { fullName: 'Persona B', stakeId: b.id },
     { fullName: 'Persona inactiva', stakeId: a.id, isActive: false }
   ]).returning()
+  const [cargoCentro] = await base.db.insert(leadershipPositions).values(
+    { name: `Vicepresidente sintético ${crypto.randomUUID()}`, scope: 'centro' }).returning()
+  await base.db.insert(leaderAssignments).values([personaA1, personaA2, personaB].map((p) =>
+    ({ personId: p.id, positionId: cargoCentro.id })))
   const [primera, segunda, centro, ajena] = await base.db.insert(meetings).values([
     { title: 'Consejo de planificación', startsAt: new Date('2026-10-05T15:00:00Z'), stakeId: a.id, typeId: consejo.id },
     { title: 'Devocional de octubre', startsAt: new Date('2026-10-12T15:00:00Z'), stakeId: a.id, typeId: devocional.id },
@@ -129,16 +136,41 @@ describe('ReunionDrizzleRepository (PostgreSQL)', () => {
     expect(await base.db.select().from(tasks)).toHaveLength(0)
   })
 
-  it('valida tipo, Estaca y personas activas de la misma Estaca', async () => {
+  it('valida tipo, Estaca y personas activas del comité de la misma Estaca', async () => {
     const t = await datos()
     expect(await repo.tipoValido(t.consejo.id)).toBe(true)
     const [otroTipo] = await base.db.insert(catalogItems).values({ kind: 'finance_category', label: 'No es de reuniones' }).returning()
     expect(await repo.tipoValido(otroTipo.id)).toBe(false)
     expect(await repo.estacaValida(t.a.id)).toBe(true)
     expect(await repo.estacaValida(crypto.randomUUID())).toBe(false)
-    expect(await repo.personasValidas([t.personaA1.id, t.personaA2.id], t.a.id)).toBe(true)
-    expect(await repo.personasValidas([t.personaA1.id, t.personaB.id], t.a.id)).toBe(false)
-    expect(await repo.personasValidas([t.inactiva.id], t.a.id)).toBe(false)
-    expect(await repo.personasValidas([], t.a.id)).toBe(true)
+    expect(await repo.integrantesValidos([t.personaA1.id, t.personaA2.id], t.a.id)).toBe(true)
+    expect(await repo.integrantesValidos([t.personaA1.id, t.personaB.id], t.a.id)).toBe(false)
+    expect(await repo.integrantesValidos([t.inactiva.id], t.a.id)).toBe(false)
+    expect(await repo.integrantesValidos([], t.a.id)).toBe(true)
+  })
+
+  it('solo admite como asistentes, quien preside y responsables a quienes integran la Presidencia', async () => {
+    const t = await datos()
+    const fuera = await base.db.insert(people).values({ fullName: 'Persona sin cargo', stakeId: t.a.id }).returning()
+    expect(await repo.integrantesValidos([fuera[0].id], t.a.id)).toBe(false)
+    expect(await repo.integrantesValidos([t.personaA1.id, fuera[0].id], null)).toBe(false)
+    const [centro, deEstaca] = await base.db.insert(leadershipPositions).values([
+      { name: `Cargo de Centro sintético ${crypto.randomUUID()}`, scope: 'centro' },
+      { name: `Cargo de Estaca sintético ${crypto.randomUUID()}`, scope: 'estaca' }
+    ]).returning()
+    // Un cargo de Estaca no es de la Presidencia.
+    await base.db.insert(leaderAssignments).values({ personId: fuera[0].id, positionId: deEstaca.id, stakeId: t.a.id })
+    expect(await repo.integrantesValidos([fuera[0].id], t.a.id)).toBe(false)
+    // Un cargo de Centro inactivo tampoco.
+    const [vieja] = await base.db.insert(leaderAssignments).values(
+      { personId: fuera[0].id, positionId: centro.id, isActive: false }).returning()
+    expect(await repo.integrantesValidos([fuera[0].id], t.a.id)).toBe(false)
+    // Con un cargo activo de Centro sí, en una reunión de su Estaca y en una del Centro.
+    await base.db.update(leaderAssignments).set({ isActive: true }).where(eq(leaderAssignments.id, vieja.id))
+    expect(await repo.integrantesValidos([fuera[0].id], t.a.id)).toBe(true)
+    expect(await repo.integrantesValidos([fuera[0].id], null)).toBe(true)
+    // Una persona de otra Estaca no entra en una reunión de la Estaca A aunque integre la Presidencia.
+    expect(await repo.integrantesValidos([t.personaB.id], t.a.id)).toBe(false)
+    expect(await repo.integrantesValidos([t.personaB.id], null)).toBe(true)
   })
 })
