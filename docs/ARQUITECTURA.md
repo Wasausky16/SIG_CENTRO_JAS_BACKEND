@@ -231,7 +231,7 @@ rol ↔ Estaca (los roles de Estaca la exigen; los de Centro no la tienen).
 
 ### Qué NO está resuelto todavía
 - Las firmas y aprobaciones de actividades se eliminaron (decisión del Centro JAS, 30-oct-2026); las firmas de conformidad del presupuesto son de papel.
-- `pnpm run db:seed:estructura` carga la estructura conocida (Paucarpata) y, si existe, las demás Estacas y barrios desde `scripts/data/estacas.csv` (admite `--dry-run`); esa carpeta está en `.gitignore`, así que los datos reales no se versionan.
+- `pnpm run db:seed:estructura` carga las 7 Estacas del Centro JAS con sus barrios (`scripts/estructura/estacas.ts`) y los catálogos iniciales.
 - Los cargos de liderazgo se cargan con `pnpm run db:seed:cargos`. Los cargos de Centro son solo Presidenta y
   Vicepresidente; los demás cargos de Centro del modelo anterior quedan desactivados (migración 0018).
 - La migración de datos desde el sistema anterior tiene su ETL en `scripts/etl` (`pnpm run etl:legacy --source <DATABASE_URL> --dry-run`); ejecutarla con datos reales es una tarea operativa aparte.

@@ -374,7 +374,7 @@ carga de archivos separada y no se copian como si fueran claves privadas.
 | `pnpm run db:migrate` | Aplica migraciones |
 | `pnpm run openapi:export` | Regenera `openapi/openapi.json` |
 | `pnpm run auth:create-admin` | Crea el primer administrador |
-| `pnpm run db:seed:demo` | Carga datos **sintéticos** de demostración (16 personas, 6 actividades, finanzas, reuniones, tareas y un usuario por rol). Idempotente; requiere `db:seed:estructura` y `db:seed:cargos` antes. Se niega a correr en producción o contra una BD no local (`--permitir-remoto` para forzarlo) |
+| `pnpm run db:seed:demo` | Carga datos **sintéticos** de demostración (20 personas en las 7 Estacas, 6 actividades, finanzas, reuniones, tareas y un usuario por rol). Idempotente; requiere `db:seed:estructura` y `db:seed:cargos` antes. Se niega a correr en producción o contra una BD no local (`--permitir-remoto` para forzarlo) |
 | `pnpm run db:seed:demo --limpiar` | Elimina solo lo que creó el seed de demostración |
 
 El CI ejecuta lint, tipos, pruebas, build y comprueba que `openapi/openapi.json` esté al día.
