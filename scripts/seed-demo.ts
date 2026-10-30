@@ -119,7 +119,7 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
   }
 
   await db.insert(participantProfiles).values(PERSONAS.map((p) => ({
-    personId: personaId(p.clave), status: p.estado, talents: p.voluntario ? [p.voluntario.area] : null
+    personId: personaId(p.clave), isMember: p.miembro ?? true, talents: p.voluntario ? [p.voluntario.area] : null
   }))).onConflictDoNothing()
   await db.insert(volunteerProfiles).values(PERSONAS.filter((p) => p.voluntario).map((p) => ({
     personId: personaId(p.clave), areaId: cat('volunteer_area', p.voluntario!.area),

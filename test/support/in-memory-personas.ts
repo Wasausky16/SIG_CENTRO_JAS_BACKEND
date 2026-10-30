@@ -24,7 +24,7 @@ export class PersonasEnMemoria extends PersonaRepository {
       (!f.qIndices?.length || (p.dniIndice !== null && f.qIndices.includes(p.dniIndice))) &&
       (!f.qNombre || p.nombreCompleto.toLowerCase().includes(f.qNombre.toLowerCase())) &&
       (!f.perfil || (f.perfil === 'participante' ? this.participantes.has(p.id) &&
-        (!f.estado || this.participantes.get(p.id)?.estado === f.estado) :
+        (f.miembro === undefined || this.participantes.get(p.id)?.esMiembro === f.miembro) :
         f.perfil === 'voluntario' ? this.voluntarios.has(p.id) &&
           (!f.estado || this.voluntarios.get(p.id)?.estado === f.estado) &&
           (!f.areaId || this.voluntarios.get(p.id)?.areaId === f.areaId) &&

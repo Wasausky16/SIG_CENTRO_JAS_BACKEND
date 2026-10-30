@@ -183,7 +183,7 @@ describe('personas (HTTP)', () => {
     sinSecretos(editada.body)
     expect(editada.json().dni).toBeNull()
     expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-participante`, cookies.admin,
-      { estado: 'Activo', talentos: ['Música'] })).statusCode).toBe(200)
+      { esMiembro: true, talentos: ['Música'] })).statusCode).toBe(200)
     expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin,
       { areaId: ROL, rolId: AREA })).statusCode).toBe(400)
     expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin,
@@ -197,7 +197,7 @@ describe('personas (HTTP)', () => {
       iniciaEn: null, terminaEn: null, activo: true }])
     const detalle = await pedir('GET', `/api/v1/personas/${id}`, cookies.admin)
     sinSecretos(detalle.body)
-    expect(detalle.json()).toMatchObject({ participante: { estado: 'Activo' },
+    expect(detalle.json()).toMatchObject({ participante: { esMiembro: true },
       voluntario: { areaId: AREA }, cargos: [{ positionId: CARGO }] })
     expect((await pedir('GET', '/api/v1/personas?perfil=participante', cookies.admin)).json().total).toBe(1)
     expect((await pedir('DELETE', `/api/v1/personas/${id}/perfil-participante`, cookies.admin)).statusCode).toBe(204)
@@ -304,7 +304,7 @@ describe('personas (HTTP)', () => {
 
   it('el listado trae estado de perfil, área y asistencias, y filtra por estado y barrio', async () => {
     const id = ids.personaA
-    personas.participantes.set(id, { estado: 'Investigador', talentos: ['canto'] })
+    personas.participantes.set(id, { esMiembro: false, talentos: ['canto'] })
     personas.voluntarios.set(id, { areaId: AREA, rolId: ROL, estado: 'En Pausa', habilidades: null,
       disponibilidad: null, ingresoEn: null })
     personas.asistencias.set(id, 4)
@@ -314,13 +314,13 @@ describe('personas (HTTP)', () => {
     sinSecretos(lista.body)
     const fila = lista.json().items.find((p: { id: string }) => p.id === id)
     expect(fila).toMatchObject({
-      asistencias: 4, participante: { estado: 'Investigador', talentos: ['canto'] },
+      asistencias: 4, participante: { esMiembro: false, talentos: ['canto'] },
       voluntario: { areaId: AREA, rolId: ROL, estado: 'En Pausa' }
     })
 
-    const porEstado = await pedir('GET', '/api/v1/personas?perfil=participante&estado=Investigador', cookies.admin)
-    expect(porEstado.json().items.map((p: { id: string }) => p.id)).toEqual([id])
-    const sinCoincidencia = await pedir('GET', '/api/v1/personas?perfil=participante&estado=Graduado', cookies.admin)
+    const noMiembros = await pedir('GET', '/api/v1/personas?perfil=participante&miembro=false', cookies.admin)
+    expect(noMiembros.json().items.map((p: { id: string }) => p.id)).toEqual([id])
+    const sinCoincidencia = await pedir('GET', '/api/v1/personas?perfil=participante&miembro=true', cookies.admin)
     expect(sinCoincidencia.json()).toMatchObject({ items: [], total: 0 })
     const voluntarios = await pedir('GET', '/api/v1/personas?perfil=voluntario&estado=En%20Pausa', cookies.admin)
     expect(voluntarios.json().items.map((p: { id: string }) => p.id)).toEqual([id])
@@ -331,6 +331,7 @@ describe('personas (HTTP)', () => {
     const porBarrio = await pedir('GET', `/api/v1/personas?perfil=participante&barrioId=${BARRIO_B}`, cookies.admin)
     expect(porBarrio.json().items).toHaveLength(0)
     expect((await pedir('GET', '/api/v1/personas?estado=Inventado', cookies.admin)).statusCode).toBe(400)
+    expect((await pedir('GET', '/api/v1/personas?miembro=quizas', cookies.admin)).statusCode).toBe(400)
     expect((await pedir('GET', '/api/v1/personas?perfil=participante', undefined)).statusCode).toBe(401)
   })
 })
