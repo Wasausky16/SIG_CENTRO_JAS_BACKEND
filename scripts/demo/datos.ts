@@ -8,7 +8,7 @@ export const ESTACA_OTRA = { codigo: 'DEMO', nombre: 'Estaca de Demostración', 
 export type EstadoAsistencia = 'Presente' | 'Tarde' | 'Ausente' | 'Justificado'
 export type EstadoActividad = 'Planificada' | 'En Curso' | 'Finalizada' | 'Cancelada'
 export type Metodo = 'Transferencia Bancaria' | 'Billetera Digital' | 'Efectivo' | 'Tarjeta'
-export type RolDemo = 'admin' | 'presidenta' | 'secretaria' | 'direccion' | 'coordinador' | 'voluntario' | 'lectura'
+export type RolDemo = 'admin' | 'presidenta' | 'vicepresidente' | 'coordinador' | 'voluntario' | 'lectura'
 
 export interface PersonaDemo {
   clave: string; nombre: string; dni?: string; barrio: string; miembro?: boolean
@@ -119,8 +119,7 @@ export const ACUERDOS: AcuerdoDemo[] = [
 export const USUARIOS: { rol: RolDemo; nombre: string; estaca: boolean; persona?: string }[] = [
   { rol: 'admin', nombre: 'Demo Administrador', estaca: false },
   { rol: 'presidenta', nombre: 'Demo Presidenta', estaca: false },
-  { rol: 'secretaria', nombre: 'Demo Secretaria', estaca: false },
-  { rol: 'direccion', nombre: 'Demo Dirección', estaca: false },
+  { rol: 'vicepresidente', nombre: 'Demo Vicepresidente', estaca: false },
   { rol: 'coordinador', nombre: 'Demo Coordinador', estaca: true },
   { rol: 'voluntario', nombre: 'Demo Voluntario', estaca: true, persona: 'diego' },
   { rol: 'lectura', nombre: 'Demo Solo Lectura', estaca: true }

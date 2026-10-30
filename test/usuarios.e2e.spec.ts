@@ -95,7 +95,7 @@ describe('usuarios (HTTP)', () => {
   const repo = new UsuariosHttpMemoria(users, sessions)
   let admin: UserRecord
   let presidenta: UserRecord
-  let secretaria: UserRecord
+  let vicepresidente: UserRecord
   let voluntario: UserRecord
 
   const seed = (email: string, role: UserRole) => users.create({
@@ -132,7 +132,7 @@ describe('usuarios (HTTP)', () => {
     await app.getHttpAdapter().getInstance().ready()
     admin = await seed('admin@example.test', 'admin')
     presidenta = await seed('presidenta@example.test', 'presidenta')
-    secretaria = await seed('secretaria@example.test', 'secretaria')
+    vicepresidente = await seed('vicepresidente@example.test', 'vicepresidente')
     voluntario = await seed('voluntario@example.test', 'voluntario')
   })
   afterAll(async () => { await app.close() })
@@ -183,15 +183,15 @@ describe('usuarios (HTTP)', () => {
   it('aplica reglas de rol, cuenta propia, correo y último admin', async () => {
     const sidAdmin = await login(admin.email)
     const sidPres = await login(presidenta.email)
-    const sidSec = await login(secretaria.email)
+    const sidSec = await login(vicepresidente.email)
     expect((await request('POST', '/api/v1/usuarios', sidSec, {
       email: 'alto@example.test', displayName: 'Alto', role: 'presidenta'
     })).statusCode).toBe(403)
     expect((await request('POST', '/api/v1/usuarios', sidPres, {
       email: 'otroadmin@example.test', displayName: 'Otro Admin', role: 'admin'
     })).statusCode).toBe(403)
-    expect((await request('PATCH', `/api/v1/usuarios/${secretaria.id}`, sidSec, { role: 'lectura', stakeId: ESTACA_TEST })).statusCode).toBe(403)
-    expect((await request('POST', `/api/v1/usuarios/${secretaria.id}/desactivar`, sidSec)).statusCode).toBe(403)
+    expect((await request('PATCH', `/api/v1/usuarios/${vicepresidente.id}`, sidSec, { role: 'lectura', stakeId: ESTACA_TEST })).statusCode).toBe(403)
+    expect((await request('POST', `/api/v1/usuarios/${vicepresidente.id}/desactivar`, sidSec)).statusCode).toBe(403)
     expect((await request('POST', '/api/v1/usuarios', sidAdmin, {
       email: 'ADMIN@EXAMPLE.TEST', displayName: 'Duplicado', role: 'lectura', stakeId: ESTACA_TEST
     })).statusCode).toBe(409)
@@ -219,9 +219,9 @@ describe('usuarios (HTTP)', () => {
 
   it('permite solo a admin restablecer y revoca la sesión anterior', async () => {
     const sidAdmin = await login(admin.email)
-    const sidAnterior = await login(secretaria.email)
+    const sidAnterior = await login(vicepresidente.email)
     const sidPres = await login(presidenta.email)
-    const ruta = `/api/v1/usuarios/${secretaria.id}/restablecer-password`
+    const ruta = `/api/v1/usuarios/${vicepresidente.id}/restablecer-password`
     expect((await request('POST', ruta, sidPres)).statusCode).toBe(403)
     const res = await request('POST', ruta, sidAdmin)
     expect(res.statusCode).toBe(200)
@@ -229,12 +229,12 @@ describe('usuarios (HTTP)', () => {
     expect(res.json().usuario.mustChangePassword).toBe(true)
     expect((await request('GET', '/api/v1/auth/me', sidAnterior)).statusCode).toBe(401)
     const ingresoAnterior = await app.inject({ method: 'POST', url: '/api/v1/auth/login',
-      headers: { origin: ORIGIN }, payload: { email: secretaria.email, password: PASSWORD } })
+      headers: { origin: ORIGIN }, payload: { email: vicepresidente.email, password: PASSWORD } })
     expect(ingresoAnterior.statusCode).toBe(401)
     const ingresoTemporal = await app.inject({ method: 'POST', url: '/api/v1/auth/login',
-      headers: { origin: ORIGIN }, payload: { email: secretaria.email, password: res.json().passwordTemporal } })
+      headers: { origin: ORIGIN }, payload: { email: vicepresidente.email, password: res.json().passwordTemporal } })
     expect(ingresoTemporal.statusCode).toBe(200)
-    expect((await request('GET', `/api/v1/usuarios/${secretaria.id}`, sidAdmin)).json())
+    expect((await request('GET', `/api/v1/usuarios/${vicepresidente.id}`, sidAdmin)).json())
       .not.toHaveProperty('passwordTemporal')
   })
 })

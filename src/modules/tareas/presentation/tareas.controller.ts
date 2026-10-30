@@ -9,7 +9,7 @@ import { ReferenciaTareaInvalida, TareaNoEncontrada } from '../domain/tarea'
 import { CrearTareaDto, EditarTareaDto, ListaTareasDto, ListarTareasDto,
   TareaIdDto, TareaRespuestaDto } from './tarea.dto'
 
-const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
+const EDITORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
 @ApiTags('tareas')
 @ApiCookieAuth('session')
 @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })

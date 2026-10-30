@@ -106,7 +106,7 @@ export class PrivacidadDrizzleRepository extends PrivacidadRepository {
   async responsableValido(id: string) {
     const [fila] = await this.db.select({ id: users.id }).from(users)
       .where(and(eq(users.id, id), eq(users.isActive, true),
-        inArray(users.role, ['admin', 'presidenta', 'secretaria']))).limit(1)
+        inArray(users.role, ['admin', 'presidenta']))).limit(1)
     return Boolean(fila)
   }
 

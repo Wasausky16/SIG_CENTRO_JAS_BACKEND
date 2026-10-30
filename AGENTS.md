@@ -56,10 +56,10 @@ impedirlo (plan gratuito), así que es regla de trabajo. Commits *Conventional C
 - Obtén el usuario con `@CurrentUser()` y la sesión con `@CurrentSessionId()` (en `modules/auth/presentation/http.ts`).
 - Un usuario con `mustChangePassword` solo accede a rutas con `@AllowPendingPassword()`.
 - No leas `role` de la cookie ni del cliente: el guardia lo carga de la BD en cada petición.
-- Roles válidos: `admin`, `presidenta`, `secretaria`, `direccion`, `coordinador`, `voluntario`, `lectura` (`USER_ROLES`).
+- Roles válidos: `admin`, `presidenta`, `vicepresidente`, `coordinador`, `voluntario`, `lectura` (`USER_ROLES`).
 
 ### Alcance por Estaca (obligatorio en todo módulo con datos por Estaca)
-- Roles de **Centro** (`admin`, `presidenta`, `secretaria`, `direccion`) ven todas las Estacas; roles de **Estaca**
+- Roles de **Centro** (`admin`, `presidenta`, `vicepresidente`) ven todas las Estacas; roles de **Estaca**
   (`coordinador`, `voluntario`, `lectura`) solo la suya. Un rol de Estaca sin Estaca asignada **no ve nada** (falla cerrado).
 - El controlador recibe el alcance con `@CurrentScope()` (`StakeScope`) y lo pasa al caso de uso y al repositorio.
 - **El filtro vive en el repositorio**, no en el controlador: `.where(and(stakeFilter(tabla.stakeId, scope), ...))`

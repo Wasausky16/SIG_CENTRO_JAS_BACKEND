@@ -11,7 +11,7 @@ import { FotoInvalida, FotoNoEncontrada, PersonaNoEncontrada } from '../domain/f
 import { FotoIdDto, FotoRespuestaDto } from './foto.dto'
 import { extraerFoto } from './multipart-foto'
 
-const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
+const EDITORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
 
 @ApiTags('personas')
 @ApiCookieAuth('session')

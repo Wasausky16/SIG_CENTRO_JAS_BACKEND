@@ -10,7 +10,7 @@ import { TrelloAlcanceDto, TrelloEstadoDto, TrelloGuardarDto, TrelloListasDto, T
   TrelloProbarDto, TrelloTablerosDto } from './trello.dto'
 
 // Las conexiones son de la organización: solo los roles de Centro las administran.
-const CENTRO = ['admin', 'presidenta', 'secretaria', 'direccion'] as const
+const CENTRO = ['admin', 'presidenta', 'vicepresidente'] as const
 
 @ApiTags('integraciones')
 @ApiCookieAuth('session')

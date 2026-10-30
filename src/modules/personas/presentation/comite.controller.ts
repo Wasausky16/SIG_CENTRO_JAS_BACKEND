@@ -40,7 +40,7 @@ export class ComiteController {
   posiciones() { return this.gestionar.posiciones() }
 
   @Post()
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiCreatedResponse({ type: CargoComiteRespuestaDto })
   @ApiConflictResponse({ description: 'Cargo exclusivo ocupado o documento ya registrado' })
   crear(@Body() dto: CrearCargoComiteDto, @CurrentUser() actor: AuthUser,
@@ -49,7 +49,7 @@ export class ComiteController {
   }
 
   @Patch(':id')
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: CargoComiteRespuestaDto })
   @ApiNotFoundResponse({ description: 'Cargo no encontrado' })
@@ -59,7 +59,7 @@ export class ComiteController {
   }
 
   @Delete(':id')
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: CargoComiteRespuestaDto })
   @ApiNotFoundResponse({ description: 'Cargo no encontrado' })

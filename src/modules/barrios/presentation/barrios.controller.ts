@@ -29,7 +29,7 @@ export class BarriosController {
   }
 
   @Post()
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiCreatedResponse({ type: BarrioDto })
   @ApiConflictResponse({ description: 'Barrio duplicado o Estaca no disponible' })
   async crear(@Body() dto: CrearBarrioDto) {
@@ -37,7 +37,7 @@ export class BarriosController {
   }
 
   @Patch(':id')
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: BarrioDto })
   @ApiConflictResponse({ description: 'Barrio duplicado o Estaca no disponible' })
@@ -47,7 +47,7 @@ export class BarriosController {
   }
 
   @Post(':id/desactivar')
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @HttpCode(200)
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: BarrioDto })

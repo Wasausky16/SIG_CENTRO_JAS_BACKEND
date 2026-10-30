@@ -56,7 +56,7 @@ export class EstacasController {
 
   @Post()
   @HttpCode(201)
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiCreatedResponse({ type: EstacaDto })
   @ApiConflictResponse({ description: 'Nombre o código duplicado' })
   @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })
@@ -66,7 +66,7 @@ export class EstacasController {
   }
 
   @Patch(':id')
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: EstacaDto })
   @ApiConflictResponse({ description: 'Nombre o código duplicado' })
@@ -77,7 +77,7 @@ export class EstacasController {
 
   @Post(':id/desactivar')
   @HttpCode(200)
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: EstacaDto })
   @ApiNotFoundResponse({ description: 'Estaca no encontrada' })

@@ -96,7 +96,7 @@ describe('asignación de Estaca al crear usuarios', () => {
     expect(validarAlcance('coordinador', null)).not.toBeNull()
     expect(validarAlcance('voluntario', null)).not.toBeNull()
     expect(validarAlcance('lectura', ESTACA_A)).toBeNull()
-    expect(validarAlcance('secretaria', ESTACA_A)).not.toBeNull()
+    expect(validarAlcance('vicepresidente', ESTACA_A)).not.toBeNull()
     expect(validarAlcance('admin', null)).toBeNull()
   })
 
@@ -120,8 +120,8 @@ describe('asignación de Estaca al crear usuarios', () => {
     await expect(
       gestion.crear(actor, {
         email: 'b@example.test',
-        displayName: 'Secretaria',
-        role: 'secretaria',
+        displayName: 'Vicepresidente',
+        role: 'vicepresidente',
         stakeId: ESTACA_A
       })
     ).rejects.toBeInstanceOf(AlcanceInvalido)

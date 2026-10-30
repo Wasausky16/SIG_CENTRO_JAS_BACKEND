@@ -9,8 +9,8 @@ import { PrivacidadAccesoDto, PrivacidadAsignarDto, PrivacidadConsentimientoDto,
   PrivacidadListaSolicitudesDto, PrivacidadListarSolicitudesDto, PrivacidadPersonaIdDto, PrivacidadRecursoIdDto,
   PrivacidadRegistrarConsentimientoDto, PrivacidadSolicitudDto } from './privacidad.dto'
 
-const GESTORES = ['admin', 'presidenta', 'secretaria'] as const
-const LECTORES = [...GESTORES, 'coordinador'] as const
+const GESTORES = ['admin', 'presidenta'] as const
+const LECTORES = [...GESTORES, 'vicepresidente', 'coordinador'] as const
 const consentimientoDto = (c: Consentimiento) => ({
   id: c.id, personaId: c.personaId, finalidad: c.finalidad, versionTexto: c.versionTexto,
   canal: c.canal, registradoPor: c.registradoPor, otorgadoEn: c.otorgadoEn.toISOString(),
