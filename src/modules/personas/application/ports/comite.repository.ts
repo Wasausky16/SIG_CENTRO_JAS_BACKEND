@@ -5,6 +5,8 @@ import type { CargoComite, PosicionComite } from '../../domain/comite'
 export interface FiltroComite {
   q?: string
   cargo?: string
+  // centro = Presidencia; estaca y barrio = líderes JAS por Estaca y barrio.
+  alcance?: 'centro' | 'estaca' | 'barrio'
   activo?: boolean
   page: number
   limit: number

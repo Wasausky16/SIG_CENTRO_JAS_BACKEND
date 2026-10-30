@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { count, eq } from 'drizzle-orm'
-import { auditLog, leadershipPositions, people, stakes, users } from '../../src/database/schema'
+import { auditLog, leadershipPositions, people, stakes, users, volunteerProfiles } from '../../src/database/schema'
 import { GestionarComite } from '../../src/modules/personas/application/gestionar-comite.use-case'
 import { ComiteDrizzleRepository } from '../../src/modules/personas/infrastructure/comite.drizzle.repository'
 import { CargoOcupado, DocumentoNoPermitido, DocumentoRequerido } from '../../src/modules/personas/domain/comite'
@@ -105,4 +105,51 @@ it('la Presidencia es la única con documento: se exige al asignar, se protege y
 
   // Un cargo inactivo no exige documento (se puede registrar el historial).
   await expect(gestionar.crear(cargo(beto.id, { activo: false }), actor.id, todo)).resolves.toBeDefined()
+})
+
+it('quien deja la Presidencia pasa a voluntario activo y los cargos de Estaca no crean voluntarios', async () => {
+  const [estaca] = await base.db.insert(stakes).values({ code: 'PRE-B', name: 'Estaca sintética Q' }).returning()
+  const [actor] = await base.db.insert(users).values({ email: 'salida@example.test',
+    displayName: 'Actor sintético', passwordHash: 'hash', role: 'admin' }).returning()
+  const [ana, beto] = await base.db.insert(people).values([
+    { fullName: 'Ana sintética', stakeId: estaca.id }, { fullName: 'Beto sintético', stakeId: estaca.id }
+  ]).returning()
+  const [presidencia, deEstaca] = await base.db.insert(leadershipPositions).values([
+    { name: `Vicepresidente sintético ${crypto.randomUUID()}`, scope: 'centro' },
+    { name: `Líder de Estaca sintético ${crypto.randomUUID()}`, scope: 'estaca' }
+  ]).returning()
+  const voluntaria = async (id: string) => (await base.db.select().from(volunteerProfiles)
+    .where(eq(volunteerProfiles.personId, id)))[0]
+
+  const vicepresidente = await gestionar.crear({ personaId: ana.id, positionId: presidencia.id, estacaId: null,
+    barrioId: null, iniciaEn: null, terminaEn: null, activo: true, dni: '90000011' }, actor.id, todo)
+  const lider = await gestionar.crear({ personaId: beto.id, positionId: deEstaca.id, estacaId: estaca.id,
+    barrioId: null, iniciaEn: null, terminaEn: null, activo: true }, actor.id, todo)
+  expect(await voluntaria(ana.id)).toBeUndefined()
+
+  // Los listados separan la Presidencia (centro) de los líderes JAS (estaca y barrio).
+  expect((await gestionar.listar({ alcance: 'centro', page: 1, limit: 10 }, todo)).items.map((c) => c.id))
+    .toEqual([vicepresidente.id])
+  expect((await gestionar.listar({ alcance: 'estaca', page: 1, limit: 10 }, todo)).items.map((c) => c.id))
+    .toEqual([lider.id])
+
+  // Editar o quitar un cargo de Estaca no convierte a nadie en voluntario.
+  await gestionar.desactivar(lider.id, actor.id, todo)
+  expect(await voluntaria(beto.id)).toBeUndefined()
+
+  // Cambiar fechas del cargo de Presidencia no lo saca de la Presidencia.
+  await gestionar.editar(vicepresidente.id, { iniciaEn: '2026-01-01' }, actor.id, todo)
+  expect(await voluntaria(ana.id)).toBeUndefined()
+
+  // Al salir de la Presidencia: pierde el documento y queda como voluntaria activa, una sola vez.
+  await gestionar.desactivar(vicepresidente.id, actor.id, todo)
+  const perfil = await voluntaria(ana.id)
+  expect(perfil).toMatchObject({ status: 'Activo', areaId: null })
+  expect(perfil.joinedOn).toBe(new Date().toISOString().slice(0, 10))
+  const [ficha] = await base.db.select({ hash: people.documentNumberHash }).from(people).where(eq(people.id, ana.id))
+  expect(ficha.hash).toBeNull()
+  await gestionar.editar(vicepresidente.id, { terminaEn: '2026-10-01' }, actor.id, todo)
+  const eventos = (await base.db.select({ accion: auditLog.action }).from(auditLog)
+    .where(eq(auditLog.entityId, ana.id))).map((f) => f.accion)
+  expect(eventos.filter((a) => a === 'comite.salida_presidencia')).toHaveLength(1)
 })

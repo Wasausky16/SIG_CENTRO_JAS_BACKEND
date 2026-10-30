@@ -298,6 +298,10 @@ El documento es opcional y solo lo tienen los miembros de la Presidencia (cargos
 al asignar el cargo (`POST /api/v1/comite` con `dni`), se borra solo cuando la persona se queda sin cargo
 activo de Centro y ambos eventos quedan en la auditoría. Participantes y voluntarios no tienen DNI.
 
+La Presidencia del Centro JAS solo tiene dos cargos de Centro: Presidenta y Vicepresidente (los roles internos
+rotan y no se reflejan en el sistema). Quien deja la Presidencia pasa a ser voluntario activo, sin perder su ficha.
+`GET /api/v1/comite?alcance=centro` lista la Presidencia y `alcance=estaca|barrio` los líderes JAS por Estaca y barrio.
+
 **Pendiente:** política de retención. Ver la [hoja de ruta](#-hoja-de-ruta).
 
 ## 🗂 Estructura del proyecto
