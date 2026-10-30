@@ -17,7 +17,7 @@ import {
 } from '../src/database/schema'
 import { AesDocumentProtector } from '../src/modules/proteccion-datos/infrastructure/aes-document-protector'
 import {
-  ACTIVIDADES, ACUERDOS, ASISTENCIA, CARGOS, correoDemo, ESTACA_OTRA, ESTACA_PRINCIPAL, MOVIMIENTOS,
+  ACTIVIDADES, ACUERDOS, ASISTENCIA, CARGOS, correoDemo, ESTACA_PRINCIPAL, MOVIMIENTOS,
   PERSONAS, PROVEEDORES, REUNIONES, USUARIOS
 } from './demo/datos'
 
@@ -50,9 +50,7 @@ function ids() {
     movimientos: MOVIMIENTOS.map((_, i) => id(`movimiento:${i}`)),
     proveedores: PROVEEDORES.map((p) => id(`proveedor:${p.clave}`)),
     reuniones: REUNIONES.map((r) => id(`reunion:${r.clave}`)),
-    tareas: ACUERDOS.filter((a) => a.tarea).map((a) => id(`tarea:${a.clave}`)),
-    estacaOtra: id('estaca:otra'),
-    barrioOtra: id('barrio:otra')
+    tareas: ACUERDOS.filter((a) => a.tarea).map((a) => id(`tarea:${a.clave}`))
   }
 }
 
@@ -64,8 +62,6 @@ async function limpiar(db: ReturnType<typeof drizzle>) {
   await db.delete(suppliers).where(inArray(suppliers.id, d.proveedores))
   await db.delete(activities).where(inArray(activities.id, d.actividades))
   await db.delete(people).where(inArray(people.id, d.personas))
-  await db.delete(wards).where(inArray(wards.id, [d.barrioOtra]))
-  await db.delete(stakes).where(inArray(stakes.id, [d.estacaOtra]))
   await db.delete(users).where(inArray(users.id, d.usuarios))
   logger.log('Datos de demostración eliminados')
 }
@@ -76,7 +72,15 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
   const protector = new AesDocumentProtector(env)
   const [pau] = await db.select().from(stakes).where(eq(stakes.code, ESTACA_PRINCIPAL)).limit(1)
   if (!pau) throw new Error(`No existe la Estaca ${ESTACA_PRINCIPAL}: ejecuta antes pnpm run db:seed:estructura`)
-  const barrios = new Map((await db.select().from(wards).where(eq(wards.stakeId, pau.id))).map((w) => [w.name, w.id]))
+  // La estructura (Estacas y barrios) es real y no es de la demo: se busca por código de Estaca y nombre de barrio.
+  const estacas = new Map((await db.select().from(stakes)).map((e) => [e.code, e.id]))
+  const barrios = new Map((await db.select({ estaca: stakes.code, nombre: wards.name, id: wards.id })
+    .from(wards).innerJoin(stakes, eq(stakes.id, wards.stakeId))).map((w) => [`${w.estaca}:${w.nombre}`, w.id]))
+  const estacaDe = (codigo = ESTACA_PRINCIPAL) => {
+    const found = estacas.get(codigo)
+    if (!found) throw new Error(`Falta la Estaca ${codigo}: ejecuta pnpm run db:seed:estructura`)
+    return found
+  }
   const catalogo = new Map((await db.select().from(catalogItems)).map((c) => [`${c.kind}:${c.label.toLowerCase()}`, c.id]))
   const cargos = new Map((await db.select().from(leadershipPositions)).map((c) => [c.name, c.id]))
   const cat = (kind: string, label: string) => {
@@ -94,21 +98,20 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
     stakeId: u.estaca ? pau.id : null, mustChangePassword: false
   }))).onConflictDoNothing()
 
-  await db.insert(stakes).values({ id: d.estacaOtra, code: ESTACA_OTRA.codigo, name: ESTACA_OTRA.nombre }).onConflictDoNothing()
-  await db.insert(wards).values({ id: d.barrioOtra, stakeId: d.estacaOtra, name: ESTACA_OTRA.barrio }).onConflictDoNothing()
-  const barrioDe = (nombre: string, otra?: boolean) => {
-    if (otra) return d.barrioOtra
-    const found = barrios.get(nombre)
+  const barrioDe = (nombre: string, estaca = ESTACA_PRINCIPAL) => {
+    const found = barrios.get(`${estaca}:${nombre}`)
     if (!found) throw new Error(`Falta el barrio ${nombre}: ejecuta pnpm run db:seed:estructura`)
     return found
   }
 
   await db.insert(people).values(PERSONAS.map((p, i) => ({
-    id: personaId(p.clave), fullName: p.nombre, documentType: 'DNI' as const,
-    documentNumberEncrypted: protector.encrypt(p.dni, 'DNI'), documentNumberHash: protector.blindIndex(p.dni, 'DNI'),
+    id: personaId(p.clave), fullName: p.nombre,
+    // El documento solo existe para la Presidencia (la demo trae uno: la presidenta).
+    ...(p.dni ? { documentType: 'DNI' as const, documentNumberEncrypted: protector.encrypt(p.dni, 'DNI'),
+      documentNumberHash: protector.blindIndex(p.dni, 'DNI') } : {}),
     phone: `9000000${String(i + 10)}`, email: `${p.clave}@demo.sigjas.test`,
     birthDate: new Date(Date.UTC(1994 + (i % 8), i % 12, 5 + i)).toISOString().slice(0, 10),
-    stakeId: p.otraEstaca ? d.estacaOtra : pau.id, wardId: barrioDe(p.barrio, p.otraEstaca),
+    stakeId: estacaDe(p.estaca), wardId: barrioDe(p.barrio, p.estaca),
     emergencyContactName: 'Contacto de prueba', emergencyContactPhone: '900000000', createdBy: coordinador
   }))).onConflictDoNothing()
   const dueno = USUARIOS.find((u) => u.persona)
@@ -117,25 +120,24 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
   }
 
   await db.insert(participantProfiles).values(PERSONAS.map((p) => ({
-    personId: personaId(p.clave), status: p.estado, talents: p.voluntario ? [p.voluntario.area] : null
+    personId: personaId(p.clave), isMember: p.miembro ?? true, talents: p.voluntario ? [p.voluntario.area] : null
   }))).onConflictDoNothing()
   await db.insert(volunteerProfiles).values(PERSONAS.filter((p) => p.voluntario).map((p) => ({
-    personId: personaId(p.clave), areaId: cat('volunteer_area', p.voluntario!.area),
-    roleId: cat('volunteer_role', p.voluntario!.rol), joinedOn: dia(-200)
+    personId: personaId(p.clave), areaId: cat('volunteer_area', p.voluntario!.area), joinedOn: dia(-200)
   }))).onConflictDoNothing()
   await db.insert(leaderAssignments).values(CARGOS.map((c) => {
     const cargo = cargos.get(c.cargo)
     if (!cargo) throw new Error(`Falta el cargo ${c.cargo}: ejecuta pnpm run db:seed:cargos`)
     return { id: id(`cargo:${c.persona}`), personId: personaId(c.persona), positionId: cargo,
-      stakeId: c.cargo.startsWith('Presidenta del Centro') ? null : pau.id,
+      stakeId: c.cargo.endsWith('del Centro JAS') ? null : pau.id,
       wardId: c.barrio ? barrioDe(c.barrio) : null, startsOn: dia(-150) }
   })).onConflictDoNothing()
 
   await db.insert(activities).values(ACTIVIDADES.map((a) => ({
     id: actividadId(a.clave), code: a.codigo, title: a.titulo, description: a.descripcion,
-    typeId: cat('activity_type', a.tipo), stakeId: a.otraEstaca ? d.estacaOtra : pau.id,
+    typeId: cat('activity_type', a.tipo), stakeId: estacaDe(a.estaca),
     startDate: dia(a.inicio), endDate: dia(a.fin), location: a.lugar, status: a.estado,
-    coordinatorUserId: coordinador, budgetEstimated: a.presupuesto, targetBeneficiaries: a.beneficiarios,
+    coordinatorUserId: coordinador, budgetEstimated: a.presupuesto, targetAttendance: a.metaAsistencia,
     objectives: ['Fortalecer la participación', 'Servir a la comunidad'], createdBy: coordinador
   }))).onConflictDoNothing()
   await db.insert(activityAssignments).values(ACTIVIDADES.flatMap((a) => a.voluntarios.map((p) => ({
@@ -145,12 +147,15 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
     id: id(`check:${a.clave}:${i}`), activityId: actividadId(a.clave), label, isDone: i === 0, position: i
   })))).onConflictDoNothing()
 
-  const wardDe = (clave: string) => barrioDe(PERSONAS.find((p) => p.clave === clave)!.barrio)
+  const wardDe = (clave: string) => {
+    const persona = PERSONAS.find((p) => p.clave === clave)!
+    return barrioDe(persona.barrio, persona.estaca)
+  }
   await db.insert(attendance).values(Object.entries(ASISTENCIA).flatMap(([act, filas]) => {
     const actividad = ACTIVIDADES.find((a) => a.clave === act)!
     return filas.map(([persona, status]) => ({
       id: id(`asistencia:${act}:${persona}`), activityId: actividadId(act), personId: personaId(persona),
-      sessionDate: dia(actividad.inicio), wardId: wardDe(persona), status, recordedBy: coordinador
+      sessionDate: dia(actividad.inicio), wardId: wardDe(persona), status, confirmed: true, recordedBy: coordinador
     }))
   })).onConflictDoNothing()
 

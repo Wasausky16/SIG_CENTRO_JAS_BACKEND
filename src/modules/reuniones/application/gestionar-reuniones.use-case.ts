@@ -50,7 +50,7 @@ export class GestionarReuniones {
   }
   async asignarAsistentes(id: string, personas: string[], actorId: string, scope: StakeScope) {
     const reunion = await this.editable(id, scope)
-    if (!await this.repo.personasValidas(personas, reunion.estacaId)) throw new ReferenciaReunionInvalida()
+    if (!await this.repo.integrantesValidos(personas, reunion.estacaId)) throw new ReferenciaReunionInvalida()
     if (!await this.repo.reemplazarAsistentes(id, personas, scope)) throw new ReunionNoEncontrada()
     await this.audit.record({ actorUserId: actorId, action: 'reunion.asistentes_editados', entity: 'reunion', entityId: id })
     return this.obtener(id, scope)
@@ -61,7 +61,7 @@ export class GestionarReuniones {
   }
   async crearAcuerdo(id: string, datos: DatosAcuerdo, actorId: string, scope: StakeScope) {
     const reunion = await this.editable(id, scope)
-    if (!await this.repo.personasValidas([datos.responsableId], reunion.estacaId)) {
+    if (!await this.repo.integrantesValidos([datos.responsableId], reunion.estacaId)) {
       throw new ReferenciaReunionInvalida()
     }
     const acuerdo = await this.repo.crearAcuerdo(id, datos, scope)
@@ -73,7 +73,7 @@ export class GestionarReuniones {
     actorId: string, scope: StakeScope) {
     const reunion = await this.editable(id, scope)
     if (!await this.repo.buscarAcuerdo(id, acuerdoId, scope)) throw new AcuerdoNoEncontrado()
-    if (datos.responsableId && !await this.repo.personasValidas([datos.responsableId], reunion.estacaId)) {
+    if (datos.responsableId && !await this.repo.integrantesValidos([datos.responsableId], reunion.estacaId)) {
       throw new ReferenciaReunionInvalida()
     }
     const acuerdo = await this.repo.editarAcuerdo(id, acuerdoId, datos, scope)
@@ -105,7 +105,7 @@ export class GestionarReuniones {
   private async referencias(datos: Partial<DatosReunion>, estacaId: string | null) {
     if (estacaId && !await this.repo.estacaValida(estacaId)) throw new ReferenciaReunionInvalida()
     if (datos.tipoId && !await this.repo.tipoValido(datos.tipoId)) throw new ReferenciaReunionInvalida()
-    if (datos.liderId && !await this.repo.personasValidas([datos.liderId], estacaId)) {
+    if (datos.liderId && !await this.repo.integrantesValidos([datos.liderId], estacaId)) {
       throw new ReferenciaReunionInvalida()
     }
   }

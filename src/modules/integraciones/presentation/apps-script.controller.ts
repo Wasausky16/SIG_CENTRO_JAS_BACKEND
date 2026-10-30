@@ -9,7 +9,7 @@ import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarAppsScript } from '../application/gestionar-apps-script.use-case'
 import { esUrlAppsScript, IntegracionNoConfigurada, ProveedorExternoError } from '../domain/integracion'
 
-const CENTRO = ['admin', 'presidenta', 'secretaria', 'direccion'] as const
+const CENTRO = ['admin', 'presidenta', 'vicepresidente'] as const
 
 class AppsScriptConfigDto extends createZodDto(z.strictObject({
   webAppUrl: z.string().trim().max(500).refine((v) => v === '' || esUrlAppsScript(v),

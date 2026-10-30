@@ -170,7 +170,7 @@ describe('Autenticación y autorización (HTTP)', () => {
   })
 
   it('un usuario desactivado pierde acceso en la siguiente petición', async () => {
-    const user = await seed('baja@centrojas.pe', 'secretaria')
+    const user = await seed('baja@centrojas.pe', 'vicepresidente')
     const session = await login('baja@centrojas.pe')
     const cookie = cookieFrom(session)
     expect((await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie } })).statusCode).toBe(200)
@@ -180,7 +180,7 @@ describe('Autenticación y autorización (HTTP)', () => {
   })
 
   it('cambiar contraseña cierra las demás sesiones y exige la actual', async () => {
-    await seed('cambio@centrojas.pe', 'direccion')
+    await seed('cambio@centrojas.pe', 'vicepresidente')
     const a = cookieFrom(await login('cambio@centrojas.pe'))
     const b = cookieFrom(await login('cambio@centrojas.pe'))
 
@@ -205,7 +205,7 @@ describe('Autenticación y autorización (HTTP)', () => {
   })
 
   it('contraseña temporal: solo permite /me, cambiarla y salir; el resto da 403', async () => {
-    const user = await seed('temporal@centrojas.pe', 'secretaria')
+    const user = await seed('temporal@centrojas.pe', 'vicepresidente')
     user.mustChangePassword = true
     const cookie = cookieFrom(await login('temporal@centrojas.pe'))
 

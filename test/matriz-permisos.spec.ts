@@ -15,15 +15,15 @@ import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
 // Política revisable por método y ruta; la tabla de grupos declara cada rol permitido.
 const roles: Record<'T' | 'E' | 'C' | 'G' | 'F' | 'A' | 'L' | 'P' | 'V' | 'D', readonly UserRole[]> = {
   T: USER_ROLES,
-  E: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'],
-  C: ['admin', 'presidenta', 'secretaria', 'direccion'],
-  G: ['admin', 'presidenta', 'secretaria'],
-  F: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'],
+  E: ['admin', 'presidenta', 'vicepresidente', 'coordinador'],
+  C: ['admin', 'presidenta', 'vicepresidente'],
+  G: ['admin', 'presidenta'],
+  F: ['admin', 'presidenta', 'vicepresidente', 'coordinador'],
   A: ['admin', 'presidenta'],
   D: ['admin'],
-  L: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador', 'lectura'],
-  P: ['admin', 'presidenta', 'secretaria', 'coordinador'],
-  V: ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador', 'voluntario']
+  L: ['admin', 'presidenta', 'vicepresidente', 'coordinador', 'lectura'],
+  P: ['admin', 'presidenta', 'vicepresidente', 'coordinador'],
+  V: ['admin', 'presidenta', 'vicepresidente', 'coordinador', 'voluntario']
 }
 const matriz = {
   '/api/v1/auditoria': { get: 'A' },
@@ -71,6 +71,7 @@ const matriz = {
   '/api/v1/actividades/{id}/checklist': { put: 'E' },
   '/api/v1/actividades/{id}/estado': { post: 'E' },
   '/api/v1/actividades/{id}/sesiones/{fecha}/asistencia': { put: 'E', get: 'L' },
+  '/api/v1/actividades/{id}/sesiones/{fecha}/listado': { get: 'E' },
   '/api/v1/actividades/{id}/sesiones/{fecha}/reporte': { post: 'E' },
   '/api/v1/reportes-asistencia': { get: 'L' },
   '/api/v1/personas/{id}/asistencia': { get: 'T' },

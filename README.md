@@ -69,12 +69,12 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Autorización por roles (RBAC) | ✅ Listo | 7 roles, guardias globales |
 | Estacas | ✅ Listo | Alta, consulta, edición y desactivación lógica |
 | Barrios y catálogos | ✅ Listo | Gestión territorial y listas editables |
-| Personas y perfiles | ✅ Listo | Padrón único, DNI protegido, búsqueda y alcance por Estaca |
+| Personas y perfiles | ✅ Listo | Padrón único sin DNI (solo la Presidencia lo tiene, protegido), aviso de duplicados, búsqueda y alcance por Estaca |
 | Actividades | ✅ Listo | Asignaciones, checklist, estados y presupuesto derivado |
 | Usuarios (CRUD) | ✅ Listo | Con reglas anti escalada de privilegios |
-| Participantes y asistencia | ✅ Asistencia lista | Registro por sesión, historial e instantáneas agregadas; migración de datos pendiente |
+| Participantes y asistencia | ✅ Asistencia lista | Solo participantes (no voluntarios ni directiva); confirmados y asistencia real por sesión, historial, listados como los PDF e instantáneas agregadas; migración de datos pendiente |
 | Finanzas y proveedores | ✅ Listo | Transacciones, resumen SQL, CSV y cotizaciones |
-| Reuniones, acuerdos y tareas | ✅ Listo | Alcance por Estaca; Trello sin configurar informa `fallida` |
+| Reuniones, acuerdos y tareas | ✅ Listo | Reuniones solo del comité (asistentes, quien preside y responsables de acuerdos son de la Presidencia); alcance por Estaca; Trello sin configurar informa `fallida` |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
 | Auditoría persistente | ✅ Listo | Eventos de autenticación, personas y usuarios; consulta para admin y presidenta |
 | Derechos ARCO y consentimiento | ✅ Listo | Registro histórico, solicitudes con plazo, alcance por Estaca y auditoría |
@@ -172,29 +172,29 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `POST` | `/api/v1/auth/logout` | Sesión | Cierra y revoca la sesión |
 | `GET` | `/api/v1/auth/me` | Sesión | Usuario actual |
 | `POST` | `/api/v1/auth/change-password` | Sesión | Cambia la contraseña y cierra las demás sesiones |
-| `GET` | `/api/v1/estacas` | `admin`, `presidenta`, `secretaria` | Lista las Estacas activas |
-| `POST` | `/api/v1/estacas` | `admin`, `presidenta`, `secretaria` | Crea una Estaca |
-| `GET` | `/api/v1/estacas/:id` | `admin`, `presidenta`, `secretaria` | Consulta una Estaca |
-| `PATCH` | `/api/v1/estacas/:id` | `admin`, `presidenta`, `secretaria` | Edita una Estaca |
-| `POST` | `/api/v1/estacas/:id/desactivar` | `admin`, `presidenta`, `secretaria` | Desactiva una Estaca |
-| `GET` | `/api/v1/barrios?estacaId=` | `admin`, `presidenta`, `secretaria` | Lista barrios activos |
-| `POST` | `/api/v1/barrios` | `admin`, `presidenta`, `secretaria` | Crea un barrio |
-| `PATCH` | `/api/v1/barrios/:id` | `admin`, `presidenta`, `secretaria` | Edita un barrio |
-| `POST` | `/api/v1/barrios/:id/desactivar` | `admin`, `presidenta`, `secretaria` | Desactiva un barrio |
+| `GET` | `/api/v1/estacas` | `admin`, `presidenta` | Lista las Estacas activas |
+| `POST` | `/api/v1/estacas` | `admin`, `presidenta` | Crea una Estaca |
+| `GET` | `/api/v1/estacas/:id` | `admin`, `presidenta` | Consulta una Estaca |
+| `PATCH` | `/api/v1/estacas/:id` | `admin`, `presidenta` | Edita una Estaca |
+| `POST` | `/api/v1/estacas/:id/desactivar` | `admin`, `presidenta` | Desactiva una Estaca |
+| `GET` | `/api/v1/barrios?estacaId=` | `admin`, `presidenta` | Lista barrios activos |
+| `POST` | `/api/v1/barrios` | `admin`, `presidenta` | Crea un barrio |
+| `PATCH` | `/api/v1/barrios/:id` | `admin`, `presidenta` | Edita un barrio |
+| `POST` | `/api/v1/barrios/:id/desactivar` | `admin`, `presidenta` | Desactiva un barrio |
 | `GET` | `/api/v1/catalogos?tipo=` | Sesión | Lista elementos de catálogo activos |
-| `POST` | `/api/v1/catalogos` | `admin`, `presidenta`, `secretaria` | Crea un elemento de catálogo |
-| `PATCH` | `/api/v1/catalogos/:id` | `admin`, `presidenta`, `secretaria` | Edita un elemento de catálogo |
-| `GET` | `/api/v1/personas?q=&estacaId=&barrioId=&perfil=&activo=&page=&limit=` | Sesión; voluntario solo ficha propia | Busca y pagina personas; DNI siempre enmascarado |
+| `POST` | `/api/v1/catalogos` | `admin`, `presidenta` | Crea un elemento de catálogo |
+| `PATCH` | `/api/v1/catalogos/:id` | `admin`, `presidenta` | Edita un elemento de catálogo |
+| `GET` | `/api/v1/personas?q=&estacaId=&barrioId=&perfil=&activo=&page=&limit=` | Sesión; voluntario solo ficha propia | Busca y pagina personas; el DNI (solo de la Presidencia) siempre enmascarado |
 | `GET` | `/api/v1/personas/:id` | Sesión; voluntario solo ficha propia | Consulta una persona y sus perfiles |
 | `POST`, `GET`, `DELETE` | `/api/v1/personas/:id/foto` | Lectura: editores y voluntario de su ficha; escritura: editores con alcance de Estaca | Sube multipart (campo `foto`, JPEG/PNG/WebP hasta 2 MB), entrega bytes privados o elimina la foto |
-| `POST` | `/api/v1/personas/:id/revelar-documento` | `admin`, `presidenta`, `secretaria` | Revela el DNI completo con motivo obligatorio, auditoría persistente y límite de 30 por usuario/hora |
+| `POST` | `/api/v1/personas/:id/revelar-documento` | `admin`, `presidenta` | Revela el DNI completo (solo existe para la Presidencia) con motivo obligatorio, auditoría persistente y límite de 30 por usuario/hora |
 | `POST` | `/api/v1/personas` | Roles de edición | Crea una persona |
 | `PATCH` | `/api/v1/personas/:id` | Roles de edición | Edita una persona |
 | `POST` | `/api/v1/personas/:id/desactivar` | Roles de edición | Desactiva una persona |
 | `PUT` | `/api/v1/personas/:id/perfil-participante` | Roles de edición | Guarda perfil participante |
 | `DELETE` | `/api/v1/personas/:id/perfil-participante` | Roles de edición | Quita perfil participante |
 | `PUT` | `/api/v1/personas/:id/perfil-voluntario` | Roles de edición | Guarda perfil voluntario |
-| `GET` | `/api/v1/comite` · `POST` `/api/v1/comite` | Sesión · `admin`, `presidenta`, `secretaria` | Los cargos del comité se asignan **solo** por el comité (valida cargo, territorio, fechas y exclusividad); la ficha de la persona los lista |
+| `GET` | `/api/v1/comite` · `POST` `/api/v1/comite` | Sesión · `admin`, `presidenta` | Los cargos del comité se asignan **solo** por el comité (valida cargo, territorio, fechas y exclusividad); la ficha de la persona los lista |
 | `GET` | `/api/v1/auditoria?actorId=&accion=&entidad=&desde=&hasta=&page=&limit=` | `admin`, `presidenta` | Consulta paginada de eventos de auditoría (máx. 100) |
 | `GET` | `/api/v1/actividades?estacaId=&estado=&desde=&hasta=&page=&limit=` | Sesión | Lista actividades visibles y su presupuesto |
 | `GET` | `/api/v1/actividades/:id` | Sesión | Consulta actividad, asignaciones y checklist |
@@ -204,8 +204,9 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `PUT` | `/api/v1/actividades/:id/asignaciones` | Roles de edición | Reemplaza personas asignadas |
 | `PUT` | `/api/v1/actividades/:id/checklist` | Roles de edición | Reemplaza el checklist |
 | `POST` | `/api/v1/actividades/:id/estado` | Roles de edición | Cambia el estado según las transiciones permitidas |
-| `PUT` | `/api/v1/actividades/:id/sesiones/:fecha/asistencia` | Roles de edición | Reemplaza los registros de una sesión |
+| `PUT` | `/api/v1/actividades/:id/sesiones/:fecha/asistencia` | Roles de edición | Reemplaza los registros de una sesión; solo personas con perfil de participante y marca quién confirmó |
 | `GET` | `/api/v1/actividades/:id/sesiones/:fecha/asistencia` | Centro, coordinador y lectura | Consulta la sesión |
+| `GET` | `/api/v1/actividades/:id/sesiones/:fecha/listado?tipo=confirmados\|asistencia` | Roles de edición | Listado Confirmaron / Asistencia real con nombre, celular, fecha de nacimiento, miembro, edad, Estaca y barrio |
 | `POST` | `/api/v1/actividades/:id/sesiones/:fecha/reporte` | Roles de edición | Guarda una instantánea agregada por barrio |
 | `GET` | `/api/v1/reportes-asistencia` | Centro, coordinador y lectura | Lista reportes visibles |
 | `GET` | `/api/v1/personas/:id/asistencia` | Sesión; voluntario solo su historial | Historial y conteo de asistencia |
@@ -216,20 +217,20 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `PUT` | `/api/v1/proveedores/:id/cotizaciones` | Roles de Centro | Reemplaza cotizaciones |
 | `GET`, `POST` | `/api/v1/reuniones` | Sesión para leer; roles de edición para crear | Lista o crea reuniones |
 | `GET`, `PATCH`, `DELETE` | `/api/v1/reuniones/:id` | Sesión para leer; roles de edición para escribir | Consulta, edita o elimina una reunión |
-| `PUT` | `/api/v1/reuniones/:id/asistentes` | Roles de edición | Reemplaza asistentes del padrón |
-| `GET`, `POST` | `/api/v1/reuniones/:id/acuerdos` | Sesión para leer; roles de edición para crear | Lista o crea acuerdos con responsable del padrón |
+| `PUT` | `/api/v1/reuniones/:id/asistentes` | Roles de edición | Reemplaza asistentes; solo integrantes de la Presidencia |
+| `GET`, `POST` | `/api/v1/reuniones/:id/acuerdos` | Sesión para leer; roles de edición para crear | Lista o crea acuerdos con responsable de la Presidencia |
 | `PATCH` | `/api/v1/reuniones/:id/acuerdos/:acuerdoId` | Roles de edición | Edita un acuerdo |
 | `POST` | `/api/v1/reuniones/:id/acuerdos/:acuerdoId/crear-tarea` | Roles de edición | Crea una tarea vinculada, una sola vez |
 | `GET`, `POST` | `/api/v1/tareas` | Sesión para leer; roles de edición para crear | Lista o crea tareas |
 | `GET`, `PATCH`, `DELETE` | `/api/v1/tareas/:id` | Sesión para leer; roles de edición para escribir | Consulta, edita o elimina una tarea |
 | `POST` | `/api/v1/tareas/:id/sincronizar` | Roles de edición | Intenta sincronizar y devuelve el estado real |
 | `GET`, `POST` | `/api/v1/privacidad/personas/:personaId/consentimientos` | Centro gestiona; coordinador lee su Estaca | Consulta y registra consentimiento por finalidad, versión y canal |
-| `POST` | `/api/v1/privacidad/consentimientos/:id/revocar` | `admin`, `presidenta`, `secretaria` | Revoca sin borrar el historial |
+| `POST` | `/api/v1/privacidad/consentimientos/:id/revocar` | `admin`, `presidenta` | Revoca sin borrar el historial |
 | `GET` | `/api/v1/privacidad/solicitudes[/:id]` | Centro; coordinador solo su Estaca | Consulta solicitudes y plazos |
-| `POST` | `/api/v1/privacidad/personas/:personaId/solicitudes` | `admin`, `presidenta`, `secretaria` | Registra solicitud ARCO |
-| `POST` | `/api/v1/privacidad/solicitudes/:id/asignar` | `admin`, `presidenta`, `secretaria` | Asigna responsable y pasa a en proceso |
-| `POST` | `/api/v1/privacidad/solicitudes/:id/resolver` o `/rechazar` | `admin`, `presidenta`, `secretaria` | Finaliza con motivo |
-| `GET` | `/api/v1/privacidad/solicitudes/:id/acceso` | `admin`, `presidenta`, `secretaria` | Entrega datos con DNI enmascarado y audita el acceso |
+| `POST` | `/api/v1/privacidad/personas/:personaId/solicitudes` | `admin`, `presidenta` | Registra solicitud ARCO |
+| `POST` | `/api/v1/privacidad/solicitudes/:id/asignar` | `admin`, `presidenta` | Asigna responsable y pasa a en proceso |
+| `POST` | `/api/v1/privacidad/solicitudes/:id/resolver` o `/rechazar` | `admin`, `presidenta` | Finaliza con motivo |
+| `GET` | `/api/v1/privacidad/solicitudes/:id/acceso` | `admin`, `presidenta` | Entrega datos con DNI enmascarado y audita el acceso |
 
 Las reuniones y tareas se filtran por Estaca; las del Centro son de solo lectura para roles de Estaca.
 Una tarea independiente indica `estacaId` al crearse. Cumplir un acuerdo y completar su tarea son
@@ -247,7 +248,12 @@ curl -c cookies.txt -H "content-type: application/json" -H "origin: http://local
 curl -b cookies.txt http://localhost:4001/api/v1/auth/me
 ```
 
-**Roles:** `admin` · `presidenta` · `secretaria` · `direccion` · `coordinador` · `voluntario` · `lectura`.
+**Roles:** `admin` · `presidenta` · `vicepresidente` · `coordinador` · `voluntario` · `lectura`.
+
+La presidenta tiene todo el poder; los demás integrantes de la Presidencia son vicepresidentes (los roles internos
+rotan y no se reflejan en el sistema). `admin` y `presidenta` administran: usuarios, catálogos, Estacas y barrios,
+cargos de la Presidencia, documento y privacidad. El `vicepresidente` opera en todas las Estacas (personas,
+actividades, asistencia, finanzas, proveedores, reuniones, tareas e integraciones) y consulta privacidad, pero no administra.
 
 ## ⚙️ Configuración
 
@@ -292,6 +298,14 @@ El módulo `proteccion-datos` ofrece cifrado AES-256-GCM del DNI, índice ciego 
 `DOCUMENT_PEPPER` y enmascarado `****1234`. El texto cifrado usa el formato
 `v1:<nonce>:<tag>:<cipher>`; cada cifrado usa un nonce aleatorio. Los módulos que almacenen DNI
 deben usar este puerto y restringir el acceso al valor descifrado.
+
+El documento es opcional y solo lo tienen los miembros de la Presidencia (cargos de Centro): se registra
+al asignar el cargo (`POST /api/v1/comite` con `dni`), se borra solo cuando la persona se queda sin cargo
+activo de Centro y ambos eventos quedan en la auditoría. Participantes y voluntarios no tienen DNI.
+
+La Presidencia del Centro JAS solo tiene dos cargos de Centro: Presidenta y Vicepresidente (los roles internos
+rotan y no se reflejan en el sistema). Quien deja la Presidencia pasa a ser voluntario activo, sin perder su ficha.
+`GET /api/v1/comite?alcance=centro` lista la Presidencia y `alcance=estaca|barrio` los líderes JAS por Estaca y barrio.
 
 **Pendiente:** política de retención. Ver la [hoja de ruta](#-hoja-de-ruta).
 
@@ -360,7 +374,7 @@ carga de archivos separada y no se copian como si fueran claves privadas.
 | `pnpm run db:migrate` | Aplica migraciones |
 | `pnpm run openapi:export` | Regenera `openapi/openapi.json` |
 | `pnpm run auth:create-admin` | Crea el primer administrador |
-| `pnpm run db:seed:demo` | Carga datos **sintéticos** de demostración (16 personas, 6 actividades, finanzas, reuniones, tareas y un usuario por rol). Idempotente; requiere `db:seed:estructura` y `db:seed:cargos` antes. Se niega a correr en producción o contra una BD no local (`--permitir-remoto` para forzarlo) |
+| `pnpm run db:seed:demo` | Carga datos **sintéticos** de demostración (20 personas en las 7 Estacas, 6 actividades, finanzas, reuniones, tareas y un usuario por rol). Idempotente; requiere `db:seed:estructura` y `db:seed:cargos` antes. Se niega a correr en producción o contra una BD no local (`--permitir-remoto` para forzarlo) |
 | `pnpm run db:seed:demo --limpiar` | Elimina solo lo que creó el seed de demostración |
 
 El CI ejecuta lint, tipos, pruebas, build y comprueba que `openapi/openapi.json` esté al día.

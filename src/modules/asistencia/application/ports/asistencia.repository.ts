@@ -1,5 +1,5 @@
 import type { StakeScope } from '../../../auth/domain/auth.domain'
-import type { AsistenciaGuardada, RegistroAsistencia, ReporteAsistencia } from '../../domain/asistencia'
+import type { AsistenciaGuardada, ListadoSesion, RegistroAsistencia, ReporteAsistencia, TipoListado } from '../../domain/asistencia'
 
 export abstract class AsistenciaRepository {
   abstract actividad(id: string, scope: StakeScope): Promise<{ estacaId: string | null } | null>
@@ -8,6 +8,7 @@ export abstract class AsistenciaRepository {
   abstract reemplazar(actividadId: string, fecha: string, registros: RegistroAsistencia[],
     actorId: string, scope: StakeScope): Promise<boolean>
   abstract sesion(actividadId: string, fecha: string, scope: StakeScope): Promise<AsistenciaGuardada[]>
+  abstract listado(actividadId: string, fecha: string, tipo: TipoListado, scope: StakeScope): Promise<ListadoSesion>
   abstract generarReporte(actividadId: string, fecha: string, notas: string | null,
     actorId: string, scope: StakeScope): Promise<ReporteAsistencia | null>
   abstract reportes(filtro: { actividadId?: string; page: number; limit: number }, scope: StakeScope):

@@ -4,8 +4,7 @@ import { DomainError } from '../../../common/domain-error'
 export const USER_ROLES = [
   'admin',
   'presidenta',
-  'secretaria',
-  'direccion',
+  'vicepresidente',
   'coordinador',
   'voluntario',
   'lectura'
@@ -13,7 +12,7 @@ export const USER_ROLES = [
 export type UserRole = (typeof USER_ROLES)[number]
 
 // Alcance por Estaca: los roles de Centro ven todas las Estacas; los demás, solo la suya.
-export const CENTER_ROLES: readonly UserRole[] = ['admin', 'presidenta', 'secretaria', 'direccion']
+export const CENTER_ROLES: readonly UserRole[] = ['admin', 'presidenta', 'vicepresidente']
 export const STAKE_ROLES: readonly UserRole[] = ['coordinador', 'voluntario', 'lectura']
 export const isStakeRole = (role: UserRole) => STAKE_ROLES.includes(role)
 

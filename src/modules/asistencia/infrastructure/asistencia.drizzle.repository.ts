@@ -1,17 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
-import { activities, attendance, attendanceReports, people, users } from '../../../database/schema'
+import {
+  activities, attendance, attendanceReports, participantProfiles, people, stakes, users, wards
+} from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
-import { PersonaInvalida, type DesgloseBarrio, type RegistroAsistencia,
-  type ReporteAsistencia } from '../domain/asistencia'
+import { PersonaInvalida, PersonaNoParticipante, type DesgloseBarrio, type RegistroAsistencia,
+  type ReporteAsistencia, type TipoListado } from '../domain/asistencia'
 import { AsistenciaRepository } from '../application/ports/asistencia.repository'
 
 type ReportRow = typeof attendanceReports.$inferSelect
 const mapReporte = (fila: ReportRow): ReporteAsistencia => ({
   id: fila.id, actividadId: fila.activityId, fecha: fila.sessionDate,
-  esperados: fila.totalExpected, presentes: fila.totalPresent,
+  esperados: fila.totalExpected, presentes: fila.totalPresent, confirmados: fila.totalConfirmed,
   porcentaje: fila.attendancePercentage, porBarrio: fila.wardBreakdown as DesgloseBarrio[],
   notas: fila.notes, generadoEn: fila.createdAt
 })
@@ -54,11 +56,14 @@ export class AsistenciaDrizzleRepository extends AsistenciaRepository {
         .from(people).where(and(inArray(people.id, ids), eq(people.isActive, true),
           isNull(people.anonymizedAt), stakeFilter(people.stakeId, scope))) : []
       if (personas.length !== ids.length) throw new PersonaInvalida()
+      const participantes = ids.length ? await tx.select({ id: participantProfiles.personId })
+        .from(participantProfiles).where(inArray(participantProfiles.personId, ids)) : []
+      if (participantes.length !== ids.length) throw new PersonaNoParticipante()
       const barrios = new Map(personas.map((p) => [p.id, p.barrioId]))
       await tx.delete(attendance).where(and(eq(attendance.activityId, id), eq(attendance.sessionDate, fecha)))
       if (registros.length) await tx.insert(attendance).values(registros.map((r) => ({
         activityId: id, personId: r.personaId, sessionDate: fecha, wardId: barrios.get(r.personaId) ?? null,
-        status: r.estado, notes: r.notas, recordedBy: actorId
+        status: r.estado, confirmed: r.confirmado, notes: r.notas, recordedBy: actorId
       })))
       return true
     })
@@ -66,7 +71,7 @@ export class AsistenciaDrizzleRepository extends AsistenciaRepository {
 
   async sesion(id: string, fecha: string, scope: StakeScope) {
     const filas = await this.db.select({ personaId: attendance.personId, estado: attendance.status,
-      notas: attendance.notes, barrioId: attendance.wardId }).from(attendance)
+      confirmado: attendance.confirmed, notas: attendance.notes, barrioId: attendance.wardId }).from(attendance)
       .innerJoin(activities, eq(attendance.activityId, activities.id))
       .innerJoin(people, eq(attendance.personId, people.id))
       .where(and(eq(attendance.activityId, id), eq(attendance.sessionDate, fecha),
@@ -85,18 +90,40 @@ export class AsistenciaDrizzleRepository extends AsistenciaRepository {
       if (!actividad) return null
       const condicion = and(eq(attendance.activityId, id), eq(attendance.sessionDate, fecha))
       const [totales] = await tx.select({ esperados: count(),
-        presentes: sql<number>`coalesce(sum(${presente}), 0)::integer`, porcentaje })
+        presentes: sql<number>`coalesce(sum(${presente}), 0)::integer`,
+        confirmados: sql<number>`coalesce(sum(case when ${attendance.confirmed} then 1 else 0 end), 0)::integer`,
+        porcentaje })
         .from(attendance).where(condicion)
       const grupos = await tx.select({ barrioId: attendance.wardId, esperados: count(),
         presentes: sql<number>`coalesce(sum(${presente}), 0)::integer`, porcentaje })
         .from(attendance).where(condicion).groupBy(attendance.wardId)
         .orderBy(asc(attendance.wardId))
       const [fila] = await tx.insert(attendanceReports).values({ activityId: id, sessionDate: fecha,
-        totalExpected: totales.esperados, totalPresent: totales.presentes,
+        totalExpected: totales.esperados, totalPresent: totales.presentes, totalConfirmed: totales.confirmados,
         attendancePercentage: totales.porcentaje, wardBreakdown: grupos, notes: notas,
         generatedBy: actorId }).returning()
       return mapReporte(fila)
     })
+  }
+
+  // Mismas columnas que los PDF de Confirmados y de Asistencia real del Centro JAS.
+  async listado(id: string, fecha: string, tipo: TipoListado, scope: StakeScope) {
+    const sesion = and(eq(attendance.activityId, id), eq(attendance.sessionDate, fecha),
+      stakeFilter(people.stakeId, scope))
+    const filas = await this.db.select({ nombre: people.fullName, celular: people.phone,
+      fechaNacimiento: people.birthDate, miembro: participantProfiles.isMember,
+      edad: sql<number | null>`extract(year from age(${people.birthDate}))::integer`,
+      estaca: stakes.name, barrio: wards.name, confirmado: attendance.confirmed, estado: attendance.status })
+      .from(attendance).innerJoin(people, eq(attendance.personId, people.id))
+      .innerJoin(participantProfiles, eq(participantProfiles.personId, people.id))
+      .innerJoin(stakes, eq(people.stakeId, stakes.id)).leftJoin(wards, eq(people.wardId, wards.id))
+      .where(sesion).orderBy(asc(people.fullName), asc(people.id))
+    const asistio = (f: { estado: string }) => f.estado === 'Presente' || f.estado === 'Tarde'
+    const elegidas = filas.filter((f) => tipo === 'confirmados' ? f.confirmado : asistio(f))
+    return { actividadId: id, fecha, tipo, confirmaron: filas.filter((f) => f.confirmado).length,
+      asistenciaReal: filas.filter(asistio).length, enEsteReporte: elegidas.length,
+      filas: elegidas.map(({ nombre, celular, fechaNacimiento, miembro, edad, estaca, barrio }) =>
+        ({ nombre, celular, fechaNacimiento, miembro, edad, estaca, barrio })) }
   }
 
   async reportes(filtro: { actividadId?: string; page: number; limit: number }, scope: StakeScope) {

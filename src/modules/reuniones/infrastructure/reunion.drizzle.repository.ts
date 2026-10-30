@@ -1,8 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, gte, inArray, isNull, lte } from 'drizzle-orm'
+import { and, asc, count, eq, exists, gte, inArray, isNull, lte } from 'drizzle-orm'
 import { contieneTexto } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
-import { agreements, catalogItems, meetingAttendees, meetings, people, stakes, tasks } from '../../../database/schema'
+import {
+  agreements, catalogItems, leaderAssignments, leadershipPositions, meetingAttendees, meetings, people, stakes, tasks
+} from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import { ReunionRepository, type DatosAcuerdo, type DatosReunion,
@@ -158,11 +160,15 @@ export class ReunionDrizzleRepository extends ReunionRepository {
       return { tareaId: t.id }
     })
   }
-  async personasValidas(ids: string[], estacaId: string | null) {
+  async integrantesValidos(ids: string[], estacaId: string | null) {
     if (!ids.length) return true
+    const enPresidencia = exists(this.db.select({ id: leaderAssignments.id }).from(leaderAssignments)
+      .innerJoin(leadershipPositions, eq(leaderAssignments.positionId, leadershipPositions.id))
+      .where(and(eq(leaderAssignments.personId, people.id), eq(leaderAssignments.isActive, true),
+        eq(leadershipPositions.scope, 'centro'), eq(leadershipPositions.isActive, true))))
     const [fila] = await this.db.select({ total: count() }).from(people)
       .where(and(inArray(people.id, ids), eq(people.isActive, true), isNull(people.anonymizedAt),
-        estacaId ? eq(people.stakeId, estacaId) : undefined))
+        enPresidencia, estacaId ? eq(people.stakeId, estacaId) : undefined))
     return fila.total === new Set(ids).size
   }
   async tipoValido(id: string) {

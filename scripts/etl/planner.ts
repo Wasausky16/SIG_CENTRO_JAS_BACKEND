@@ -3,7 +3,7 @@ import type { DocumentProtector } from '../../src/modules/proteccion-datos/appli
 import { choice, date, list, money, plain, SOURCE_TABLES, type Operation, type Report, type Row, type Source } from './types'
 
 const PARTICIPANT = ['Activo', 'Menos Activo', 'Investigador', 'Nuevo Ingreso', 'Graduado']
-const VOLUNTEER = ['Activo', 'En Pausa', 'Inactivo']
+const VOLUNTEER = ['Activo', 'Inactivo']
 const ACTIVITY = ['Planificada', 'En Curso', 'Finalizada', 'Cancelada']
 const ATTENDANCE = ['Presente', 'Tarde', 'Ausente', 'Justificado']
 const PAYMENT = ['Transferencia Bancaria', 'Billetera Digital', 'Efectivo', 'Tarjeta']
@@ -95,7 +95,7 @@ export function plan(source: Source, target: Record<string, Row[]>, docs: Map<st
       operations.push({ table: 'people', values: {
         id, full_name: name, document_number_encrypted: protector.encrypt(dni),
         document_number_hash: hash, phone: plain(row.phone), email: plain(row.email),
-        birth_date: date(row.birth_date), address: plain(row.address), stake_id: stake,
+        birth_date: date(row.birth_date), stake_id: stake,
         ward_id: barrio, notes, emergency_contact_name: plain(emergency.name),
         emergency_contact_phone: plain(emergency.phone)
       } })
@@ -108,17 +108,16 @@ export function plan(source: Source, target: Record<string, Row[]>, docs: Map<st
     const status = choice(row.status, PARTICIPANT)
     if (!status) { reject('jas_participants', row, 'estado_invalido'); continue }
     const id = person('jas_participants', row, row.dni, 'participant')
-    if (id) add('participant_profiles', id, { person_id: id, status, talents: list(row.talents_skills) }, 'jas_participants', String(row.id))
+    if (id) add('participant_profiles', id, { person_id: id, is_member: true, talents: list(row.talents_skills) }, 'jas_participants', String(row.id))
     if (id && plain(row.photo_url)) reject('jas_participants', row, 'foto_url_sin_objeto_privado')
   }
   for (const row of source.volunteers) {
     const status = choice(row.status, VOLUNTEER)
     const area = cat('volunteer_area', row.area)
-    const role = cat('volunteer_role', row.role)
-    if (!status || (row.area != null && !area) || (row.role != null && !role)) { reject('volunteers', row, 'catalogo_sin_equivalencia'); continue }
+    if (!status || (row.area != null && !area)) { reject('volunteers', row, 'catalogo_sin_equivalencia'); continue }
     const id = person('volunteers', row, row.dni, 'volunteer')
-    if (id) add('volunteer_profiles', id, { person_id: id, status, area_id: area, role_id: role,
-      skills: list(row.skills), availability: plain(row.availability), joined_on: date(row.joined_date) }, 'volunteers', String(row.id))
+    if (id) add('volunteer_profiles', id, { person_id: id, status, area_id: area,
+      skills: list(row.skills), joined_on: date(row.joined_date) }, 'volunteers', String(row.id))
     if (id && plain(row.avatar_url)) reject('volunteers', row, 'foto_url_sin_objeto_privado')
   }
   const positions = new Map(target.leadership_positions.map((r) => [String(r.name).toLowerCase(), String(r.id)]))
@@ -136,7 +135,7 @@ export function plan(source: Source, target: Record<string, Row[]>, docs: Map<st
     if (!position) {
       position = randomUUID()
       positions.set(role.toLowerCase(), position)
-      operations.push({ table: 'leadership_positions', values: { id: position, name: role, scope: scopeForRole(role), authority_level: row.authority_level } })
+      operations.push({ table: 'leadership_positions', values: { id: position, name: role, scope: scopeForRole(role) } })
     }
     add('leader_assignments', id, { id, person_id: personId, position_id: position,
       stake_id: stake, ward_id: ward(row.barrio), is_active: row.is_active !== false }, 'stake_leaders')
@@ -154,7 +153,7 @@ export function plan(source: Source, target: Record<string, Row[]>, docs: Map<st
     add('activities', id, { id, code: row.code, title: row.title, description: row.description,
       type_id: type, stake_id: stake, start_date: date(row.start_date), end_date: date(row.end_date),
       location: row.location, status, budget_estimated: row.budget_estimated,
-      target_beneficiaries: row.target_beneficiaries, objectives: row.objectives, approvals: row.approvals,
+      target_attendance: row.target_beneficiaries, objectives: row.objectives,
       created_at: row.created_at, updated_at: row.updated_at }, 'activities')
     for (const item of items) {
       const existing = target.activity_checklist_items.find((r) => r.activity_id === id && r.position === item.position)

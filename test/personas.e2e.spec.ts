@@ -6,6 +6,7 @@ import { configureApp } from '../src/bootstrap'
 import { PasswordHasher, SessionRepository, UserRepository } from '../src/modules/auth/application/ports/auth.ports'
 import type { UserRole } from '../src/modules/auth/domain/auth.domain'
 import { BcryptPasswordHasher } from '../src/modules/auth/infrastructure/security.adapters'
+import { DocumentProtector } from '../src/modules/proteccion-datos/application/ports/document-protector'
 import { PersonaRepository } from '../src/modules/personas/application/ports/persona.repository'
 import { GestionarPersonas } from '../src/modules/personas/application/gestionar-personas.use-case'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
@@ -19,7 +20,7 @@ const B = '22222222-2222-4222-8222-222222222222'
 const BARRIO_A = '33333333-3333-4333-8333-333333333333'
 const BARRIO_B = '44444444-4444-4444-8444-444444444444'
 const AREA = '55555555-5555-4555-8555-555555555555'
-const ROL = '66666666-6666-4666-8666-666666666666'
+const OTRA_AREA = '66666666-6666-4666-8666-666666666666'
 const CARGO = '77777777-7777-4777-8777-777777777777'
 const ORIGEN = 'http://localhost:4000'
 const CLAVE = 'clave-sintetica-segura-1'
@@ -36,7 +37,7 @@ describe('personas (HTTP)', () => {
     posiciones: jest.fn(async () => []),
     posicion: jest.fn(async (posicionId: string) => posicionId === CARGO
       ? { id: CARGO, nombre: 'Cargo sintético', alcance: 'estaca', exclusiva: false } : null),
-    persona: jest.fn(async () => ({ estacaId: A, activo: true })),
+    persona: jest.fn(async () => ({ estacaId: A, activo: true, tieneDocumento: false })),
     cargo: jest.fn(async () => null),
     barrioValido: jest.fn(async () => true),
     crear: jest.fn(async (datos: { personaId: string; positionId: string; estacaId: string }) => ({
@@ -52,8 +53,10 @@ describe('personas (HTTP)', () => {
     cookie?: string, payload?: object) => app.inject({
       method, url, headers: { origin: ORIGEN, ...(cookie ? { cookie } : {}) }, payload
     })
-  const crear = (dni: string, nombreCompleto: string, estacaId = A, barrioId: string | null = BARRIO_A) => ({
-    dni, nombreCompleto, estacaId, barrioId, telefono: '900000001', correo: 'persona@example.test'
+  let secuencia = 0
+  const crear = (nombreCompleto: string, estacaId = A, barrioId: string | null = BARRIO_A) => ({
+    nombreCompleto, estacaId, barrioId, telefono: `90000${String(++secuencia).padStart(4, '0')}`,
+    correo: 'persona@example.test'
   })
   const sinSecretos = (body: string) => {
     expect(body).not.toMatch(/documentoCifrado|passwordHash|dniCifrado|dniIndice/)
@@ -63,7 +66,7 @@ describe('personas (HTTP)', () => {
   beforeAll(async () => {
     personas.estacas.add(A); personas.estacas.add(B)
     personas.barrios.set(BARRIO_A, A); personas.barrios.set(BARRIO_B, B)
-    personas.catalogos.set(AREA, 'volunteer_area'); personas.catalogos.set(ROL, 'volunteer_role')
+    personas.areas.add(AREA)
     personas.posiciones.add(CARGO)
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(UserRepository).useValue(usuarios)
@@ -119,27 +122,18 @@ describe('personas (HTTP)', () => {
     expect((await pedir('GET', '/api/v1/personas', cookies.admin)).statusCode).toBe(200)
   })
 
-  it('cifra, enmascara, busca por índice, pagina y protege duplicados', async () => {
-    const uno = await pedir('POST', '/api/v1/personas', cookies.admin, crear('10000001', 'Persona Uno'))
+  it('registra personas sin documento, busca por nombre y pagina', async () => {
+    const uno = await pedir('POST', '/api/v1/personas', cookies.admin, crear('Persona Uno'))
     expect(uno.statusCode).toBe(201)
     sinSecretos(uno.body)
-    expect(uno.json().dni).toBe('****0001')
-    expect(JSON.stringify(uno.json())).not.toContain('10000001')
+    expect(uno.json()).toMatchObject({ dni: null, tipoDocumento: null, posiblesDuplicados: [] })
     const id: string = uno.json().id
-    const cifrado = personas.datos.find((p) => p.id === id)!
-    expect(cifrado.dniCifrado).toMatch(/^v1:/)
-    expect(cifrado.dniCifrado).not.toContain('10000001')
-    expect(cifrado.dniIndice).toMatch(/^[0-9a-f]{64}$/)
+    const guardada = personas.datos.find((p) => p.id === id)!
+    expect(guardada).toMatchObject({ dniCifrado: null, dniIndice: null, tipoDocumento: null })
     const dos = await pedir('POST', '/api/v1/personas', cookies.admin,
-      crear('10000002', 'Persona Dos', B, BARRIO_B))
+      crear('Persona Dos', B, BARRIO_B))
     expect(dos.statusCode).toBe(201)
     sinSecretos(dos.body)
-    const duplicado = await pedir('POST', '/api/v1/personas', cookies.admin, crear('10000001', 'Otra Persona'))
-    expect(duplicado.statusCode).toBe(409)
-    expect(JSON.stringify(duplicado.json())).not.toContain(id)
-    const busqueda = await pedir('GET', '/api/v1/personas?q=10000001', cookies.admin)
-    sinSecretos(busqueda.body)
-    expect(busqueda.json().items.map((p: { id: string }) => p.id)).toEqual([id])
     const nombre = await pedir('GET', '/api/v1/personas?q=persona&limit=1', cookies.admin)
     expect(nombre.json()).toMatchObject({ total: 2, limit: 1 })
     expect(nombre.json().items).toHaveLength(1)
@@ -149,7 +143,7 @@ describe('personas (HTTP)', () => {
     const fichaLectura = await pedir('GET', `/api/v1/personas/${id}`, cookies.lectura)
     sinSecretos(fichaLectura.body)
     expect(fichaLectura.json())
-      .toMatchObject({ dni: '****0001', telefono: '****', correo: '****', direccion: null })
+      .toMatchObject({ dni: null, telefono: '****', correo: '****' })
     ids.personaA = id
     ids.personaB = dos.json().id
   })
@@ -164,7 +158,7 @@ describe('personas (HTTP)', () => {
     expect((await pedir('PATCH', `/api/v1/personas/${b}`, cookies.coordinador,
       { nombreCompleto: 'Intento' })).statusCode).toBe(404)
     expect((await pedir('POST', '/api/v1/personas', cookies.coordinador,
-      crear('10000003', 'Persona Ajena', B, BARRIO_B))).statusCode).toBe(403)
+      crear('Persona Ajena', B, BARRIO_B))).statusCode).toBe(403)
     expect((await pedir('PATCH', `/api/v1/personas/${a}`, cookies.coordinador,
       { estacaId: B, barrioId: BARRIO_B })).statusCode).toBe(403)
     personas.cuentas.set(ids.voluntario, a)
@@ -173,26 +167,41 @@ describe('personas (HTTP)', () => {
     expect((await pedir('GET', `/api/v1/personas/${b}`, cookies.voluntario)).statusCode).toBe(404)
   })
 
-  it('valida territorio, edita DNI, administra perfiles y desactiva', async () => {
+  it('valida territorio, rechaza el documento en el padrón, administra perfiles y desactiva', async () => {
     const id = ids.personaA
     expect((await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
       { fotoClave: '../archivo-ajeno.jpg' })).statusCode).toBe(400)
     expect((await pedir('POST', '/api/v1/personas', cookies.admin,
-      crear('10000004', 'Barrio Errado', A, BARRIO_B))).statusCode).toBe(400)
-    expect((await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
-      { dni: '10000002' })).statusCode).toBe(409)
+      crear('Barrio Errado', A, BARRIO_B))).statusCode).toBe(400)
+    // El documento solo se registra al asignar un cargo de la Presidencia (POST /comite).
+    expect((await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin, { dni: '10000002' })).statusCode).toBe(400)
+    expect((await pedir('POST', '/api/v1/personas', cookies.admin,
+      { ...crear('Con Documento'), dni: '10000002' })).statusCode).toBe(400)
     const editada = await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
-      { dni: '10000005', nombreCompleto: 'Persona Editada' })
+      { nombreCompleto: 'Persona Editada' })
     expect(editada.statusCode).toBe(200)
     sinSecretos(editada.body)
-    expect(editada.json().dni).toBe('****0005')
-    expect((await pedir('GET', '/api/v1/personas?q=10000005', cookies.admin)).json().total).toBe(1)
+    expect(editada.json().dni).toBeNull()
     expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-participante`, cookies.admin,
-      { estado: 'Activo', talentos: ['Música'] })).statusCode).toBe(200)
+      { esMiembro: true, talentos: ['Música'] })).statusCode).toBe(200)
     expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin,
-      { areaId: ROL, rolId: AREA })).statusCode).toBe(400)
+      { areaId: OTRA_AREA })).statusCode).toBe(400)
+    for (const invalido of [{ diasDisponibles: ['lunes', 'lunes'] }, { diasDisponibles: ['funday'] },
+      { estado: 'En Pausa' }, { rolId: AREA }]) {
+      expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin, invalido)).statusCode).toBe(400)
+    }
+    const voluntario = await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin,
+      { areaId: AREA, diasDisponibles: ['lunes', 'sabado'] })
+    expect(voluntario.statusCode).toBe(200)
+    expect(voluntario.json()).toMatchObject({ areaId: AREA, estado: 'Activo', diasDisponibles: ['lunes', 'sabado'] })
+    expect(voluntario.json().ingresoEn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(personas.reactivaciones.has(id)).toBe(false)
+    // Marcar Inactivo y volver a Activo a mano reinicia el plazo de inactividad (reactivación de hoy).
     expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin,
-      { areaId: AREA, rolId: ROL })).statusCode).toBe(200)
+      { areaId: AREA, estado: 'Inactivo' })).json().estado).toBe('Inactivo')
+    expect((await pedir('PUT', `/api/v1/personas/${id}/perfil-voluntario`, cookies.admin,
+      { areaId: AREA, estado: 'Activo' })).json().estado).toBe('Activo')
+    expect(personas.reactivaciones.get(id)).toBe(new Date().toISOString().slice(0, 10))
     // Los cargos se asignan solo por /comite (valida cargo, territorio y exclusividad); la ficha los lista.
     expect((await pedir('POST', '/api/v1/comite', cookies.admin,
       { personaId: id, positionId: crypto.randomUUID(), estacaId: A })).statusCode).toBe(404)
@@ -202,7 +211,7 @@ describe('personas (HTTP)', () => {
       iniciaEn: null, terminaEn: null, activo: true }])
     const detalle = await pedir('GET', `/api/v1/personas/${id}`, cookies.admin)
     sinSecretos(detalle.body)
-    expect(detalle.json()).toMatchObject({ participante: { estado: 'Activo' },
+    expect(detalle.json()).toMatchObject({ participante: { esMiembro: true },
       voluntario: { areaId: AREA }, cargos: [{ positionId: CARGO }] })
     expect((await pedir('GET', '/api/v1/personas?perfil=participante', cookies.admin)).json().total).toBe(1)
     expect((await pedir('DELETE', `/api/v1/personas/${id}/perfil-participante`, cookies.admin)).statusCode).toBe(204)
@@ -212,12 +221,24 @@ describe('personas (HTTP)', () => {
     expect(eventos.map((item) => item.action)).toEqual([
       'persona.creada', 'persona.editada', 'persona.editada', 'persona.desactivada'
     ])
-    expect(eventos[2].metadata).toEqual({ campos: ['nombreCompleto', 'dni'] })
-    expect(JSON.stringify(eventos)).not.toContain('10000005')
+    expect(eventos[2].metadata).toEqual({ campos: ['nombreCompleto'] })
   })
 
   it('revela el documento solo con sesión, rol, motivo y auditoría previa', async () => {
     const ruta = `/api/v1/personas/${ids.personaA}/revelar-documento`
+    const sinDocumento = await pedir('POST', ruta, cookies.admin, { motivo: 'Validación presencial de identidad' })
+    expect(sinDocumento.statusCode).toBe(404)
+    expect(sinDocumento.json().message).toBe('La persona no tiene documento registrado')
+    // Se simula una persona de la Presidencia: el documento llega por el módulo comité, protegido.
+    const protector = app.get(DocumentProtector)
+    Object.assign(personas.datos.find((p) => p.id === ids.personaA)!, { tipoDocumento: 'DNI',
+      dniCifrado: protector.encrypt('10000005', 'DNI'), dniIndice: protector.blindIndex('10000005', 'DNI') })
+    const ficha = await pedir('GET', `/api/v1/personas/${ids.personaA}`, cookies.admin)
+    sinSecretos(ficha.body)
+    expect(ficha.json()).toMatchObject({ dni: '****0005', tipoDocumento: 'DNI' })
+    expect(personas.datos.find((p) => p.id === ids.personaA)!.dniCifrado).toMatch(/^v1:/)
+    const porDocumento = await pedir('GET', '/api/v1/personas?q=10000005', cookies.admin)
+    expect(porDocumento.json().items.map((p: { id: string }) => p.id)).toEqual([ids.personaA])
     const motivo = 'Validación presencial de identidad'
     expect((await pedir('POST', ruta, undefined, { motivo })).statusCode).toBe(401)
     for (const rol of ['coordinador', 'voluntario', 'lectura']) {
@@ -267,38 +288,39 @@ describe('personas (HTTP)', () => {
     expect(limitada.body).not.toContain('10000005')
     expect(audit.items.filter((item) => item.action === 'persona.documento.revelado')).toHaveLength(30)
   })
-  it('admite carnet de extranjería y pasaporte sin pisar el tipo en ediciones parciales', async () => {
-    const ce = await pedir('POST', '/api/v1/personas', cookies.admin,
-      { ...crear('987654321', 'Persona Extranjera'), tipoDocumento: 'CE' })
-    expect(ce.statusCode).toBe(201)
-    sinSecretos(ce.body)
-    expect(ce.json()).toMatchObject({ tipoDocumento: 'CE', dni: '****4321' })
-    expect(JSON.stringify(ce.json())).not.toContain('987654321')
-    const id: string = ce.json().id
-    // El mismo número como DNI no es válido; como otro tipo es otra identidad, no un duplicado.
-    expect((await pedir('POST', '/api/v1/personas', cookies.admin,
-      { ...crear('987654321', 'Otra Persona'), tipoDocumento: 'CE' })).statusCode).toBe(409)
-    expect((await pedir('POST', '/api/v1/personas', cookies.admin,
-      crear('987654321', 'Sin Tipo'))).statusCode).toBe(400)
-    // Buscar por el documento completo encuentra a la persona.
-    expect((await pedir('GET', '/api/v1/personas?q=987654321', cookies.admin)).json().total).toBe(1)
-    // Un PATCH que no toca el documento conserva el tipo.
-    const editada = await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin, { nombreCompleto: 'Persona Extranjera Editada' })
-    expect(editada.statusCode).toBe(200)
-    expect(editada.json().tipoDocumento).toBe('CE')
-    // Cambiar a DNI con un número de 9 caracteres es inválido.
-    expect((await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin, { tipoDocumento: 'DNI' })).statusCode).toBe(400)
-    const pasaporte = await pedir('PATCH', `/api/v1/personas/${id}`, cookies.admin,
-      { tipoDocumento: 'PASAPORTE', dni: 'ab123456' })
-    expect(pasaporte.statusCode).toBe(200)
-    expect(pasaporte.json()).toMatchObject({ tipoDocumento: 'PASAPORTE', dni: '****3456' })
+  it('avisa de posibles duplicados sin bloquear el alta y sin salir del alcance', async () => {
+    const original = { ...crear('Rosa Vilca Mamani'), fechaNacimiento: '2000-05-20' }
+    const primera = await pedir('POST', '/api/v1/personas', cookies.admin, original)
+    expect(primera.json().posiblesDuplicados).toEqual([])
+    // Mismo nombre (sin importar mayúsculas) y fecha de nacimiento: aviso, pero el alta se crea.
+    const mismoNombre = await pedir('POST', '/api/v1/personas', cookies.admin,
+      { ...crear('ROSA VILCA MAMANI'), fechaNacimiento: '2000-05-20' })
+    expect(mismoNombre.statusCode).toBe(201)
+    expect(mismoNombre.json().posiblesDuplicados).toEqual([{ id: primera.json().id, nombreCompleto: 'Rosa Vilca Mamani' }])
+    // Mismo celular con otro nombre: también avisa.
+    const mismoCelular = await pedir('POST', '/api/v1/personas', cookies.admin,
+      { ...crear('Otra Persona'), telefono: original.telefono })
+    expect(mismoCelular.statusCode).toBe(201)
+    expect(mismoCelular.json().posiblesDuplicados.map((d: { id: string }) => d.id))
+      .toContain(primera.json().id)
+    // Mismo nombre sin fecha de nacimiento ni celular coincidente: no hay aviso.
+    const solonombre = await pedir('POST', '/api/v1/personas', cookies.admin, crear('Rosa Vilca Mamani'))
+    expect(solonombre.json().posiblesDuplicados).toEqual([])
+    // Un coordinador de otra Estaca no ve coincidencias fuera de su alcance.
+    const otraEstaca = await pedir('POST', '/api/v1/personas', cookies.admin,
+      { ...crear('Lucía Torres', B, BARRIO_B), telefono: '999000111' })
+    expect(otraEstaca.statusCode).toBe(201)
+    const dentroDeA = await pedir('POST', '/api/v1/personas', cookies.coordinador,
+      { ...crear('Otra Lucía'), telefono: '999000111' })
+    expect(dentroDeA.statusCode).toBe(201)
+    expect(dentroDeA.json().posiblesDuplicados).toEqual([])
   })
 
   it('el listado trae estado de perfil, área y asistencias, y filtra por estado y barrio', async () => {
     const id = ids.personaA
-    personas.participantes.set(id, { estado: 'Investigador', talentos: ['canto'] })
-    personas.voluntarios.set(id, { areaId: AREA, rolId: ROL, estado: 'En Pausa', habilidades: null,
-      disponibilidad: null, ingresoEn: null })
+    personas.participantes.set(id, { esMiembro: false, talentos: ['canto'] })
+    personas.voluntarios.set(id, { areaId: AREA, estado: 'Inactivo', habilidades: null,
+      diasDisponibles: null, ingresoEn: null, ultimaActividadEn: null })
     personas.asistencias.set(id, 4)
 
     const lista = await pedir('GET', '/api/v1/personas?perfil=participante', cookies.admin)
@@ -306,23 +328,24 @@ describe('personas (HTTP)', () => {
     sinSecretos(lista.body)
     const fila = lista.json().items.find((p: { id: string }) => p.id === id)
     expect(fila).toMatchObject({
-      asistencias: 4, participante: { estado: 'Investigador', talentos: ['canto'] },
-      voluntario: { areaId: AREA, rolId: ROL, estado: 'En Pausa' }
+      asistencias: 4, participante: { esMiembro: false, talentos: ['canto'] },
+      voluntario: { areaId: AREA, estado: 'Inactivo' }
     })
 
-    const porEstado = await pedir('GET', '/api/v1/personas?perfil=participante&estado=Investigador', cookies.admin)
-    expect(porEstado.json().items.map((p: { id: string }) => p.id)).toEqual([id])
-    const sinCoincidencia = await pedir('GET', '/api/v1/personas?perfil=participante&estado=Graduado', cookies.admin)
+    const noMiembros = await pedir('GET', '/api/v1/personas?perfil=participante&miembro=false', cookies.admin)
+    expect(noMiembros.json().items.map((p: { id: string }) => p.id)).toEqual([id])
+    const sinCoincidencia = await pedir('GET', '/api/v1/personas?perfil=participante&miembro=true', cookies.admin)
     expect(sinCoincidencia.json()).toMatchObject({ items: [], total: 0 })
-    const voluntarios = await pedir('GET', '/api/v1/personas?perfil=voluntario&estado=En%20Pausa', cookies.admin)
+    const voluntarios = await pedir('GET', '/api/v1/personas?perfil=voluntario&estado=Inactivo', cookies.admin)
     expect(voluntarios.json().items.map((p: { id: string }) => p.id)).toEqual([id])
-    const porArea = await pedir('GET', `/api/v1/personas?perfil=voluntario&areaId=${AREA}&rolId=${ROL}`, cookies.admin)
+    const porArea = await pedir('GET', `/api/v1/personas?perfil=voluntario&areaId=${AREA}`, cookies.admin)
     expect(porArea.json().items.map((p: { id: string }) => p.id)).toEqual([id])
-    const otraArea = await pedir('GET', `/api/v1/personas?perfil=voluntario&areaId=${ROL}`, cookies.admin)
+    const otraArea = await pedir('GET', `/api/v1/personas?perfil=voluntario&areaId=${OTRA_AREA}`, cookies.admin)
     expect(otraArea.json().items).toHaveLength(0)
     const porBarrio = await pedir('GET', `/api/v1/personas?perfil=participante&barrioId=${BARRIO_B}`, cookies.admin)
     expect(porBarrio.json().items).toHaveLength(0)
     expect((await pedir('GET', '/api/v1/personas?estado=Inventado', cookies.admin)).statusCode).toBe(400)
+    expect((await pedir('GET', '/api/v1/personas?miembro=quizas', cookies.admin)).statusCode).toBe(400)
     expect((await pedir('GET', '/api/v1/personas?perfil=participante', undefined)).statusCode).toBe(401)
   })
 })

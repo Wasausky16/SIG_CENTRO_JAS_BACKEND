@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -52,7 +53,6 @@ export const wards = pgTable(
 
 export const catalogKind = pgEnum('catalog_kind', [
   'volunteer_area',
-  'volunteer_role',
   'supplier_category',
   'finance_category',
   'activity_type',
@@ -132,15 +132,15 @@ export const people = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     fullName: text('full_name').notNull(),
-    // DNI: cifrado en reposo (AES-256-GCM) + índice ciego HMAC para buscar y garantizar unicidad.
-    // Tipo del documento (todo el padrón existente es DNI).
-    documentType: documentType('document_type').notNull().default('DNI'),
-    documentNumberEncrypted: text('document_number_encrypted').notNull(),
-    documentNumberHash: text('document_number_hash').notNull().unique(),
+    // Documento: solo lo tienen los miembros de la Presidencia (decisión del Centro JAS, 30-oct-2026).
+    // Cifrado en reposo (AES-256-GCM) + índice ciego HMAC para garantizar unicidad. Las tres columnas
+    // van juntas: o están todas o ninguna (`people_document_all_or_none`).
+    documentType: documentType('document_type'),
+    documentNumberEncrypted: text('document_number_encrypted'),
+    documentNumberHash: text('document_number_hash').unique(),
     phone: text('phone'),
     email: text('email'),
     birthDate: date('birth_date'),
-    address: text('address'),
     // Clave del objeto en almacenamiento privado (NO una URL pública).
     photoKey: text('photo_key'),
     emergencyContactName: text('emergency_contact_name'),
@@ -160,28 +160,23 @@ export const people = pgTable(
   (t) => [
     index('people_stake_idx').on(t.stakeId),
     index('people_ward_idx').on(t.wardId),
-    index('people_name_idx').on(sql`lower(${t.fullName})`)
+    index('people_name_idx').on(sql`lower(${t.fullName})`),
+    check('people_document_all_or_none', sql`(${t.documentType} is null) = (${t.documentNumberEncrypted} is null)
+      and (${t.documentType} is null) = (${t.documentNumberHash} is null)`)
   ]
 )
-
-export const participantStatus = pgEnum('participant_status', [
-  'Activo',
-  'Menos Activo',
-  'Investigador',
-  'Nuevo Ingreso',
-  'Graduado'
-])
 
 // Perfil "participante JAS" de una persona (0..1 por persona). El conteo de asistencias NO se guarda: se calcula.
 export const participantProfiles = pgTable('participant_profiles', {
   personId: uuid('person_id')
     .primaryKey()
     .references(() => people.id, { onDelete: 'cascade' }),
-  status: participantStatus('status').notNull().default('Nuevo Ingreso'),
+  // Único estado que maneja el Centro JAS: miembro de la Iglesia o no.
+  isMember: boolean('is_member').notNull().default(true),
   talents: text('talents').array()
 })
 
-export const volunteerStatus = pgEnum('volunteer_status', ['Activo', 'En Pausa', 'Inactivo'])
+export const volunteerStatus = pgEnum('volunteer_status', ['Activo', 'Inactivo'])
 
 // Perfil "voluntario" de una persona (0..1 por persona). Las horas totales se calculan, no se guardan.
 export const volunteerProfiles = pgTable(
@@ -191,31 +186,25 @@ export const volunteerProfiles = pgTable(
     .primaryKey()
     .references(() => people.id, { onDelete: 'cascade' }),
   areaId: uuid('area_id').references(() => catalogItems.id),
-  roleId: uuid('role_id').references(() => catalogItems.id),
+  // Estado marcado a mano; el estado real también considera 60 días sin actividad (ver volunteer-activity.ts).
   status: volunteerStatus('status').notNull().default('Activo'),
   skills: text('skills').array(),
-  availability: text('availability'),
-  joinedOn: date('joined_on')
+  // Días de la semana en que puede ayudar: lunes a domingo.
+  availableDays: text('available_days').array(),
+  joinedOn: date('joined_on'),
+  // Última vez que alguien pasó a Activo a mano: reinicia el plazo de inactividad.
+  reactivatedOn: date('reactivated_on')
   },
-  (t) => [index('volunteer_profiles_area_idx').on(t.areaId), index('volunteer_profiles_role_idx').on(t.roleId)]
+  (t) => [index('volunteer_profiles_area_idx').on(t.areaId)]
 )
 
 // ─── Liderazgo ─────────────────────────────────────────────────────────────────────────────────────
 
 export const positionScope = pgEnum('position_scope', ['centro', 'estaca', 'barrio'])
-export const authorityLevel = pgEnum('authority_level', [
-  'Presidenta',
-  'Secretaria',
-  'Conducto Regular',
-  'Apoyo Institucional',
-  'Coordinador Directivo'
-])
-
 export const leadershipPositions = pgTable('leadership_positions', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull().unique(),
   scope: positionScope('scope').notNull(),
-  authorityLevel: authorityLevel('authority_level'),
   isExclusive: boolean('is_exclusive').notNull().default(false),
   isActive: boolean('is_active').notNull().default(true)
 })

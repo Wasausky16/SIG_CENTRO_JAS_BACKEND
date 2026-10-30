@@ -25,19 +25,19 @@ async function datos() {
     { email: 'a@example.test', displayName: 'Usuario sintético A', passwordHash: 'hash', role: 'coordinador', stakeId: a.id }
   ]).returning()
   const [personaA, personaB] = await base.db.insert(people).values([
-    { fullName: 'Persona sintética A', documentNumberEncrypted: 'cifrado-a', documentNumberHash: 'indice-a',
+    { fullName: 'Persona sintética A',
       stakeId: a.id, wardId: barrioA.id },
-    { fullName: 'Persona sintética B', documentNumberEncrypted: 'cifrado-b', documentNumberHash: 'indice-b',
+    { fullName: 'Persona sintética B',
       stakeId: b.id, wardId: barrioB.id }
   ]).returning()
   await base.db.insert(participantProfiles).values([
-    { personId: personaA.id, status: 'Activo' }, { personId: personaB.id, status: 'Activo' }
+    { personId: personaA.id }, { personId: personaB.id }
   ])
   const [actA, actB] = await base.db.insert(activities).values([
     { code: 'ACT-2026-001', title: 'Actividad sintética A', stakeId: a.id, status: 'En Curso',
-      budgetEstimated: '100.00', targetBeneficiaries: 10, startDate: '2026-10-01' },
+      budgetEstimated: '100.00', targetAttendance: 10, startDate: '2026-10-01' },
     { code: 'ACT-2026-002', title: 'Actividad sintética B', stakeId: b.id, status: 'Planificada',
-      budgetEstimated: '50.00', targetBeneficiaries: 4, startDate: '2026-10-02' }
+      budgetEstimated: '50.00', targetAttendance: 4, startDate: '2026-10-02' }
   ]).returning()
   await base.db.insert(attendance).values([
     { activityId: actA.id, personId: personaA.id, sessionDate: '2026-10-01', status: 'Presente' },
@@ -69,6 +69,24 @@ it('el resumen del Centro suma todo y el de una Estaca solo lo suyo', async () =
   expect(propio.actividades.total).toBe(1)
   expect(propio.asistencia.registros).toBe(1)
   expect(propio.finanzas).toMatchObject({ ingresos: '300.00', egresos: '120.50', balance: '179.50' })
+})
+
+it('resume la asistencia por la Estaca de cada participante e incluye las Estacas sin registros', async () => {
+  const d = await datos()
+  const [vacia] = await base.db.insert(stakes).values({ code: 'DASH-C', name: 'Estaca sintética C' }).returning()
+  const [otraPersonaA] = await base.db.insert(people).values({ fullName: 'Persona sintética A2', stakeId: d.a.id }).returning()
+  await base.db.insert(participantProfiles).values({ personId: otraPersonaA.id })
+  await base.db.insert(attendance).values({ activityId: d.actA.id, personId: otraPersonaA.id,
+    sessionDate: '2026-10-01', status: 'Ausente', confirmed: true })
+  const centro = (await panel.resumen(total, false)).asistenciaPorEstaca
+  expect(centro).toEqual([
+    { estacaId: d.a.id, estaca: 'Estaca sintética A', registros: 2, presentes: 1, confirmaron: 1, porcentaje: 50 },
+    { estacaId: d.b.id, estaca: 'Estaca sintética B', registros: 1, presentes: 1, confirmaron: 0, porcentaje: 100 },
+    { estacaId: vacia.id, estaca: 'Estaca sintética C', registros: 0, presentes: 0, confirmaron: 0, porcentaje: 0 }
+  ])
+  // Una Estaca solo ve la suya.
+  expect((await panel.resumen(d.alcanceA, false)).asistenciaPorEstaca.map((e) => e.estaca)).toEqual(['Estaca sintética A'])
+  expect((await panel.resumen({ kind: 'none' }, false)).asistenciaPorEstaca).toEqual([])
 })
 
 it('sin permiso de finanzas el panel no incluye montos', async () => {

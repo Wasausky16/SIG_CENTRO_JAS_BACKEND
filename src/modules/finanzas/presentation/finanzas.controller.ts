@@ -8,8 +8,8 @@ import { CrearTransaccionDto, EditarTransaccionDto, FiltroFinanzasDto,
   ListaTransaccionesDto, ListarTransaccionesDto, ResumenFinancieroDto,
   TransaccionDto, TransaccionIdDto } from './finanzas.dto'
 
-const LECTORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
-const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion'] as const
+const LECTORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
+const EDITORES = ['admin', 'presidenta', 'vicepresidente'] as const
 
 @ApiTags('finanzas')
 @ApiCookieAuth('session')

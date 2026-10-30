@@ -29,7 +29,9 @@ export abstract class ReunionRepository {
     scope: StakeScope): Promise<Acuerdo | null>
   abstract crearTareaDeAcuerdo(id: string, acuerdoId: string, actorId: string,
     scope: StakeScope): Promise<{ tareaId: string } | 'vinculado' | null>
-  abstract personasValidas(ids: string[], estacaId: string | null): Promise<boolean>
+  // Las reuniones son solo del comité: cada persona debe estar activa, tener un cargo activo de Centro
+  // (Presidencia) y, si la reunión es de una Estaca, pertenecer a ella.
+  abstract integrantesValidos(ids: string[], estacaId: string | null): Promise<boolean>
   abstract tipoValido(id: string): Promise<boolean>
   abstract estacaValida(id: string): Promise<boolean>
 }

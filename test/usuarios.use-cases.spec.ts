@@ -76,7 +76,7 @@ describe('gestión de usuarios', () => {
   let gestion: GestionarUsuarios
   let admin: Usuario
   let presidenta: Usuario
-  let secretaria: Usuario
+  let vicepresidente: Usuario
   let audit: InMemoryAuditRepository
 
   beforeEach(async () => {
@@ -85,7 +85,7 @@ describe('gestión de usuarios', () => {
     gestion = new GestionarUsuarios(repo, new HashPrueba(), new AuditLogService(audit))
     admin = await repo.crear({ email: 'admin@example.test', displayName: 'Admin', role: 'admin', stakeId: null, passwordHash: 'x' })
     presidenta = await repo.crear({ email: 'presidenta@example.test', displayName: 'Presidenta', role: 'presidenta', stakeId: null, passwordHash: 'x' })
-    secretaria = await repo.crear({ email: 'secretaria@example.test', displayName: 'Secretaria', role: 'secretaria', stakeId: null, passwordHash: 'x' })
+    vicepresidente = await repo.crear({ email: 'vicepresidente@example.test', displayName: 'Vicepresidente', role: 'vicepresidente', stakeId: null, passwordHash: 'x' })
   })
 
   it('crea una clave aleatoria solo en el resultado inicial y fuerza su cambio', async () => {
@@ -102,18 +102,18 @@ describe('gestión de usuarios', () => {
     await expect(gestion.crear(admin, {
       email: 'ADMIN@EXAMPLE.TEST', displayName: 'Repetido', role: 'lectura', stakeId: ESTACA_TEST
     })).rejects.toBeInstanceOf(CorreoDuplicado)
-    await expect(gestion.editar(admin, secretaria.id, { email: 'ADMIN@example.test' }))
+    await expect(gestion.editar(admin, vicepresidente.id, { email: 'ADMIN@example.test' }))
       .rejects.toBeInstanceOf(CorreoDuplicado)
   })
 
   it('impide asignar roles superiores y reservar admin para admin', async () => {
-    await expect(gestion.crear(secretaria, {
+    await expect(gestion.crear(vicepresidente, {
       email: 'alto@example.test', displayName: 'Alto', role: 'presidenta'
     })).rejects.toBeInstanceOf(AccionNoPermitida)
     await expect(gestion.crear(presidenta, {
       email: 'nuevo@example.test', displayName: 'Nuevo', role: 'admin'
     })).rejects.toBeInstanceOf(AccionNoPermitida)
-    await expect(gestion.editar(secretaria, presidenta.id, { role: 'lectura', stakeId: ESTACA_TEST }))
+    await expect(gestion.editar(vicepresidente, presidenta.id, { role: 'lectura', stakeId: ESTACA_TEST }))
       .rejects.toBeInstanceOf(AccionNoPermitida)
   })
 
@@ -136,10 +136,10 @@ describe('gestión de usuarios', () => {
     expect(repo.revocados).toContain(otroAdmin.id)
     await expect(gestion.cambiarEstado(admin, admin.id, false))
       .rejects.toBeInstanceOf(AccionNoPermitida)
-    await gestion.cambiarEstado(admin, secretaria.id, false)
-    expect(repo.revocados).toContain(secretaria.id)
-    await gestion.cambiarEstado(admin, secretaria.id, true)
-    expect((await gestion.obtener(secretaria.id)).isActive).toBe(true)
+    await gestion.cambiarEstado(admin, vicepresidente.id, false)
+    expect(repo.revocados).toContain(vicepresidente.id)
+    await gestion.cambiarEstado(admin, vicepresidente.id, true)
+    expect((await gestion.obtener(vicepresidente.id)).isActive).toBe(true)
   })
 
   it('pagina con total consistente', async () => {
@@ -148,22 +148,22 @@ describe('gestión de usuarios', () => {
   })
 
   it('restablece con clave temporal, revoca sesiones y audita sin la clave', async () => {
-    const resultado = await gestion.restablecerPassword(admin, secretaria.id)
+    const resultado = await gestion.restablecerPassword(admin, vicepresidente.id)
     expect(resultado.usuario.mustChangePassword).toBe(true)
-    expect(repo.hashes.get(secretaria.id)).toBe(`hash:${resultado.passwordTemporal}`)
-    expect(repo.revocados).toContain(secretaria.id)
+    expect(repo.hashes.get(vicepresidente.id)).toBe(`hash:${resultado.passwordTemporal}`)
+    expect(repo.revocados).toContain(vicepresidente.id)
     expect(audit.items[0].action).toBe('usuario.password.restablecido')
     expect(JSON.stringify(audit.items)).not.toContain(resultado.passwordTemporal)
-    await expect(gestion.restablecerPassword(presidenta, secretaria.id))
+    await expect(gestion.restablecerPassword(presidenta, vicepresidente.id))
       .rejects.toBeInstanceOf(AccionNoPermitida)
   })
 
   it('no cambia la clave ni revoca sesiones si falla la auditoría', async () => {
-    const anterior = repo.hashes.get(secretaria.id)
+    const anterior = repo.hashes.get(vicepresidente.id)
     audit.fallar = true
-    await expect(gestion.restablecerPassword(admin, secretaria.id)).rejects.toThrow('Fallo sintético')
-    expect(repo.hashes.get(secretaria.id)).toBe(anterior)
-    expect(repo.revocados).not.toContain(secretaria.id)
+    await expect(gestion.restablecerPassword(admin, vicepresidente.id)).rejects.toThrow('Fallo sintético')
+    expect(repo.hashes.get(vicepresidente.id)).toBe(anterior)
+    expect(repo.revocados).not.toContain(vicepresidente.id)
   })
 
   it('audita creación, edición, desactivación y activación sin valores personales', async () => {

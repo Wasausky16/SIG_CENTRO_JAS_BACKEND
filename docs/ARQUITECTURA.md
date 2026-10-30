@@ -178,7 +178,7 @@ erDiagram
 |---|---|---|
 | 1 | **`stakes` y `wards` son tablas**, no enums | Hay 7 Estacas y ~56 barrios; agregar uno no debe exigir una migración. Reemplaza al enum `jas_barrio` |
 | 2 | **Persona única (`people`)** con perfiles (`participant_profiles`, `volunteer_profiles`, `leader_assignments`) | Antes eran 4 tablas con el DNI duplicado y sin relación; una persona puede ser participante, voluntaria y líder a la vez |
-| 3 | **DNI cifrado + índice ciego HMAC** (`document_number_encrypted`, `document_number_hash`) | Permite buscar y garantizar unicidad sin guardar el DNI en claro (un SHA-256 simple de 8 dígitos se revierte por fuerza bruta) |
+| 3 | **DNI cifrado + índice ciego HMAC, opcional y solo para la Presidencia** (`document_number_encrypted`, `document_number_hash`; `people_document_all_or_none`) | Permite buscar y garantizar unicidad sin guardar el DNI en claro; el resto del padrón no lo guarda (minimización, Ley 29733) (un SHA-256 simple de 8 dígitos se revierte por fuerza bruta) |
 | 4 | **Nada derivado se guarda**: asistencias de una persona, horas de voluntario, gasto de una actividad | Un contador guardado se desincroniza; se calcula en SQL |
 | 5 | **Relaciones reales en vez de arreglos** (`activity_assignments`, `meeting_attendees`) | Integridad referencial; los `text[]` de ids no pueden tener llaves foráneas |
 | 6 | **Acuerdos con responsable por FK y vínculo a tarea** | Es el problema central del PFC: dar seguimiento a lo acordado y llevarlo a Trello |
@@ -191,6 +191,7 @@ erDiagram
 | 11 | **`consents` y `data_subject_requests`** | Soporte estructural de consentimiento y derechos ARCO de la Ley 29733 |
 | 12 | **Integraciones a nivel Centro/Estaca** (`integration_connections`) | Antes cada usuario tenía su propia conexión a Trello/Google (INT-03) |
 | 13 | **Restricciones en la BD**: importes > 0, calificación 1–5, unicidad sin distinguir mayúsculas | Los datos inválidos no deben poder entrar ni por error de código |
+| 14 | **Estado real del voluntario calculado en SQL** (`src/database/volunteer-activity.ts`) | El estado guardado es Activo o Inactivo marcado a mano; el que se muestra pasa a Inactivo si pasan 60 días sin actividad (ingreso, reactivación manual, actividad ya iniciada a la que fue asignado o tarea completada). No hay tareas programadas ni datos duplicados; pasar a Activo a mano reinicia el plazo (`volunteer_profiles.reactivated_on`) |
 
 El módulo `integraciones` guarda las conexiones en `integration_connections` (Centro o Estaca, secreto
 cifrado con `SecretProtector`, una clave derivada distinta a la de los documentos). Cada proveedor entra por un
@@ -209,14 +210,14 @@ según el [artículo 69 del Reglamento de la Ley 29733](https://cdn.www.gob.pe/u
 (DS 016-2024-JUS). La respuesta de acceso
 enmascara el DNI y se audita antes de entregarse. Al resolver una cancelación se conserva la fila
 `people` y sus referencias: se vacían los campos de contacto y perfil personal, se reemplaza el
-documento por un valor sintético cifrado con índice aleatorio, se marca inactiva y se fija
+documento, se marca inactiva y se fija
 `anonymized_at`. El historial de consentimiento y solicitudes permanece enlazado.
 
 ### Alcance por Estaca (regla de permisos)
 
 | Rol | `users.stake_id` | Puede ver y editar |
 |---|---|---|
-| `admin`, `presidenta`, `secretaria`, `direccion` | `NULL` | Todas las Estacas |
+| `admin`, `presidenta`, `vicepresidente` | `NULL` | Todas las Estacas |
 | `coordinador`, `voluntario`, `lectura` | **obligatorio** | Solo datos de su Estaca (y los del Centro en modo lectura) |
 
 Las filas con `stake_id = NULL` (actividades, reuniones, transacciones) son **del Centro**: las leen todos, solo los roles de
@@ -229,9 +230,10 @@ Un rol de Estaca sin `stake_id` resuelve a `none` y no ve nada. Al crear o edita
 rol ↔ Estaca (los roles de Estaca la exigen; los de Centro no la tienen).
 
 ### Qué NO está resuelto todavía
-- `activities.approvals` sigue como `jsonb` hasta portar la regla de aprobaciones.
-- `pnpm run db:seed:estructura` carga la estructura conocida (Paucarpata) y, si existe, las demás Estacas y barrios desde `scripts/data/estacas.csv` (admite `--dry-run`); esa carpeta está en `.gitignore`, así que los datos reales no se versionan.
-- Los cargos de liderazgo se cargan con `pnpm run db:seed:cargos`.
+- Las firmas y aprobaciones de actividades se eliminaron (decisión del Centro JAS, 30-oct-2026); las firmas de conformidad del presupuesto son de papel.
+- `pnpm run db:seed:estructura` carga las 7 Estacas del Centro JAS con sus barrios (`scripts/estructura/estacas.ts`) y los catálogos iniciales.
+- Los cargos de liderazgo se cargan con `pnpm run db:seed:cargos`. Los cargos de Centro son solo Presidenta y
+  Vicepresidente; los demás cargos de Centro del modelo anterior quedan desactivados (migración 0018).
 - La migración de datos desde el sistema anterior tiene su ETL en `scripts/etl` (`pnpm run etl:legacy --source <DATABASE_URL> --dry-run`); ejecutarla con datos reales es una tarea operativa aparte.
 
 ## 10. Decisiones registradas

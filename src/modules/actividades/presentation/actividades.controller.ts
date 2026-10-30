@@ -17,7 +17,7 @@ import {
   ListaActividadesDto, ListarActividadesDto
 } from './actividad.dto'
 
-const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
+const EDITORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
 
 @ApiTags('actividades')
 @ApiCookieAuth('session')

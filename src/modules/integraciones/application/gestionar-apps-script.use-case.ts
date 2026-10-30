@@ -57,9 +57,9 @@ export class GestionarAppsScript {
     const [voluntarios, actividades, finanzas] = await Promise.all([
       this.datos.voluntarios(scope), this.datos.actividades(scope), this.datos.finanzas(scope)])
     const filas = {
-      voluntarios: voluntarios.map((v) => [v.id, v.nombre, v.area, v.rol, v.estado, v.habilidades, v.disponibilidad]),
+      voluntarios: voluntarios.map((v) => [v.id, v.nombre, v.area, v.estado, v.habilidades, v.disponibilidad]),
       actividades: actividades.map((a) => [a.codigo, a.titulo, a.tipo, a.inicio, a.fin, a.lugar, a.estado,
-        a.presupuesto, a.gastado, a.beneficiarios]),
+        a.presupuesto, a.gastado, a.metaAsistencia]),
       finanzas: finanzas.map((f) => [f.id, f.tipo, f.categoria, f.monto, f.fecha, f.descripcion, f.actividad,
         f.metodoPago, f.comprobante])
     }

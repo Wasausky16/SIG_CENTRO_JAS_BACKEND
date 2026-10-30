@@ -1,13 +1,13 @@
 export interface Persona {
   id: string
   nombreCompleto: string
-  tipoDocumento: 'DNI' | 'CE' | 'PASAPORTE'
-  dniCifrado: string
-  dniIndice: string
+  // El documento solo existe para miembros de la Presidencia; el resto de personas lo tiene en null.
+  tipoDocumento: 'DNI' | 'CE' | 'PASAPORTE' | null
+  dniCifrado: string | null
+  dniIndice: string | null
   telefono: string | null
   correo: string | null
   fechaNacimiento: string | null
-  direccion: string | null
   fotoClave: string | null
   contactoEmergenciaNombre: string | null
   contactoEmergenciaTelefono: string | null
@@ -19,14 +19,19 @@ export interface Persona {
   actualizadoEn: Date
 }
 
-export interface PerfilParticipante { estado: 'Activo' | 'Menos Activo' | 'Investigador' | 'Nuevo Ingreso' | 'Graduado'; talentos: string[] | null }
+export interface PerfilParticipante { esMiembro: boolean; talentos: string[] | null }
+export const DIAS_SEMANA = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'] as const
+export type DiaSemana = (typeof DIAS_SEMANA)[number]
 export interface PerfilVoluntario {
   areaId: string | null
-  rolId: string | null
-  estado: 'Activo' | 'En Pausa' | 'Inactivo'
+  // Estado marcado a mano. El que se muestra (`EstadoVoluntario`) también considera la inactividad.
+  estado: 'Activo' | 'Inactivo'
   habilidades: string[] | null
-  disponibilidad: string | null
+  diasDisponibles: DiaSemana[] | null
   ingresoEn: string | null
+}
+export interface VoluntarioConActividad extends PerfilVoluntario {
+  ultimaActividadEn: string | null
 }
 export interface Cargo {
   id: string
@@ -41,6 +46,9 @@ export interface Cargo {
 export class PersonaDuplicada extends Error {
   constructor() { super('El documento ya está registrado') }
 }
+export class DocumentoNoRegistrado extends Error {
+  constructor() { super('La persona no tiene documento registrado') }
+}
 export class PersonaNoEncontrada extends Error {
   constructor() { super('Persona no encontrada') }
 }
@@ -51,7 +59,7 @@ export class TerritorioInvalido extends Error {
   constructor() { super('La Estaca o el barrio no están activos o no corresponden') }
 }
 export class CatalogoInvalido extends Error {
-  constructor() { super('El área o rol de voluntario no está activo o no corresponde') }
+  constructor() { super('El área de voluntario no está activa o no corresponde') }
 }
 export class LimiteRevelacionesAlcanzado extends Error {
   constructor() { super('Límite de revelaciones de documento alcanzado') }

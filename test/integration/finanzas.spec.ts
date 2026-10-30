@@ -21,7 +21,7 @@ async function datos() {
   const [categoria] = await base.db.insert(catalogItems).values({ kind: 'finance_category', label: 'Categoría sintética' }).returning()
   const [actividad] = await base.db.insert(activities).values({ code: 'ACT-2026-801', title: 'Actividad sintética', stakeId: a.id }).returning()
   const asistentes = await base.db.insert(people).values(['1', '2', '3'].map((n) => ({
-    fullName: `Persona sintética ${n}`, documentNumberEncrypted: `cifrado-${n}`, documentNumberHash: `indice-${n}`, stakeId: a.id
+    fullName: `Persona sintética ${n}`, stakeId: a.id
   }))).returning()
   await base.db.insert(attendance).values([
     { activityId: actividad.id, personId: asistentes[0].id, sessionDate: '2026-10-02', status: 'Presente' },

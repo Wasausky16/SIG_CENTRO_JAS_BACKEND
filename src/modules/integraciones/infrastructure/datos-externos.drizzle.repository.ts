@@ -6,6 +6,7 @@ import { activities, catalogItems, financialTransactions, meetings, people,
   volunteerProfiles } from '../../../database/schema'
 import { ordenAlfabetico } from '../../../database/text-search'
 import { stakeFilter } from '../../../database/stake-scope'
+import { estadoVoluntarioSql } from '../../../database/volunteer-activity'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import { DatosExternosRepository } from '../application/ports/datos-externos.repository'
 import type { EventoCalendario, FilaActividad, FilaFinanza, FilaVoluntario } from '../domain/integracion'
@@ -40,17 +41,15 @@ export class DatosExternosDrizzleRepository extends DatosExternosRepository {
 
   async voluntarios(scope: StakeScope): Promise<FilaVoluntario[]> {
     const area = alias(catalogItems, 'area')
-    const rol = alias(catalogItems, 'rol')
-    const filas = await this.db.select({ id: people.id, nombre: people.fullName, area: area.label, rol: rol.label,
-      estado: volunteerProfiles.status, habilidades: volunteerProfiles.skills, disponibilidad: volunteerProfiles.availability })
+    const filas = await this.db.select({ id: people.id, nombre: people.fullName, area: area.label,
+      estado: estadoVoluntarioSql, habilidades: volunteerProfiles.skills, dias: volunteerProfiles.availableDays })
       .from(volunteerProfiles)
       .innerJoin(people, eq(people.id, volunteerProfiles.personId))
       .leftJoin(area, eq(area.id, volunteerProfiles.areaId))
-      .leftJoin(rol, eq(rol.id, volunteerProfiles.roleId))
       .where(and(stakeFilter(people.stakeId, scope), eq(people.isActive, true), isNull(people.anonymizedAt)))
       .orderBy(ordenAlfabetico(people.fullName))
-    return filas.map((f) => ({ id: f.id, nombre: f.nombre, area: f.area ?? '', rol: f.rol ?? '', estado: f.estado,
-      habilidades: f.habilidades ?? [], disponibilidad: f.disponibilidad ?? '' }))
+    return filas.map((f) => ({ id: f.id, nombre: f.nombre, area: f.area ?? '', estado: f.estado,
+      habilidades: f.habilidades ?? [], disponibilidad: (f.dias ?? []).join(', ') }))
   }
 
   async actividades(scope: StakeScope): Promise<FilaActividad[]> {
@@ -60,12 +59,12 @@ export class DatosExternosDrizzleRepository extends DatosExternosRepository {
       where ${financialTransactions.activityId} = ${activities.id} and ${financialTransactions.type} = 'Egreso'), 0)`
     const filas = await this.db.select({ codigo: activities.code, titulo: activities.title, tipo: tipo.label,
       inicio: activities.startDate, fin: activities.endDate, lugar: activities.location, estado: activities.status,
-      presupuesto: activities.budgetEstimated, gastado, beneficiarios: activities.targetBeneficiaries })
+      presupuesto: activities.budgetEstimated, gastado, metaAsistencia: activities.targetAttendance })
       .from(activities).leftJoin(tipo, eq(tipo.id, activities.typeId))
       .where(stakeFilter(activities.stakeId, scope, incluirCentro)).orderBy(asc(activities.startDate))
     return filas.map((f) => ({ codigo: f.codigo, titulo: f.titulo, tipo: f.tipo ?? '', inicio: f.inicio ?? '',
       fin: f.fin ?? '', lugar: f.lugar ?? '', estado: f.estado, presupuesto: f.presupuesto ?? '0',
-      gastado: String(f.gastado), beneficiarios: f.beneficiarios }))
+      gastado: String(f.gastado), metaAsistencia: f.metaAsistencia }))
   }
 
   async finanzas(scope: StakeScope): Promise<FilaFinanza[]> {

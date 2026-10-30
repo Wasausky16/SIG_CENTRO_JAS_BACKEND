@@ -1,7 +1,10 @@
 import 'reflect-metadata'
-import { activities, attendance, financialTransactions, people, stakes, users, wards } from '../../src/database/schema'
+import {
+  activities, attendance, financialTransactions, participantProfiles, people, stakes, users, wards
+} from '../../src/database/schema'
 import { scopeOf } from '../../src/modules/auth/domain/auth.domain'
 import { ActividadDrizzleRepository } from '../../src/modules/actividades/infrastructure/actividad.drizzle.repository'
+import { PersonaNoParticipante } from '../../src/modules/asistencia/domain/asistencia'
 import { AsistenciaDrizzleRepository } from '../../src/modules/asistencia/infrastructure/asistencia.drizzle.repository'
 import { TransaccionDrizzleRepository } from '../../src/modules/finanzas/infrastructure/transaccion.drizzle.repository'
 import { PersonaDrizzleRepository } from '../../src/modules/personas/infrastructure/persona.drizzle.repository'
@@ -34,11 +37,12 @@ async function territorio() {
       role: 'coordinador', stakeId: b.id }
   ]).returning()
   const [personaA, personaB] = await base.db.insert(people).values([
-    { fullName: 'Persona sintética A', documentNumberEncrypted: 'cifrado-a',
-      documentNumberHash: 'indice-a', stakeId: a.id, wardId: barrioA.id },
-    { fullName: 'Persona sintética B', documentNumberEncrypted: 'cifrado-b',
-      documentNumberHash: 'indice-b', stakeId: b.id, wardId: barrioB.id }
+    { fullName: 'Persona sintética A', stakeId: a.id, wardId: barrioA.id },
+    { fullName: 'Persona sintética B', stakeId: b.id, wardId: barrioB.id }
   ]).returning()
+  await base.db.insert(participantProfiles).values([
+    { personId: personaA.id }, { personId: personaB.id, isMember: false }
+  ])
   const [actividadA, actividadB] = await base.db.insert(activities).values([
     { code: 'ACT-2026-001', title: 'Actividad sintética A', stakeId: a.id },
     { code: 'ACT-2026-002', title: 'Actividad sintética B', stakeId: b.id }
@@ -61,7 +65,6 @@ it('deriva gastado de egresos reales y devuelve 0.00 sin gastos', async () => {
 it('resume ingresos, egresos, balance y costo solo de actividades con asistentes presentes o tarde', async () => {
   const t = await territorio()
   const [extra] = await base.db.insert(people).values({ fullName: 'Persona sintética C',
-    documentNumberEncrypted: 'cifrado-c', documentNumberHash: 'indice-c',
     stakeId: t.a.id, wardId: t.barrioA.id }).returning()
   await base.db.insert(attendance).values([
     { activityId: t.actividadA.id, personId: t.personaA.id, sessionDate: fecha,
@@ -86,19 +89,43 @@ it('resume ingresos, egresos, balance y costo solo de actividades con asistentes
 it('reemplaza la sesión de forma idempotente y calcula el porcentaje por barrio', async () => {
   const t = await territorio()
   const registros = [
-    { personaId: t.personaA.id, estado: 'Presente' as const, notas: null },
-    { personaId: t.personaB.id, estado: 'Ausente' as const, notas: null }
+    { personaId: t.personaA.id, estado: 'Presente' as const, confirmado: true, notas: null },
+    { personaId: t.personaB.id, estado: 'Ausente' as const, confirmado: true, notas: null }
   ]
   expect(await asistencia.reemplazar(t.actividadA.id, fecha, registros, t.usuarioA.id, total)).toBe(true)
   expect(await asistencia.reemplazar(t.actividadA.id, fecha, registros, t.usuarioA.id, total)).toBe(true)
   expect(await asistencia.sesion(t.actividadA.id, fecha, total)).toHaveLength(2)
   const reporte = await asistencia.generarReporte(t.actividadA.id, fecha, null, t.usuarioA.id, total)
-  expect(reporte).toMatchObject({ esperados: 2, presentes: 1, porcentaje: '50.00' })
+  expect(reporte).toMatchObject({ esperados: 2, presentes: 1, confirmados: 2, porcentaje: '50.00' })
   expect(reporte?.porBarrio).toEqual(expect.arrayContaining([
     { barrioId: t.barrioA.id, esperados: 1, presentes: 1, porcentaje: '100.00' },
     { barrioId: t.barrioB.id, esperados: 1, presentes: 0, porcentaje: '0.00' }
   ]))
   expect(reporte?.porBarrio).toHaveLength(2)
+})
+
+it('rechaza a quien no es participante y lista confirmados y asistencia real con las columnas de los PDF', async () => {
+  const t = await territorio()
+  const [voluntaria] = await base.db.insert(people).values({ fullName: 'Persona sintética V',
+    stakeId: t.a.id, wardId: t.barrioA.id }).returning()
+  await expect(asistencia.reemplazar(t.actividadA.id, fecha, [
+    { personaId: voluntaria.id, estado: 'Presente', confirmado: false, notas: null }], t.usuarioA.id, total))
+    .rejects.toBeInstanceOf(PersonaNoParticipante)
+  expect(await asistencia.sesion(t.actividadA.id, fecha, total)).toHaveLength(0)
+
+  await asistencia.reemplazar(t.actividadA.id, fecha, [
+    { personaId: t.personaA.id, estado: 'Presente', confirmado: true, notas: null },
+    { personaId: t.personaB.id, estado: 'Ausente', confirmado: true, notas: null }], t.usuarioA.id, total)
+  const confirmados = await asistencia.listado(t.actividadA.id, fecha, 'confirmados', total)
+  expect(confirmados).toMatchObject({ tipo: 'confirmados', confirmaron: 2, asistenciaReal: 1, enEsteReporte: 2 })
+  const real = await asistencia.listado(t.actividadA.id, fecha, 'asistencia', total)
+  expect(real).toMatchObject({ confirmaron: 2, asistenciaReal: 1, enEsteReporte: 1 })
+  expect(real.filas).toEqual([{ nombre: 'Persona sintética A', celular: null, fechaNacimiento: null, miembro: true,
+    edad: null, estaca: 'Estaca sintética A', barrio: 'Barrio sintético A' }])
+  expect(confirmados.filas.find((f) => f.nombre === 'Persona sintética B')).toMatchObject({ miembro: false })
+  // Una Estaca no ve en el listado a personas de otra.
+  const soloA = await asistencia.listado(t.actividadA.id, fecha, 'confirmados', t.alcanceA)
+  expect(soloA.filas.map((f) => f.nombre)).toEqual(['Persona sintética A'])
 })
 
 it('impide leer y escribir personas y actividades de otra Estaca con dos usuarios', async () => {

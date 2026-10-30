@@ -71,6 +71,97 @@
       "when": 1792173191812,
       "tag": "0009_bitter_firebird",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793389660084,
+      "tag": "0010_parallel_patriot",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793390664102,
+      "tag": "0011_black_lethal_legion",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793390665291,
+      "tag": "0012_outgoing_genesis",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793391180091,
+      "tag": "0013_happy_randall_flagg",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793391187837,
+      "tag": "0014_limpiar_datos_voluntarios",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793391195748,
+      "tag": "0015_fine_the_hood",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793392063805,
+      "tag": "0016_awesome_micromax",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793392658189,
+      "tag": "0017_orange_stone_men",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793392659554,
+      "tag": "0018_desactivar_cargos_centro_antiguos",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793393430014,
+      "tag": "0019_nebulous_skreet",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793393978944,
+      "tag": "0020_woozy_red_hulk",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793393980117,
+      "tag": "0021_copiar_meta_de_asistencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793393981283,
+      "tag": "0022_cooing_puck",
+      "breakpoints": true
     }
   ]
 }

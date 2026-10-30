@@ -5,12 +5,13 @@ import { ApiBadRequestResponse, ApiCookieAuth, ApiCreatedResponse, ApiForbiddenR
 import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
 import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarAsistencia } from '../application/gestionar-asistencia.use-case'
-import { PersonaInvalida, RecursoNoEncontrado } from '../domain/asistencia'
-import { FiltroReportesDto, HistorialRespuestaDto, ListaReportesDto, NotasReporteDto,
+import { PersonaInvalida, PersonaNoParticipante, RecursoNoEncontrado } from '../domain/asistencia'
+import { FiltroReportesDto, HistorialRespuestaDto, ListaReportesDto, ListadoQueryDto, ListadoRespuestaDto,
+  NotasReporteDto,
   PersonaParamsDto, RegistrosDto, ReporteRespuestaDto, SesionParamsDto,
   SesionRespuestaDto } from './asistencia.dto'
 
-const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
+const EDITORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
 const LECTORES = [...EDITORES, 'lectura'] as const
 
 @ApiTags('asistencia')
@@ -40,6 +41,17 @@ export class AsistenciaController {
   @ApiOkResponse({ type: SesionRespuestaDto })
   sesion(@Param() params: SesionParamsDto, @CurrentScope() scope: StakeScope) {
     return this.resolver(() => this.gestionar.sesion(params.id, params.fecha, scope))
+  }
+
+  // Incluye celular y fecha de nacimiento: solo roles que editan (el rol lectura no ve contacto).
+  @Get('actividades/:id/sesiones/:fecha/listado')
+  @Roles(...EDITORES)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiParam({ name: 'fecha', format: 'date' })
+  @ApiQuery({ name: 'tipo', enum: ['confirmados', 'asistencia'], description: 'Confirmados o asistencia real, como los PDF' })
+  @ApiOkResponse({ type: ListadoRespuestaDto })
+  listado(@Param() params: SesionParamsDto, @Query() query: ListadoQueryDto, @CurrentScope() scope: StakeScope) {
+    return this.resolver(() => this.gestionar.listado(params.id, params.fecha, query.tipo, scope))
   }
 
   @Post('actividades/:id/sesiones/:fecha/reporte')
@@ -75,7 +87,7 @@ export class AsistenciaController {
   private async resolver<T>(accion: () => Promise<T>): Promise<T> {
     try { return await accion() } catch (error) {
       if (error instanceof RecursoNoEncontrado) throw new NotFoundException(error.message)
-      if (error instanceof PersonaInvalida) throw new BadRequestException(error.message)
+      if (error instanceof PersonaInvalida || error instanceof PersonaNoParticipante) throw new BadRequestException(error.message)
       throw error
     }
   }

@@ -42,12 +42,12 @@ const EVENTOS: EventoCalendario[] = [
 class DatosFalsos extends DatosExternosRepository {
   async eventos() { return EVENTOS }
   async voluntarios() {
-    return [{ id: 'p1', nombre: 'Voluntario Demo', area: 'Logística', rol: 'Apoyo', estado: 'Activo',
+    return [{ id: 'p1', nombre: 'Voluntario Demo', area: 'Logística', estado: 'Activo',
       habilidades: ['cocina'], disponibilidad: 'Sábados' }]
   }
   async actividades() {
     return [{ codigo: 'ACT-1', titulo: 'Taller', tipo: 'Capacitación', inicio: '2026-11-05', fin: '2026-11-05',
-      lugar: 'Salón 1', estado: 'Planificada', presupuesto: '100.00', gastado: '40.00', beneficiarios: 30 }]
+      lugar: 'Salón 1', estado: 'Planificada', presupuesto: '100.00', gastado: '40.00', metaAsistencia: 30 }]
   }
   async finanzas() {
     return [{ id: 'f1', tipo: 'Egreso', categoria: 'Insumos', monto: '40.00', fecha: '2026-10-30',
@@ -129,7 +129,7 @@ describe('GestionarAppsScript', () => {
     const resultado = await gestionar.sincronizar(TODOS, ACTOR)
     expect(resultado).toEqual({ voluntarios: 1, actividades: 1, finanzas: 1 })
     expect(enviados[0].clave).toMatch(/^[0-9a-f]{48}$/)
-    expect(enviados[0].datos.voluntarios[0]).toEqual(['p1', 'Voluntario Demo', 'Logística', 'Apoyo', 'Activo', ['cocina'], 'Sábados'])
+    expect(enviados[0].datos.voluntarios[0]).toEqual(['p1', 'Voluntario Demo', 'Logística', 'Activo', ['cocina'], 'Sábados'])
     expect(JSON.stringify(enviados[0])).not.toMatch(/dni|phone|telefono|email|correo|document/i)
   })
 })

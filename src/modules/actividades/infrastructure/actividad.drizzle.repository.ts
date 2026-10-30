@@ -21,7 +21,7 @@ const convertir = (fila: Fila, gastado: string): Actividad => ({
   id: fila.id, codigo: fila.code, titulo: fila.title, descripcion: fila.description,
   tipoId: fila.typeId, estacaId: fila.stakeId, inicio: fila.startDate, fin: fila.endDate,
   lugar: fila.location, estado: fila.status, coordinadorUsuarioId: fila.coordinatorUserId,
-  presupuestoEstimado: fila.budgetEstimated, beneficiariosObjetivo: fila.targetBeneficiaries,
+  presupuestoEstimado: fila.budgetEstimated, metaAsistencia: fila.targetAttendance,
   objetivos: fila.objectives, creadoEn: fila.createdAt, actualizadoEn: fila.updatedAt, gastado
 })
 const valores = (datos: Partial<DatosActividad>) => ({
@@ -34,7 +34,7 @@ const valores = (datos: Partial<DatosActividad>) => ({
   ...(datos.lugar !== undefined && { location: datos.lugar }),
   ...(datos.coordinadorUsuarioId !== undefined && { coordinatorUserId: datos.coordinadorUsuarioId }),
   ...(datos.presupuestoEstimado !== undefined && { budgetEstimated: datos.presupuestoEstimado }),
-  ...(datos.beneficiariosObjetivo !== undefined && { targetBeneficiaries: datos.beneficiariosObjetivo }),
+  ...(datos.metaAsistencia !== undefined && { targetAttendance: datos.metaAsistencia }),
   ...(datos.objetivos !== undefined && { objectives: datos.objetivos })
 })
 

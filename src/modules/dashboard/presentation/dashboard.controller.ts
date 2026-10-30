@@ -6,8 +6,8 @@ import { ConsultarPanel } from '../application/consultar-panel.use-case'
 import { ConsultaPlantillaDto, PlantillaDto, ResumenPanelDto } from './dashboard.dto'
 
 // Mismos roles que pueden leer finanzas: el resto ve el panel sin la sección financiera.
-const ROLES_FINANZAS = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador']
-const LECTORES_PLANTILLA = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
+const ROLES_FINANZAS = ['admin', 'presidenta', 'vicepresidente', 'coordinador']
+const LECTORES_PLANTILLA = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
 
 @ApiTags('dashboard')
 @ApiCookieAuth('session')

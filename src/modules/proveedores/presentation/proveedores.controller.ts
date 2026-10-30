@@ -11,7 +11,7 @@ import { CotizacionesDto, CrearProveedorDto, EditarProveedorDto, ListaProveedore
 @ApiCookieAuth('session')
 @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })
 @ApiForbiddenResponse({ description: 'Rol no permitido' })
-@Roles('admin', 'presidenta', 'secretaria', 'direccion')
+@Roles('admin', 'presidenta', 'vicepresidente')
 @Controller('proveedores')
 export class ProveedoresController {
   constructor(private readonly gestionar: GestionarProveedores) {}
