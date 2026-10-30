@@ -74,7 +74,7 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Usuarios (CRUD) | ✅ Listo | Con reglas anti escalada de privilegios |
 | Participantes y asistencia | ✅ Asistencia lista | Solo participantes (no voluntarios ni directiva); confirmados y asistencia real por sesión, historial, listados como los PDF e instantáneas agregadas; migración de datos pendiente |
 | Finanzas y proveedores | ✅ Listo | Transacciones, resumen SQL, CSV y cotizaciones |
-| Reuniones, acuerdos y tareas | ✅ Listo | Alcance por Estaca; Trello sin configurar informa `fallida` |
+| Reuniones, acuerdos y tareas | ✅ Listo | Reuniones solo del comité (asistentes, quien preside y responsables de acuerdos son de la Presidencia); alcance por Estaca; Trello sin configurar informa `fallida` |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
 | Auditoría persistente | ✅ Listo | Eventos de autenticación, personas y usuarios; consulta para admin y presidenta |
 | Derechos ARCO y consentimiento | ✅ Listo | Registro histórico, solicitudes con plazo, alcance por Estaca y auditoría |
@@ -217,8 +217,8 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `PUT` | `/api/v1/proveedores/:id/cotizaciones` | Roles de Centro | Reemplaza cotizaciones |
 | `GET`, `POST` | `/api/v1/reuniones` | Sesión para leer; roles de edición para crear | Lista o crea reuniones |
 | `GET`, `PATCH`, `DELETE` | `/api/v1/reuniones/:id` | Sesión para leer; roles de edición para escribir | Consulta, edita o elimina una reunión |
-| `PUT` | `/api/v1/reuniones/:id/asistentes` | Roles de edición | Reemplaza asistentes del padrón |
-| `GET`, `POST` | `/api/v1/reuniones/:id/acuerdos` | Sesión para leer; roles de edición para crear | Lista o crea acuerdos con responsable del padrón |
+| `PUT` | `/api/v1/reuniones/:id/asistentes` | Roles de edición | Reemplaza asistentes; solo integrantes de la Presidencia |
+| `GET`, `POST` | `/api/v1/reuniones/:id/acuerdos` | Sesión para leer; roles de edición para crear | Lista o crea acuerdos con responsable de la Presidencia |
 | `PATCH` | `/api/v1/reuniones/:id/acuerdos/:acuerdoId` | Roles de edición | Edita un acuerdo |
 | `POST` | `/api/v1/reuniones/:id/acuerdos/:acuerdoId/crear-tarea` | Roles de edición | Crea una tarea vinculada, una sola vez |
 | `GET`, `POST` | `/api/v1/tareas` | Sesión para leer; roles de edición para crear | Lista o crea tareas |
