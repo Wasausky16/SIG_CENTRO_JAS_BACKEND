@@ -14,10 +14,8 @@ it('filtra fotos en PostgreSQL por Estaca y condiciona el cambio a la clave ante
     { code: 'FOTO-B', name: 'Estaca sintética B' }
   ]).returning()
   const [pa, pb] = await base.db.insert(people).values([
-    { fullName: 'Persona sintética A', documentNumberEncrypted: 'cifrado-a',
-      documentNumberHash: 'indice-a', stakeId: a.id },
-    { fullName: 'Persona sintética B', documentNumberEncrypted: 'cifrado-b',
-      documentNumberHash: 'indice-b', stakeId: b.id }
+    { fullName: 'Persona sintética A', stakeId: a.id },
+    { fullName: 'Persona sintética B', stakeId: b.id }
   ]).returning()
   const [actor] = await base.db.insert(users).values({ email: 'foto@example.test',
     displayName: 'Actor sintético', passwordHash: 'hash', role: 'voluntario',

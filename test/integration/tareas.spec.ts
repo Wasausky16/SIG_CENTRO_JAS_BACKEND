@@ -21,9 +21,9 @@ async function datos() {
     { code: 'ACT-2026-812', title: 'Actividad del Centro', stakeId: null }
   ]).returning()
   const [personaA, personaB, inactiva] = await base.db.insert(people).values([
-    { fullName: 'Persona de A', documentNumberEncrypted: 'c1', documentNumberHash: 'i1', stakeId: a.id },
-    { fullName: 'Persona de B', documentNumberEncrypted: 'c2', documentNumberHash: 'i2', stakeId: b.id },
-    { fullName: 'Persona inactiva', documentNumberEncrypted: 'c3', documentNumberHash: 'i3', stakeId: a.id, isActive: false }
+    { fullName: 'Persona de A', stakeId: a.id },
+    { fullName: 'Persona de B', stakeId: b.id },
+    { fullName: 'Persona inactiva', stakeId: a.id, isActive: false }
   ]).returning()
   const [pendiente, urgente, hecha, centro, ajena] = await base.db.insert(tasks).values([
     { title: 'Preparar salón', stakeId: a.id, status: 'Pendiente', priority: 'Media', activityId: actividadA.id, assigneePersonId: personaA.id },

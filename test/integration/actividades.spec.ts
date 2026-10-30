@@ -26,7 +26,7 @@ async function datos() {
   ]).returning()
   const [planA, cursoA, centro, planB] = filas
   const [persona] = await base.db.insert(people).values({
-    fullName: 'Persona sintética', documentNumberEncrypted: 'cifrado', documentNumberHash: 'indice', stakeId: a.id
+    fullName: 'Persona sintética', stakeId: a.id
   }).returning()
   return { a, b, usuario, planA, cursoA, centro, planB, persona, alcanceA: { kind: 'stake', stakeId: a.id } as StakeScope }
 }

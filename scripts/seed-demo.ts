@@ -104,8 +104,10 @@ async function cargar(db: Db, env: ReturnType<typeof loadEnv>) {
   }
 
   await db.insert(people).values(PERSONAS.map((p, i) => ({
-    id: personaId(p.clave), fullName: p.nombre, documentType: 'DNI' as const,
-    documentNumberEncrypted: protector.encrypt(p.dni, 'DNI'), documentNumberHash: protector.blindIndex(p.dni, 'DNI'),
+    id: personaId(p.clave), fullName: p.nombre,
+    // El documento solo existe para la Presidencia (la demo trae uno: la presidenta).
+    ...(p.dni ? { documentType: 'DNI' as const, documentNumberEncrypted: protector.encrypt(p.dni, 'DNI'),
+      documentNumberHash: protector.blindIndex(p.dni, 'DNI') } : {}),
     phone: `9000000${String(i + 10)}`, email: `${p.clave}@demo.sigjas.test`,
     birthDate: new Date(Date.UTC(1994 + (i % 8), i % 12, 5 + i)).toISOString().slice(0, 10),
     stakeId: p.otraEstaca ? d.estacaOtra : pau.id, wardId: barrioDe(p.barrio, p.otraEstaca),

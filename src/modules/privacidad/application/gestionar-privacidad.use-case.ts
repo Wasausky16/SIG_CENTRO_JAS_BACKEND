@@ -99,7 +99,7 @@ export class GestionarPrivacidad {
     const persona = await this.persona(solicitud.personaId, scope)
     await this.auditar(actor, 'privacidad.acceso.entregado', 'solicitud_arco', id)
     return { personaId: persona.id, nombreCompleto: persona.nombreCompleto,
-      dni: persona.anonimizadaEn ? '********' : this.dni.mask(this.dni.decrypt(persona.dniCifrado, persona.tipoDocumento)),
+      ...(persona.dniCifrado ? { dni: this.dni.mask(this.dni.decrypt(persona.dniCifrado, persona.tipoDocumento ?? undefined)) } : {}),
       ...(persona.telefono !== null ? { telefono: persona.telefono } : {}),
       ...(persona.correo !== null ? { correo: persona.correo } : {}),
       ...(persona.fechaNacimiento !== null ? { fechaNacimiento: persona.fechaNacimiento } : {}),

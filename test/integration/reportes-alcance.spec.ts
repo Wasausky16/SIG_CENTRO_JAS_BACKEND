@@ -34,10 +34,8 @@ async function territorio() {
       role: 'coordinador', stakeId: b.id }
   ]).returning()
   const [personaA, personaB] = await base.db.insert(people).values([
-    { fullName: 'Persona sintética A', documentNumberEncrypted: 'cifrado-a',
-      documentNumberHash: 'indice-a', stakeId: a.id, wardId: barrioA.id },
-    { fullName: 'Persona sintética B', documentNumberEncrypted: 'cifrado-b',
-      documentNumberHash: 'indice-b', stakeId: b.id, wardId: barrioB.id }
+    { fullName: 'Persona sintética A', stakeId: a.id, wardId: barrioA.id },
+    { fullName: 'Persona sintética B', stakeId: b.id, wardId: barrioB.id }
   ]).returning()
   const [actividadA, actividadB] = await base.db.insert(activities).values([
     { code: 'ACT-2026-001', title: 'Actividad sintética A', stakeId: a.id },
@@ -61,7 +59,6 @@ it('deriva gastado de egresos reales y devuelve 0.00 sin gastos', async () => {
 it('resume ingresos, egresos, balance y costo solo de actividades con asistentes presentes o tarde', async () => {
   const t = await territorio()
   const [extra] = await base.db.insert(people).values({ fullName: 'Persona sintética C',
-    documentNumberEncrypted: 'cifrado-c', documentNumberHash: 'indice-c',
     stakeId: t.a.id, wardId: t.barrioA.id }).returning()
   await base.db.insert(attendance).values([
     { activityId: t.actividadA.id, personId: t.personaA.id, sessionDate: fecha,

@@ -12,7 +12,7 @@ import { crearBaseDePrueba } from './db'
 
 const base = crearBaseDePrueba()
 const dni = new AesDocumentProtector({ APP_ENCRYPTION_KEY: 'b'.repeat(32), DOCUMENT_PEPPER: 'c'.repeat(32) })
-const repo = new PrivacidadDrizzleRepository(base.db, dni)
+const repo = new PrivacidadDrizzleRepository(base.db)
 const auditoria = new AuditLogService(new AuditLogDrizzleRepository(base.db))
 const servicio = new GestionarPrivacidad(repo, auditoria, dni)
 
@@ -27,10 +27,10 @@ it('filtra por Estaca, conserva consentimientos y anonimiza sin borrar referenci
   const actor: AuthUser = { id: usuario.id, email: usuario.email, displayName: usuario.displayName,
     role: 'admin', stakeId: null, mustChangePassword: false }
   const [personaA] = await base.db.insert(people).values({ fullName: 'Persona sintética A',
-    documentNumberEncrypted: dni.encrypt('10000001'), documentNumberHash: dni.blindIndex('10000001'),
+    documentType: 'DNI', documentNumberEncrypted: dni.encrypt('10000001'), documentNumberHash: dni.blindIndex('10000001'),
     phone: '900000001', email: 'a@example.test', stakeId: a.id }).returning()
   const [personaB] = await base.db.insert(people).values({ fullName: 'Persona sintética B',
-    documentNumberEncrypted: dni.encrypt('10000002'), documentNumberHash: dni.blindIndex('10000002'),
+    documentType: 'DNI', documentNumberEncrypted: dni.encrypt('10000002'), documentNumberHash: dni.blindIndex('10000002'),
     stakeId: b.id }).returning()
   const alcanceA = { kind: 'stake' as const, stakeId: a.id }
   const alcanceTotal = { kind: 'all' as const }

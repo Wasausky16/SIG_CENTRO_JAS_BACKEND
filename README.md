@@ -69,7 +69,7 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Autorización por roles (RBAC) | ✅ Listo | 7 roles, guardias globales |
 | Estacas | ✅ Listo | Alta, consulta, edición y desactivación lógica |
 | Barrios y catálogos | ✅ Listo | Gestión territorial y listas editables |
-| Personas y perfiles | ✅ Listo | Padrón único, DNI protegido, búsqueda y alcance por Estaca |
+| Personas y perfiles | ✅ Listo | Padrón único sin DNI (solo la Presidencia lo tiene, protegido), aviso de duplicados, búsqueda y alcance por Estaca |
 | Actividades | ✅ Listo | Asignaciones, checklist, estados y presupuesto derivado |
 | Usuarios (CRUD) | ✅ Listo | Con reglas anti escalada de privilegios |
 | Participantes y asistencia | ✅ Asistencia lista | Registro por sesión, historial e instantáneas agregadas; migración de datos pendiente |
@@ -184,10 +184,10 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `GET` | `/api/v1/catalogos?tipo=` | Sesión | Lista elementos de catálogo activos |
 | `POST` | `/api/v1/catalogos` | `admin`, `presidenta`, `secretaria` | Crea un elemento de catálogo |
 | `PATCH` | `/api/v1/catalogos/:id` | `admin`, `presidenta`, `secretaria` | Edita un elemento de catálogo |
-| `GET` | `/api/v1/personas?q=&estacaId=&barrioId=&perfil=&activo=&page=&limit=` | Sesión; voluntario solo ficha propia | Busca y pagina personas; DNI siempre enmascarado |
+| `GET` | `/api/v1/personas?q=&estacaId=&barrioId=&perfil=&activo=&page=&limit=` | Sesión; voluntario solo ficha propia | Busca y pagina personas; el DNI (solo de la Presidencia) siempre enmascarado |
 | `GET` | `/api/v1/personas/:id` | Sesión; voluntario solo ficha propia | Consulta una persona y sus perfiles |
 | `POST`, `GET`, `DELETE` | `/api/v1/personas/:id/foto` | Lectura: editores y voluntario de su ficha; escritura: editores con alcance de Estaca | Sube multipart (campo `foto`, JPEG/PNG/WebP hasta 2 MB), entrega bytes privados o elimina la foto |
-| `POST` | `/api/v1/personas/:id/revelar-documento` | `admin`, `presidenta`, `secretaria` | Revela el DNI completo con motivo obligatorio, auditoría persistente y límite de 30 por usuario/hora |
+| `POST` | `/api/v1/personas/:id/revelar-documento` | `admin`, `presidenta`, `secretaria` | Revela el DNI completo (solo existe para la Presidencia) con motivo obligatorio, auditoría persistente y límite de 30 por usuario/hora |
 | `POST` | `/api/v1/personas` | Roles de edición | Crea una persona |
 | `PATCH` | `/api/v1/personas/:id` | Roles de edición | Edita una persona |
 | `POST` | `/api/v1/personas/:id/desactivar` | Roles de edición | Desactiva una persona |
@@ -292,6 +292,10 @@ El módulo `proteccion-datos` ofrece cifrado AES-256-GCM del DNI, índice ciego 
 `DOCUMENT_PEPPER` y enmascarado `****1234`. El texto cifrado usa el formato
 `v1:<nonce>:<tag>:<cipher>`; cada cifrado usa un nonce aleatorio. Los módulos que almacenen DNI
 deben usar este puerto y restringir el acceso al valor descifrado.
+
+El documento es opcional y solo lo tienen los miembros de la Presidencia (cargos de Centro): se registra
+al asignar el cargo (`POST /api/v1/comite` con `dni`), se borra solo cuando la persona se queda sin cargo
+activo de Centro y ambos eventos quedan en la auditoría. Participantes y voluntarios no tienen DNI.
 
 **Pendiente:** política de retención. Ver la [hoja de ruta](#-hoja-de-ruta).
 

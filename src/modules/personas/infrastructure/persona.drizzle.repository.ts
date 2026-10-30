@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, count, eq, exists, inArray } from 'drizzle-orm'
+import { and, asc, count, eq, exists, inArray, or, sql } from 'drizzle-orm'
 import { DB, type Database } from '../../../database/database.module'
 import {
   attendance, catalogItems, leaderAssignments, leadershipPositions, participantProfiles,
@@ -9,8 +9,10 @@ import { stakeFilter } from '../../../database/stake-scope'
 import { contieneTexto, ordenAlfabetico } from '../../../database/text-search'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import type { Cargo, PerfilParticipante, PerfilVoluntario, Persona } from '../domain/persona'
-import { PersonaDuplicada } from '../domain/persona'
-import { type CambiosPersona, type FiltroPersonas, type NuevaPersona, PersonaRepository, type ResumenPerfiles } from '../application/ports/persona.repository'
+import {
+  type CambiosPersona, type DatosDuplicado, type FiltroPersonas, type NuevaPersona, PersonaRepository,
+  type ResumenPerfiles
+} from '../application/ports/persona.repository'
 
 type Fila = typeof people.$inferSelect
 const aPersona = (f: Fila): Persona => ({
@@ -25,12 +27,6 @@ const aCargo = (f: typeof leaderAssignments.$inferSelect): Cargo => ({
   id: f.id, positionId: f.positionId, estacaId: f.stakeId, barrioId: f.wardId,
   iniciaEn: f.startsOn, terminaEn: f.endsOn, activo: f.isActive
 })
-function duplicado(error: unknown): never {
-  const codigo = (error as { code?: string; cause?: { code?: string } })?.code ??
-    (error as { cause?: { code?: string } })?.cause?.code
-  if (codigo === '23505') throw new PersonaDuplicada()
-  throw error
-}
 
 @Injectable()
 export class PersonaDrizzleRepository extends PersonaRepository {
@@ -94,10 +90,15 @@ export class PersonaDrizzleRepository extends PersonaRepository {
       .where(and(eq(people.id, id), stakeFilter(people.stakeId, scope))).limit(1)
     return fila ? aPersona(fila) : null
   }
-  async buscarPorIndice(indice: string) {
-    const [fila] = await this.db.select({ id: people.id }).from(people)
-      .where(eq(people.documentNumberHash, indice)).limit(1)
-    return fila ?? null
+  async buscarPosiblesDuplicados(d: DatosDuplicado, scope: StakeScope) {
+    const mismoNombreYNacimiento = d.fechaNacimiento ? and(
+      sql`lower(trim(${people.fullName})) = ${d.nombreCompleto.trim().toLowerCase()}`,
+      eq(people.birthDate, d.fechaNacimiento)) : undefined
+    const mismoCelular = d.telefono ? eq(people.phone, d.telefono) : undefined
+    const coincidencia = or(mismoNombreYNacimiento, mismoCelular)
+    if (!coincidencia) return []
+    return this.db.select({ id: people.id, nombreCompleto: people.fullName }).from(people)
+      .where(and(stakeFilter(people.stakeId, scope), coincidencia)).orderBy(asc(people.id)).limit(5)
   }
   async personaDeUsuario(usuarioId: string) {
     const [fila] = await this.db.select({ id: users.personId }).from(users)
@@ -125,38 +126,30 @@ export class PersonaDrizzleRepository extends PersonaRepository {
     return Boolean(fila)
   }
   async crear(datos: NuevaPersona) {
-    try {
-      const [fila] = await this.db.insert(people).values({
-        fullName: datos.nombreCompleto, documentNumberEncrypted: datos.dniCifrado,
-        documentType: datos.tipoDocumento, documentNumberHash: datos.dniIndice, phone: datos.telefono, email: datos.correo,
-        birthDate: datos.fechaNacimiento, address: datos.direccion, photoKey: datos.fotoClave,
-        emergencyContactName: datos.contactoEmergenciaNombre, emergencyContactPhone: datos.contactoEmergenciaTelefono,
-        stakeId: datos.estacaId, wardId: datos.barrioId, notes: datos.notas, createdBy: datos.creadoPor
-      }).returning()
-      return aPersona(fila)
-    } catch (error) { duplicado(error) }
+    const [fila] = await this.db.insert(people).values({
+      fullName: datos.nombreCompleto, phone: datos.telefono, email: datos.correo,
+      birthDate: datos.fechaNacimiento, address: datos.direccion, photoKey: datos.fotoClave,
+      emergencyContactName: datos.contactoEmergenciaNombre, emergencyContactPhone: datos.contactoEmergenciaTelefono,
+      stakeId: datos.estacaId, wardId: datos.barrioId, notes: datos.notas, createdBy: datos.creadoPor
+    }).returning()
+    return aPersona(fila)
   }
   async editar(id: string, c: CambiosPersona, scope: StakeScope) {
-    try {
-      const [fila] = await this.db.update(people).set({
-        ...(c.nombreCompleto !== undefined && { fullName: c.nombreCompleto }),
-        ...(c.dniCifrado !== undefined && { documentNumberEncrypted: c.dniCifrado }),
-        ...(c.tipoDocumento !== undefined && { documentType: c.tipoDocumento }),
-        ...(c.dniIndice !== undefined && { documentNumberHash: c.dniIndice }),
-        ...(c.telefono !== undefined && { phone: c.telefono }),
-        ...(c.correo !== undefined && { email: c.correo }),
-        ...(c.fechaNacimiento !== undefined && { birthDate: c.fechaNacimiento }),
-        ...(c.direccion !== undefined && { address: c.direccion }),
-        ...(c.fotoClave !== undefined && { photoKey: c.fotoClave }),
-        ...(c.contactoEmergenciaNombre !== undefined && { emergencyContactName: c.contactoEmergenciaNombre }),
-        ...(c.contactoEmergenciaTelefono !== undefined && { emergencyContactPhone: c.contactoEmergenciaTelefono }),
-        ...(c.estacaId !== undefined && { stakeId: c.estacaId }),
-        ...(c.barrioId !== undefined && { wardId: c.barrioId }),
-        ...(c.notas !== undefined && { notes: c.notas }),
-        ...(c.activo !== undefined && { isActive: c.activo }), updatedAt: new Date()
-      }).where(and(eq(people.id, id), stakeFilter(people.stakeId, scope))).returning()
-      return fila ? aPersona(fila) : null
-    } catch (error) { duplicado(error) }
+    const [fila] = await this.db.update(people).set({
+      ...(c.nombreCompleto !== undefined && { fullName: c.nombreCompleto }),
+      ...(c.telefono !== undefined && { phone: c.telefono }),
+      ...(c.correo !== undefined && { email: c.correo }),
+      ...(c.fechaNacimiento !== undefined && { birthDate: c.fechaNacimiento }),
+      ...(c.direccion !== undefined && { address: c.direccion }),
+      ...(c.fotoClave !== undefined && { photoKey: c.fotoClave }),
+      ...(c.contactoEmergenciaNombre !== undefined && { emergencyContactName: c.contactoEmergenciaNombre }),
+      ...(c.contactoEmergenciaTelefono !== undefined && { emergencyContactPhone: c.contactoEmergenciaTelefono }),
+      ...(c.estacaId !== undefined && { stakeId: c.estacaId }),
+      ...(c.barrioId !== undefined && { wardId: c.barrioId }),
+      ...(c.notas !== undefined && { notes: c.notas }),
+      ...(c.activo !== undefined && { isActive: c.activo }), updatedAt: new Date()
+    }).where(and(eq(people.id, id), stakeFilter(people.stakeId, scope))).returning()
+    return fila ? aPersona(fila) : null
   }
   async participante(id: string): Promise<PerfilParticipante | null> {
     const [f] = await this.db.select().from(participantProfiles).where(eq(participantProfiles.personId, id)).limit(1)

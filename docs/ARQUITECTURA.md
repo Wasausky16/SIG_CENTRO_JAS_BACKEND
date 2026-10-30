@@ -178,7 +178,7 @@ erDiagram
 |---|---|---|
 | 1 | **`stakes` y `wards` son tablas**, no enums | Hay 7 Estacas y ~56 barrios; agregar uno no debe exigir una migración. Reemplaza al enum `jas_barrio` |
 | 2 | **Persona única (`people`)** con perfiles (`participant_profiles`, `volunteer_profiles`, `leader_assignments`) | Antes eran 4 tablas con el DNI duplicado y sin relación; una persona puede ser participante, voluntaria y líder a la vez |
-| 3 | **DNI cifrado + índice ciego HMAC** (`document_number_encrypted`, `document_number_hash`) | Permite buscar y garantizar unicidad sin guardar el DNI en claro (un SHA-256 simple de 8 dígitos se revierte por fuerza bruta) |
+| 3 | **DNI cifrado + índice ciego HMAC, opcional y solo para la Presidencia** (`document_number_encrypted`, `document_number_hash`; `people_document_all_or_none`) | Permite buscar y garantizar unicidad sin guardar el DNI en claro; el resto del padrón no lo guarda (minimización, Ley 29733) (un SHA-256 simple de 8 dígitos se revierte por fuerza bruta) |
 | 4 | **Nada derivado se guarda**: asistencias de una persona, horas de voluntario, gasto de una actividad | Un contador guardado se desincroniza; se calcula en SQL |
 | 5 | **Relaciones reales en vez de arreglos** (`activity_assignments`, `meeting_attendees`) | Integridad referencial; los `text[]` de ids no pueden tener llaves foráneas |
 | 6 | **Acuerdos con responsable por FK y vínculo a tarea** | Es el problema central del PFC: dar seguimiento a lo acordado y llevarlo a Trello |
@@ -209,7 +209,7 @@ según el [artículo 69 del Reglamento de la Ley 29733](https://cdn.www.gob.pe/u
 (DS 016-2024-JUS). La respuesta de acceso
 enmascara el DNI y se audita antes de entregarse. Al resolver una cancelación se conserva la fila
 `people` y sus referencias: se vacían los campos de contacto y perfil personal, se reemplaza el
-documento por un valor sintético cifrado con índice aleatorio, se marca inactiva y se fija
+documento, se marca inactiva y se fija
 `anonymized_at`. El historial de consentimiento y solicitudes permanece enlazado.
 
 ### Alcance por Estaca (regla de permisos)

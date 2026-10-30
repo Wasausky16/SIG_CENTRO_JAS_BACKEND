@@ -1,9 +1,10 @@
 export interface Persona {
   id: string
   nombreCompleto: string
-  tipoDocumento: 'DNI' | 'CE' | 'PASAPORTE'
-  dniCifrado: string
-  dniIndice: string
+  // El documento solo existe para miembros de la Presidencia; el resto de personas lo tiene en null.
+  tipoDocumento: 'DNI' | 'CE' | 'PASAPORTE' | null
+  dniCifrado: string | null
+  dniIndice: string | null
   telefono: string | null
   correo: string | null
   fechaNacimiento: string | null
@@ -40,6 +41,9 @@ export interface Cargo {
 
 export class PersonaDuplicada extends Error {
   constructor() { super('El documento ya está registrado') }
+}
+export class DocumentoNoRegistrado extends Error {
+  constructor() { super('La persona no tiene documento registrado') }
 }
 export class PersonaNoEncontrada extends Error {
   constructor() { super('Persona no encontrada') }
