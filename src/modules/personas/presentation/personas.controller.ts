@@ -18,7 +18,7 @@ import {
   RevelarDocumentoDto, VoluntarioDto, VoluntarioRespuestaDto
 } from './persona.dto'
 
-const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
+const EDITORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
 
 @ApiTags('personas')
 @ApiCookieAuth('session')
@@ -56,7 +56,7 @@ export class PersonasController {
   @Post(':id/revelar-documento')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DocumentoReveladoDto, description: 'DNI completo; acceso auditado',
     headers: { 'Cache-Control': { schema: { type: 'string', example: 'no-store' } } } })

@@ -217,7 +217,7 @@ documento, se marca inactiva y se fija
 
 | Rol | `users.stake_id` | Puede ver y editar |
 |---|---|---|
-| `admin`, `presidenta`, `secretaria`, `direccion` | `NULL` | Todas las Estacas |
+| `admin`, `presidenta`, `vicepresidente` | `NULL` | Todas las Estacas |
 | `coordinador`, `voluntario`, `lectura` | **obligatorio** | Solo datos de su Estaca (y los del Centro en modo lectura) |
 
 Las filas con `stake_id = NULL` (actividades, reuniones, transacciones) son **del Centro**: las leen todos, solo los roles de

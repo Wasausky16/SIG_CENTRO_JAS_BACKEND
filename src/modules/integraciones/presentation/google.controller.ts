@@ -11,7 +11,7 @@ import { EstadoOAuthInvalido, IntegracionNoConfigurada, ProveedorExternoError } 
 
 export const FRONTEND_URL = Symbol('FRONTEND_URL')
 
-const CENTRO = ['admin', 'presidenta', 'secretaria', 'direccion'] as const
+const CENTRO = ['admin', 'presidenta', 'vicepresidente'] as const
 const STAFF = [...CENTRO, 'coordinador'] as const
 
 class GoogleEstadoDto extends createZodDto(z.object({

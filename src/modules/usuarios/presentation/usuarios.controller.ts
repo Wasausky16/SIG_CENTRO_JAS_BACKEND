@@ -25,7 +25,7 @@ const aRespuesta = (usuario: Usuario) => ({
 @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })
 @ApiForbiddenResponse({ description: 'Rol o acción no permitidos' })
 @ApiBadRequestResponse({ description: 'Entrada inválida' })
-@Roles('admin', 'presidenta', 'secretaria')
+@Roles('admin', 'presidenta')
 @Controller('usuarios')
 export class UsuariosController {
   constructor(private readonly gestionar: GestionarUsuarios) {}

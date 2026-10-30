@@ -11,7 +11,7 @@ import { FiltroReportesDto, HistorialRespuestaDto, ListaReportesDto, ListadoQuer
   PersonaParamsDto, RegistrosDto, ReporteRespuestaDto, SesionParamsDto,
   SesionRespuestaDto } from './asistencia.dto'
 
-const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
+const EDITORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
 const LECTORES = [...EDITORES, 'lectura'] as const
 
 @ApiTags('asistencia')

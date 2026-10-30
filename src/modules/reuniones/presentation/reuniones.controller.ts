@@ -12,7 +12,7 @@ import { AcuerdoIdDto, AcuerdoRespuestaDto, AsistentesDto, CrearAcuerdoDto,
   ListaReunionesDto, ListarReunionesDto, ReunionDetalleDto, ReunionIdDto,
   ReunionRespuestaDto, TareaCreadaDto } from './reunion.dto'
 
-const EDITORES = ['admin', 'presidenta', 'secretaria', 'direccion', 'coordinador'] as const
+const EDITORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
 @ApiTags('reuniones')
 @ApiCookieAuth('session')
 @ApiUnauthorizedResponse({ description: 'Sin sesión válida' })

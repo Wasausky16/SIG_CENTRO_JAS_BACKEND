@@ -29,7 +29,7 @@ export class CatalogosController {
   }
 
   @Post()
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiCreatedResponse({ type: CatalogoDto })
   @ApiForbiddenResponse({ description: 'Rol no autorizado' })
   @ApiConflictResponse({ description: 'Etiqueta duplicada en el tipo' })
@@ -38,7 +38,7 @@ export class CatalogosController {
   }
 
   @Patch(':id')
-  @Roles('admin', 'presidenta', 'secretaria')
+  @Roles('admin', 'presidenta')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: CatalogoDto })
   @ApiForbiddenResponse({ description: 'Rol no autorizado' })
