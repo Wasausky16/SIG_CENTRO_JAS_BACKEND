@@ -93,7 +93,7 @@ export class GestionarActividades {
     return { id: a.id, codigo: a.codigo, titulo: a.titulo, descripcion: a.descripcion,
       tipoId: a.tipoId, estacaId: a.estacaId, inicio: a.inicio, fin: a.fin, lugar: a.lugar,
       estado: a.estado, coordinadorUsuarioId: a.coordinadorUsuarioId,
-      beneficiariosObjetivo: a.beneficiariosObjetivo, objetivos: a.objetivos,
+      metaAsistencia: a.metaAsistencia, objetivos: a.objetivos,
       presupuesto: { estimado, gastado: a.gastado, saldo: saldoDecimal(estimado, a.gastado) },
       creadoEn: a.creadoEn.toISOString(), actualizadoEn: a.actualizadoEn.toISOString() }
   }

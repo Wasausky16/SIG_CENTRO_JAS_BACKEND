@@ -85,7 +85,8 @@ describe('ProveedorDrizzleRepository (PostgreSQL)', () => {
     const antes = (await repo.buscar(t.alfa.id))!
     const editado = await repo.editar(t.alfa.id, { telefono: '911111111', notas: null })
     expect(editado).toMatchObject({ nombre: 'Alfa Banquetes', contacto: 'Rosa Mamani', telefono: '911111111', notas: null })
-    expect(editado!.actualizadoEn.getTime()).toBeGreaterThanOrEqual(antes.actualizadoEn.getTime())
+    // La fecha de alta la pone el reloj de PostgreSQL (Docker) y la de edición el de Node: se tolera desfase entre relojes.
+    expect(editado!.actualizadoEn.getTime()).toBeGreaterThanOrEqual(antes.actualizadoEn.getTime() - 5000)
     expect(await repo.editar(crypto.randomUUID(), { telefono: '911111111' })).toBeNull()
   })
 

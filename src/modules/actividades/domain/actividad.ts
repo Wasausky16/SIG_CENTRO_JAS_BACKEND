@@ -15,7 +15,7 @@ export interface Actividad {
   estado: EstadoActividad
   coordinadorUsuarioId: string | null
   presupuestoEstimado: string | null
-  beneficiariosObjetivo: number | null
+  metaAsistencia: number | null
   objetivos: string[] | null
   creadoEn: Date
   actualizadoEn: Date

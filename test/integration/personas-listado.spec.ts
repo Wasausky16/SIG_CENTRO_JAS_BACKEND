@@ -30,7 +30,7 @@ async function datos() {
   await base.db.insert(volunteerProfiles).values({ personId: ana.id, status: 'Inactivo', areaId: area.id })
   const [actividad] = await base.db.insert(activities).values({
     code: 'ACT-2026-900', title: 'Actividad sintética', stakeId: estaca.id, status: 'En Curso',
-    budgetEstimated: '10.00', targetBeneficiaries: 5, startDate: '2026-10-01'
+    budgetEstimated: '10.00', targetAttendance: 5, startDate: '2026-10-01'
   }).returning()
   await base.db.insert(attendance).values([
     { activityId: actividad.id, personId: ana.id, sessionDate: '2026-10-01', status: 'Presente' },

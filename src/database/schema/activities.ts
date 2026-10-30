@@ -34,10 +34,9 @@ export const activities = pgTable(
     coordinatorUserId: uuid('coordinator_user_id').references(() => users.id, { onDelete: 'set null' }),
     // Presupuesto estimado. El gastado NO se guarda: se calcula en SQL desde las transacciones.
     budgetEstimated: numeric('budget_estimated', { precision: 12, scale: 2 }),
-    targetBeneficiaries: integer('target_beneficiaries'),
+    // Meta de asistencia: cuántas personas se espera que asistan.
+    targetAttendance: integer('target_attendance'),
     objectives: text('objectives').array(),
-    // Pendiente de modelar cuando se porte la regla de aprobaciones (hoy es jsonb libre en el sistema anterior).
-    approvals: jsonb('approvals'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()

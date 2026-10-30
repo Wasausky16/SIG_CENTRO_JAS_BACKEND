@@ -43,18 +43,18 @@ export const CARGOS = [
 
 export interface ActividadDemo {
   clave: string; codigo: string; titulo: string; tipo: string; estado: EstadoActividad
-  inicio: number; fin: number; presupuesto: string; lugar: string; beneficiarios: number
+  inicio: number; fin: number; presupuesto: string; lugar: string; metaAsistencia: number
   descripcion: string; otraEstaca?: boolean
   voluntarios: string[]; checklist: string[]
 }
 
 export const ACTIVIDADES: ActividadDemo[] = [
-  { clave: 'taller', codigo: 'DEMO-001', titulo: 'Taller de Liderazgo Juvenil', tipo: 'Taller', estado: 'Finalizada', inicio: -35, fin: -35, presupuesto: '600.00', lugar: 'Centro de Estaca Paucarpata', beneficiarios: 40, descripcion: 'Habilidades de liderazgo y trabajo en equipo para jóvenes adultos.', voluntarios: ['lucia', 'diego', 'valeria'], checklist: [] },
-  { clave: 'jornada', codigo: 'DEMO-002', titulo: 'Jornada de Servicio Comunitario', tipo: 'Jornada', estado: 'Finalizada', inicio: -12, fin: -12, presupuesto: '450.00', lugar: 'Parque Zonal de Paucarpata', beneficiarios: 60, descripcion: 'Limpieza y pintado de áreas comunes con vecinos del distrito.', voluntarios: ['diego', 'andrea', 'rodrigo', 'renata'], checklist: [] },
-  { clave: 'talentos', codigo: 'DEMO-003', titulo: 'Noche de Talentos', tipo: 'Campaña', estado: 'En Curso', inicio: 0, fin: 1, presupuesto: '300.00', lugar: 'Salón multiusos', beneficiarios: 80, descripcion: 'Muestra de talentos de los barrios para recaudar fondos.', voluntarios: ['valeria', 'gabriel'], checklist: [] },
-  { clave: 'auxilios', codigo: 'DEMO-004', titulo: 'Capacitación en Primeros Auxilios', tipo: 'Capacitación', estado: 'Planificada', inicio: 9, fin: 9, presupuesto: '380.00', lugar: 'Centro de Estaca Paucarpata', beneficiarios: 35, descripcion: 'Curso práctico con instructor certificado.', voluntarios: ['andrea', 'lucia'], checklist: ['Confirmar instructor', 'Reservar el local', 'Comprar botiquines', 'Convocar a los barrios'] },
-  { clave: 'colecta', codigo: 'DEMO-005', titulo: 'Colecta de Útiles Escolares', tipo: 'Colecta', estado: 'Planificada', inicio: 20, fin: 27, presupuesto: '200.00', lugar: 'Puntos de acopio por barrio', beneficiarios: 120, descripcion: 'Acopio de útiles para escuelas de la zona.', voluntarios: [], checklist: ['Definir puntos de acopio', 'Diseñar afiche', 'Coordinar entrega'] },
-  { clave: 'externa', codigo: 'DEMO-101', titulo: 'Actividad de otra Estaca', tipo: 'Taller', estado: 'Planificada', inicio: 15, fin: 15, presupuesto: '150.00', lugar: 'Local de la otra Estaca', beneficiarios: 20, descripcion: 'Existe para demostrar que cada Estaca ve solo lo suyo.', otraEstaca: true, voluntarios: [], checklist: [] }
+  { clave: 'taller', codigo: 'DEMO-001', titulo: 'Taller de Liderazgo Juvenil', tipo: 'Taller', estado: 'Finalizada', inicio: -35, fin: -35, presupuesto: '600.00', lugar: 'Centro de Estaca Paucarpata', metaAsistencia: 40, descripcion: 'Habilidades de liderazgo y trabajo en equipo para jóvenes adultos.', voluntarios: ['lucia', 'diego', 'valeria'], checklist: [] },
+  { clave: 'jornada', codigo: 'DEMO-002', titulo: 'Jornada de Servicio Comunitario', tipo: 'Jornada', estado: 'Finalizada', inicio: -12, fin: -12, presupuesto: '450.00', lugar: 'Parque Zonal de Paucarpata', metaAsistencia: 60, descripcion: 'Limpieza y pintado de áreas comunes con vecinos del distrito.', voluntarios: ['diego', 'andrea', 'rodrigo', 'renata'], checklist: [] },
+  { clave: 'talentos', codigo: 'DEMO-003', titulo: 'Noche de Talentos', tipo: 'Campaña', estado: 'En Curso', inicio: 0, fin: 1, presupuesto: '300.00', lugar: 'Salón multiusos', metaAsistencia: 80, descripcion: 'Muestra de talentos de los barrios para recaudar fondos.', voluntarios: ['valeria', 'gabriel'], checklist: [] },
+  { clave: 'auxilios', codigo: 'DEMO-004', titulo: 'Capacitación en Primeros Auxilios', tipo: 'Capacitación', estado: 'Planificada', inicio: 9, fin: 9, presupuesto: '380.00', lugar: 'Centro de Estaca Paucarpata', metaAsistencia: 35, descripcion: 'Curso práctico con instructor certificado.', voluntarios: ['andrea', 'lucia'], checklist: ['Confirmar instructor', 'Reservar el local', 'Comprar botiquines', 'Convocar a los barrios'] },
+  { clave: 'colecta', codigo: 'DEMO-005', titulo: 'Colecta de Útiles Escolares', tipo: 'Colecta', estado: 'Planificada', inicio: 20, fin: 27, presupuesto: '200.00', lugar: 'Puntos de acopio por barrio', metaAsistencia: 120, descripcion: 'Acopio de útiles para escuelas de la zona.', voluntarios: [], checklist: ['Definir puntos de acopio', 'Diseñar afiche', 'Coordinar entrega'] },
+  { clave: 'externa', codigo: 'DEMO-101', titulo: 'Actividad de otra Estaca', tipo: 'Taller', estado: 'Planificada', inicio: 15, fin: 15, presupuesto: '150.00', lugar: 'Local de la otra Estaca', metaAsistencia: 20, descripcion: 'Existe para demostrar que cada Estaca ve solo lo suyo.', otraEstaca: true, voluntarios: [], checklist: [] }
 ]
 
 // Asistencia por actividad: [persona, estado].

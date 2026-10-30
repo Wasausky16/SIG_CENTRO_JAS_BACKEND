@@ -153,7 +153,7 @@ export function plan(source: Source, target: Record<string, Row[]>, docs: Map<st
     add('activities', id, { id, code: row.code, title: row.title, description: row.description,
       type_id: type, stake_id: stake, start_date: date(row.start_date), end_date: date(row.end_date),
       location: row.location, status, budget_estimated: row.budget_estimated,
-      target_beneficiaries: row.target_beneficiaries, objectives: row.objectives, approvals: row.approvals,
+      target_attendance: row.target_beneficiaries, objectives: row.objectives,
       created_at: row.created_at, updated_at: row.updated_at }, 'activities')
     for (const item of items) {
       const existing = target.activity_checklist_items.find((r) => r.activity_id === id && r.position === item.position)

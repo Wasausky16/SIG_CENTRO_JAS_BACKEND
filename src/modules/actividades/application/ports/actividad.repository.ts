@@ -11,7 +11,7 @@ export interface DatosActividad {
   lugar?: string | null
   coordinadorUsuarioId?: string | null
   presupuestoEstimado?: string | null
-  beneficiariosObjetivo?: number | null
+  metaAsistencia?: number | null
   objetivos?: string[] | null
 }
 export interface FiltroActividades {

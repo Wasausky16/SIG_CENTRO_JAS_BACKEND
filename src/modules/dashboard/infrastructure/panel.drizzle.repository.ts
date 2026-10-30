@@ -99,7 +99,7 @@ export class PanelDrizzleRepository extends PanelRepository {
       id: activities.id, codigo: activities.code, titulo: activities.title, fecha: activities.startDate,
       estado: activities.status,
       presupuestoEstimado: sql<string>`coalesce(${activities.budgetEstimated}, 0)::numeric(12,2)`,
-      gastado, asistentesMeta: sql<number>`coalesce(${activities.targetBeneficiaries}, 0)::integer`,
+      gastado, asistentesMeta: sql<number>`coalesce(${activities.targetAttendance}, 0)::integer`,
       asistentesReales: reales
     }
   }
@@ -113,7 +113,7 @@ export class PanelDrizzleRepository extends PanelRepository {
       this.db.select({
         presupuesto: sql<string>`coalesce(sum(${activities.budgetEstimated}), 0)::numeric(14,2)`,
         gastado: sql<string>`coalesce(sum(${gastado}), 0)::numeric(14,2)`,
-        asistentesMeta: sql<number>`coalesce(sum(${activities.targetBeneficiaries}), 0)::integer`,
+        asistentesMeta: sql<number>`coalesce(sum(${activities.targetAttendance}), 0)::integer`,
         asistentesReales: sql<number>`coalesce(sum(${reales}), 0)::integer`
       }).from(activities).where(where)
     ])

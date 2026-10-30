@@ -8747,7 +8747,7 @@
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                   "nullable": true
                 },
-                "beneficiariosObjetivo": {
+                "metaAsistencia": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991,
@@ -8802,7 +8802,7 @@
                 "lugar",
                 "estado",
                 "coordinadorUsuarioId",
-                "beneficiariosObjetivo",
+                "metaAsistencia",
                 "objetivos",
                 "presupuesto",
                 "creadoEn",
@@ -8898,7 +8898,7 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "nullable": true
           },
-          "beneficiariosObjetivo": {
+          "metaAsistencia": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
@@ -9009,7 +9009,7 @@
           "lugar",
           "estado",
           "coordinadorUsuarioId",
-          "beneficiariosObjetivo",
+          "metaAsistencia",
           "objetivos",
           "presupuesto",
           "creadoEn",
@@ -9071,7 +9071,7 @@
             "pattern": "^(0|[1-9]\\d{0,9})(\\.\\d{1,2})?$",
             "nullable": true
           },
-          "beneficiariosObjetivo": {
+          "metaAsistencia": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
@@ -9158,7 +9158,7 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "nullable": true
           },
-          "beneficiariosObjetivo": {
+          "metaAsistencia": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
@@ -9213,7 +9213,7 @@
           "lugar",
           "estado",
           "coordinadorUsuarioId",
-          "beneficiariosObjetivo",
+          "metaAsistencia",
           "objetivos",
           "presupuesto",
           "creadoEn",
@@ -9273,7 +9273,7 @@
             "pattern": "^(0|[1-9]\\d{0,9})(\\.\\d{1,2})?$",
             "nullable": true
           },
-          "beneficiariosObjetivo": {
+          "metaAsistencia": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,

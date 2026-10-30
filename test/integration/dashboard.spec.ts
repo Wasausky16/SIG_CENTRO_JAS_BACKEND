@@ -35,9 +35,9 @@ async function datos() {
   ])
   const [actA, actB] = await base.db.insert(activities).values([
     { code: 'ACT-2026-001', title: 'Actividad sintética A', stakeId: a.id, status: 'En Curso',
-      budgetEstimated: '100.00', targetBeneficiaries: 10, startDate: '2026-10-01' },
+      budgetEstimated: '100.00', targetAttendance: 10, startDate: '2026-10-01' },
     { code: 'ACT-2026-002', title: 'Actividad sintética B', stakeId: b.id, status: 'Planificada',
-      budgetEstimated: '50.00', targetBeneficiaries: 4, startDate: '2026-10-02' }
+      budgetEstimated: '50.00', targetAttendance: 4, startDate: '2026-10-02' }
   ]).returning()
   await base.db.insert(attendance).values([
     { activityId: actA.id, personId: personaA.id, sessionDate: '2026-10-01', status: 'Presente' },
