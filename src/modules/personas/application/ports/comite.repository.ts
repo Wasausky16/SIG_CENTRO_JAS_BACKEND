@@ -37,10 +37,27 @@ export interface CuentaPersona {
   ultimos4: string
 }
 
+export interface DatosPosicion {
+  nombre: string
+  alcance: PosicionComite['alcance']
+  exclusiva: boolean
+  subcomiteId: string | null
+}
+export interface CambiosPosicion {
+  nombre?: string
+  exclusiva?: boolean
+  subcomiteId?: string | null
+  activa?: boolean
+}
+
 export abstract class ComiteRepository {
   abstract listar(filtro: FiltroComite, scope: StakeScope): Promise<{ items: CargoComite[]; total: number }>
-  abstract posiciones(): Promise<PosicionComite[]>
+  abstract posiciones(incluirInactivas: boolean): Promise<PosicionComite[]>
+  // `posicion` solo devuelve cargos vigentes (para asignar); `posicionCualquiera` incluye los dados de baja (para editar).
   abstract posicion(id: string): Promise<PosicionComite | null>
+  abstract posicionCualquiera(id: string): Promise<PosicionComite | null>
+  abstract crearPosicion(datos: DatosPosicion): Promise<PosicionComite>
+  abstract editarPosicion(id: string, cambios: CambiosPosicion): Promise<PosicionComite | null>
   abstract persona(id: string, scope: StakeScope):
     Promise<{ estacaId: string; activo: boolean; tieneDocumento: boolean } | null>
   abstract cargo(id: string, scope: StakeScope): Promise<CargoComite | null>

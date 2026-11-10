@@ -9,11 +9,12 @@ import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
 import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarComite } from '../application/gestionar-comite.use-case'
 import { DniInvalidoError } from '../../proteccion-datos/domain/document-errors'
-import { CargoNoEncontrado, CuentaNoPermitida, CuentaNoRegistrada, DocumentoNoPermitido,
-  DocumentoRequerido } from '../domain/comite'
+import { CargoNoEncontrado, CuentaNoPermitida, CuentaNoRegistrada, DocumentoNoPermitido, DocumentoRequerido,
+  SubcomiteSoloPresidencia } from '../domain/comite'
 import { CatalogoInvalido, LimiteRevelacionesAlcanzado, PersonaDuplicada } from '../domain/persona'
-import { CargoComiteRespuestaDto, ComiteIdDto, CrearCargoComiteDto, CuentaReveladaDto, EditarCargoComiteDto,
-  ListaComiteDto, ListarComiteDto, PosicionComiteDto, RevelarCuentaDto } from './comite.dto'
+import { CargoComiteRespuestaDto, ComiteIdDto, CrearCargoComiteDto, CrearPosicionDto, CuentaReveladaDto,
+  EditarCargoComiteDto, EditarPosicionDto, ListaComiteDto, ListarComiteDto, ListarPosicionesDto, PosicionComiteDto,
+  RevelarCuentaDto } from './comite.dto'
 
 @ApiTags('comite')
 @ApiCookieAuth('session')
@@ -39,8 +40,30 @@ export class ComiteController {
   }
 
   @Get('cargos')
+  @ApiQuery({ name: 'incluirInactivos', required: false, type: Boolean,
+    description: 'Solo lo respetan admin y presidenta, que administran los cargos' })
   @ApiOkResponse({ type: [PosicionComiteDto] })
-  posiciones() { return this.gestionar.posiciones() }
+  posiciones(@Query() query: ListarPosicionesDto, @CurrentUser() actor: AuthUser) {
+    return this.gestionar.posiciones(query.incluirInactivos ?? false, actor)
+  }
+
+  @Post('cargos')
+  @Roles('admin', 'presidenta')
+  @ApiCreatedResponse({ type: PosicionComiteDto })
+  @ApiConflictResponse({ description: 'Ya existe un cargo con ese nombre' })
+  crearPosicion(@Body() dto: CrearPosicionDto, @CurrentUser() actor: AuthUser) {
+    return this.resolver(() => this.gestionar.crearPosicion(dto, actor.id))
+  }
+
+  @Patch('cargos/:id')
+  @Roles('admin', 'presidenta')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: PosicionComiteDto })
+  @ApiNotFoundResponse({ description: 'Cargo no encontrado' })
+  @ApiConflictResponse({ description: 'Ya existe un cargo con ese nombre' })
+  editarPosicion(@Param() params: ComiteIdDto, @Body() dto: EditarPosicionDto, @CurrentUser() actor: AuthUser) {
+    return this.resolver(() => this.gestionar.editarPosicion(params.id, dto, actor.id))
+  }
 
   @Post()
   @Roles('admin', 'presidenta')
@@ -95,7 +118,7 @@ export class ComiteController {
       }
       if (error instanceof PersonaDuplicada) throw new ConflictException(error.message)
       if (error instanceof DocumentoRequerido || error instanceof DocumentoNoPermitido ||
-        error instanceof DniInvalidoError || error instanceof CuentaNoPermitida ||
+        error instanceof DniInvalidoError || error instanceof CuentaNoPermitida || error instanceof SubcomiteSoloPresidencia ||
         error instanceof CatalogoInvalido) throw new BadRequestException(error.message)
       throw error
     }

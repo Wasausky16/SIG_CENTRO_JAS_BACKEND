@@ -1,0 +1,2 @@
+ALTER TABLE "leadership_positions" ADD COLUMN "subcommittee_id" uuid;--> statement-breakpoint
+ALTER TABLE "leadership_positions" ADD CONSTRAINT "leadership_positions_subcommittee_id_catalog_items_id_fk" FOREIGN KEY ("subcommittee_id") REFERENCES "public"."catalog_items"("id") ON DELETE no action ON UPDATE no action;

@@ -30,6 +30,9 @@ export interface PosicionComite {
   nombre: string
   alcance: 'centro' | 'estaca' | 'barrio'
   exclusiva: boolean
+  // Subcomité al que pertenece el cargo (solo Presidencia); null = cargo general.
+  subcomiteId: string | null
+  activa: boolean
 }
 
 export class CargoNoEncontrado extends Error {
@@ -40,6 +43,12 @@ export class DocumentoRequerido extends Error {
 }
 export class DocumentoNoPermitido extends Error {
   constructor() { super('Solo los miembros de la Presidencia registran documento') }
+}
+export class CargoDuplicado extends DomainError {
+  constructor() { super('Ya existe un cargo con ese nombre') }
+}
+export class SubcomiteSoloPresidencia extends Error {
+  constructor() { super('Solo los cargos de la Presidencia pertenecen a un subcomité') }
 }
 export class CuentaNoPermitida extends Error {
   constructor() { super('Solo los miembros de la Presidencia registran subcomité y cuenta bancaria') }

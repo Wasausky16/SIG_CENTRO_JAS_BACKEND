@@ -4,8 +4,8 @@ import { auditLog, catalogItems, leadershipPositions, people, stakes, users, vol
 import { GestionarComite } from '../../src/modules/personas/application/gestionar-comite.use-case'
 import { ComiteDrizzleRepository } from '../../src/modules/personas/infrastructure/comite.drizzle.repository'
 import { AuditLogService } from '../../src/modules/auditoria/application/audit-log.service'
-import { CargoOcupado, CuentaNoPermitida, CuentaNoRegistrada, DocumentoNoPermitido,
-  DocumentoRequerido } from '../../src/modules/personas/domain/comite'
+import { CargoDuplicado, CargoNoEncontrado, CargoOcupado, CuentaNoPermitida, CuentaNoRegistrada, DocumentoNoPermitido,
+  DocumentoRequerido, SubcomiteSoloPresidencia } from '../../src/modules/personas/domain/comite'
 import { CatalogoInvalido, LimiteRevelacionesAlcanzado, PersonaDuplicada } from '../../src/modules/personas/domain/persona'
 import { AesSecretProtector } from '../../src/modules/proteccion-datos/infrastructure/aes-secret-protector'
 import { InMemoryAuditRepository } from '../support/in-memory-audit'
@@ -230,4 +230,37 @@ it('guarda subcomité y cuenta bancaria solo para la Presidencia, cifra el núme
   const acciones = (await base.db.select({ accion: auditLog.action }).from(auditLog)
     .where(eq(auditLog.entity, 'persona'))).map((f) => f.accion)
   expect(acciones).toEqual(expect.arrayContaining(['persona.cuenta.registrada', 'persona.cuenta.eliminada']))
+})
+
+it('administra los cargos: subcomité solo en la Presidencia, nombre único, baja y visibilidad por rol', async () => {
+  const actorId = crypto.randomUUID()
+  const [subcomite, otroTipo] = await base.db.insert(catalogItems).values([
+    { kind: 'subcommittee', label: 'Subcomité de cargos' }, { kind: 'bank', label: 'Banco de cargos' }
+  ]).returning()
+  const nombre = `Tesorero sintético ${crypto.randomUUID()}`
+
+  const cargo = await gestionar.crearPosicion({ nombre, alcance: 'centro', exclusiva: false, subcomiteId: subcomite.id }, actorId)
+  expect(cargo).toMatchObject({ nombre, alcance: 'centro', subcomiteId: subcomite.id, activa: true })
+
+  await expect(gestionar.crearPosicion({ nombre, alcance: 'centro', exclusiva: false, subcomiteId: null }, actorId))
+    .rejects.toBeInstanceOf(CargoDuplicado)
+  await expect(gestionar.crearPosicion({ nombre: `${nombre} de Estaca`, alcance: 'estaca', exclusiva: false,
+    subcomiteId: subcomite.id }, actorId)).rejects.toBeInstanceOf(SubcomiteSoloPresidencia)
+  await expect(gestionar.crearPosicion({ nombre: `${nombre} 2`, alcance: 'centro', exclusiva: false,
+    subcomiteId: otroTipo.id }, actorId)).rejects.toBeInstanceOf(CatalogoInvalido)
+
+  const renombrado = await gestionar.editarPosicion(cargo.id, { nombre: `${nombre} (editado)`, exclusiva: true,
+    subcomiteId: null }, actorId)
+  expect(renombrado).toMatchObject({ nombre: `${nombre} (editado)`, exclusiva: true, subcomiteId: null })
+  await expect(gestionar.editarPosicion(crypto.randomUUID(), { exclusiva: true }, actorId))
+    .rejects.toBeInstanceOf(CargoNoEncontrado)
+
+  // Dado de baja: ya no se ofrece ni se puede asignar, y solo quien administra lo sigue viendo.
+  await gestionar.editarPosicion(cargo.id, { activa: false }, actorId)
+  const nombres = async (verInactivos: boolean, role: 'admin' | 'coordinador') =>
+    (await gestionar.posiciones(verInactivos, { role })).map((p) => p.id)
+  expect(await nombres(false, 'admin')).not.toContain(cargo.id)
+  expect(await nombres(true, 'admin')).toContain(cargo.id)
+  expect(await nombres(true, 'coordinador')).not.toContain(cargo.id)
+  expect(await repo.posicion(cargo.id)).toBeNull()
 })

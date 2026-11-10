@@ -183,6 +183,13 @@
       "when": 1794335118781,
       "tag": "0025_tired_star_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794341224523,
+      "tag": "0026_moaning_mimic",
+      "breakpoints": true
     }
   ]
 }
