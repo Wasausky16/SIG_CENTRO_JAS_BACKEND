@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common'
-import { ApiCookieAuth, ApiCreatedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse,
+import { ApiCookieAuth, ApiCreatedResponse, ApiForbiddenResponse, ApiOkResponse,
   ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
 import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
 import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
@@ -25,14 +25,6 @@ export class SolicitudesPresupuestoController {
   @ApiOkResponse({ type: ListaSolicitudesDto })
   listar(@Query() query: ListarSolicitudesDto, @CurrentScope() scope: StakeScope) {
     return this.gestionar.listar(query, scope)
-  }
-
-  @Get(':id')
-  @Roles(...LECTORES)
-  @ApiOkResponse({ type: SolicitudPresupuestoDto })
-  @ApiNotFoundResponse({ description: 'Solicitud no encontrada' })
-  obtener(@Param() params: SolicitudIdDto, @CurrentScope() scope: StakeScope) {
-    return this.gestionar.obtener(params.id, scope)
   }
 
   @Post()

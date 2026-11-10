@@ -83,7 +83,7 @@ const matriz = {
   '/api/v1/documentos-asistencia/{id}': { delete: 'E' },
   '/api/v1/documentos-asistencia/{id}/archivo': { get: 'E' },
   '/api/v1/finanzas/solicitudes-presupuesto': { get: 'F', post: 'C' },
-  '/api/v1/finanzas/solicitudes-presupuesto/{id}': { get: 'F', patch: 'C', delete: 'C' },
+  '/api/v1/finanzas/solicitudes-presupuesto/{id}': { patch: 'C', delete: 'C' },
   '/api/v1/finanzas/solicitudes-presupuesto/{id}/desembolsar': { post: 'G' },
   '/api/v1/finanzas/solicitudes-presupuesto/{id}/reportar': { post: 'C' },
   '/api/v1/proveedores': { get: 'C', post: 'C' },

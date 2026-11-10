@@ -24,10 +24,6 @@ export class GestionarSolicitudesPresupuesto {
       page: filtro.page, limit: filtro.limit }
   }
 
-  async obtener(id: string, scope: StakeScope) {
-    return this.respuesta(await this.existente(id, scope))
-  }
-
   async crear(datos: DatosSolicitud, actorId: string, scope: StakeScope) {
     await this.validar(datos, scope)
     const s = await this.repo.crear(datos, actorId)

@@ -4218,56 +4218,6 @@
       }
     },
     "/api/v1/finanzas/solicitudes-presupuesto/{id}": {
-      "get": {
-        "operationId": "SolicitudesPresupuestoController_obtener",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SolicitudPresupuestoDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Sin sesión válida"
-          },
-          "403": {
-            "description": "Rol o alcance no permitido"
-          },
-          "404": {
-            "description": "Solicitud no encontrada"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "tags": [
-          "finanzas"
-        ],
-        "x-roles": [
-          "admin",
-          "presidenta",
-          "vicepresidente",
-          "coordinador"
-        ]
-      },
       "patch": {
         "operationId": "SolicitudesPresupuestoController_editar",
         "parameters": [
@@ -11287,6 +11237,119 @@
           "limit"
         ]
       },
+      "DatosSolicitudDto": {
+        "type": "object",
+        "properties": {
+          "estacaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "default": null,
+            "nullable": true
+          },
+          "actividadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "default": null,
+            "nullable": true
+          },
+          "depositoAFavorDe": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "cargo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "organizadoPor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "fechaActividad": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "proposito": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lugar": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "participan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "cantidadParticipantes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "descripcion": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "monto": {
+                  "type": "string",
+                  "pattern": "^(?!0(?:\\.0{1,2})?$)(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"
+                }
+              },
+              "required": [
+                "descripcion",
+                "monto"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "liderOrganizacion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "presidencia": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "responsableComprobantes": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "depositoAFavorDe",
+          "cargo",
+          "organizadoPor",
+          "fechaActividad",
+          "proposito",
+          "lugar",
+          "participan",
+          "cantidadParticipantes",
+          "items",
+          "liderOrganizacion",
+          "presidencia",
+          "responsableComprobantes"
+        ],
+        "additionalProperties": false
+      },
       "SolicitudPresupuestoDto": {
         "type": "object",
         "properties": {
@@ -11450,119 +11513,6 @@
           "creadoEn",
           "actualizadoEn"
         ]
-      },
-      "DatosSolicitudDto": {
-        "type": "object",
-        "properties": {
-          "estacaId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "default": null,
-            "nullable": true
-          },
-          "actividadId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "default": null,
-            "nullable": true
-          },
-          "depositoAFavorDe": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "cargo": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "organizadoPor": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "fechaActividad": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-          },
-          "proposito": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500
-          },
-          "lugar": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "participan": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "cantidadParticipantes": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100000
-          },
-          "items": {
-            "minItems": 1,
-            "maxItems": 50,
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "descripcion": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 300
-                },
-                "monto": {
-                  "type": "string",
-                  "pattern": "^(?!0(?:\\.0{1,2})?$)(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"
-                }
-              },
-              "required": [
-                "descripcion",
-                "monto"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "liderOrganizacion": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "presidencia": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "responsableComprobantes": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "depositoAFavorDe",
-          "cargo",
-          "organizadoPor",
-          "fechaActividad",
-          "proposito",
-          "lugar",
-          "participan",
-          "cantidadParticipantes",
-          "items",
-          "liderOrganizacion",
-          "presidencia",
-          "responsableComprobantes"
-        ],
-        "additionalProperties": false
       },
       "RendicionSolicitudDto": {
         "type": "object",
