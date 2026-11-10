@@ -3,8 +3,10 @@ import {
   check,
   date,
   index,
+  integer,
   numeric,
   pgEnum,
+  pgSequence,
   pgTable,
   smallint,
   text,
@@ -89,5 +91,66 @@ export const supplierPricingItems = pgTable(
   (t) => [
     check('supplier_pricing_items_price_non_negative', sql`${t.price} >= 0`),
     index('supplier_pricing_supplier_idx').on(t.supplierId)
+  ]
+)
+
+// ─── Solicitud de presupuesto ──────────────────────────────────────────────────────────────────────
+// Formato oficial del Centro JAS para pedir fondos de una actividad. El total NO se guarda: es la suma
+// de sus ítems (se calcula en SQL). Flujo: Solicitado → Desembolsado → Reportado (con comprobante).
+export const budgetRequestStatus = pgEnum('budget_request_status', ['Solicitado', 'Desembolsado', 'Reportado'])
+export const budgetRequestSeq = pgSequence('budget_request_seq')
+
+export const budgetRequests = pgTable(
+  'budget_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    // NULL = solicitud del Centro (todas las Estacas).
+    stakeId: uuid('stake_id').references(() => stakes.id, { onDelete: 'restrict' }),
+    activityId: uuid('activity_id').references(() => activities.id, { onDelete: 'set null' }),
+    depositTo: text('deposit_to').notNull(),
+    depositorRole: text('depositor_role').notNull(),
+    organizedBy: text('organized_by').notNull(),
+    activityDate: date('activity_date').notNull(),
+    purpose: text('purpose').notNull(),
+    place: text('place').notNull(),
+    participants: text('participants').notNull(),
+    participantsCount: integer('participants_count').notNull(),
+    leaderName: text('leader_name').notNull(),
+    presidencyName: text('presidency_name').notNull(),
+    receiptsManagerName: text('receipts_manager_name').notNull(),
+    status: budgetRequestStatus('status').notNull().default('Solicitado'),
+    receiptNumber: text('receipt_number'),
+    disbursedOn: date('disbursed_on'),
+    reportedOn: date('reported_on'),
+    auditNotes: text('audit_notes'),
+    requestedBy: uuid('requested_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    check('budget_requests_participants_count_non_negative', sql`${t.participantsCount} >= 0`),
+    index('budget_requests_stake_idx').on(t.stakeId),
+    index('budget_requests_activity_idx').on(t.activityId),
+    index('budget_requests_status_idx').on(t.status),
+    index('budget_requests_date_idx').on(t.activityDate)
+  ]
+)
+
+export const budgetRequestItems = pgTable(
+  'budget_request_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => budgetRequests.id, { onDelete: 'cascade' }),
+    description: text('description').notNull(),
+    amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+    // Posición en el formato: conserva el orden en que se llenó.
+    position: smallint('position').notNull().default(0)
+  },
+  (t) => [
+    check('budget_request_items_amount_positive', sql`${t.amount} > 0`),
+    index('budget_request_items_request_idx').on(t.requestId)
   ]
 )

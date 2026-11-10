@@ -16,6 +16,7 @@ import { AuditoriaModule } from './modules/auditoria/auditoria.module'
 import { ActividadesModule } from './modules/actividades/actividades.module'
 import { AsistenciaModule } from './modules/asistencia/asistencia.module'
 import { FinanzasModule } from './modules/finanzas/finanzas.module'
+import { SolicitudesPresupuestoModule } from './modules/solicitudes-presupuesto/solicitudes-presupuesto.module'
 import { ProveedoresModule } from './modules/proveedores/proveedores.module'
 import { ReunionesModule } from './modules/reuniones/reuniones.module'
 import { TareasModule } from './modules/tareas/tareas.module'
@@ -42,6 +43,7 @@ import { IntegracionesModule } from './modules/integraciones/integraciones.modul
     ActividadesModule,
     AsistenciaModule,
     FinanzasModule,
+    SolicitudesPresupuestoModule,
     ProveedoresModule,
     ReunionesModule,
     TareasModule,
