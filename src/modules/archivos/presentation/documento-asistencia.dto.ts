@@ -17,6 +17,10 @@ export class SubirDocumentoDto extends createZodDto(z.strictObject({
   totalAsistentes: z.coerce.number().int().min(0).max(100000),
   observaciones: z.string().trim().min(1).max(500).optional()
 })) {}
+export class EditarDocumentoDto extends createZodDto(z.strictObject({
+  totalAsistentesReportados: z.number().int().min(0).max(100000).optional(),
+  observaciones: z.string().trim().min(1).max(500).nullable().optional()
+}).refine((v) => Object.keys(v).length > 0, 'Se requiere al menos un cambio')) {}
 export class ListarDocumentosDto extends createZodDto(z.object({
   actividadId: uuid.optional(),
   page: z.coerce.number().int().min(1).default(1),

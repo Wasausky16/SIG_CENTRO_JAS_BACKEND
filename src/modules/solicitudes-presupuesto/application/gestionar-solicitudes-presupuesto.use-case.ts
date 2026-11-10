@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { AccessDeniedError } from '../../../common/domain-error'
 import { canWriteStake, type StakeScope } from '../../auth/domain/auth.domain'
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
-import { SIGUIENTE_ESTADO, SolicitudNoEditable, TransicionInvalida, type EstadoSolicitud,
+import { RendicionNoEditable, SIGUIENTE_ESTADO, SolicitudNoEditable, TransicionInvalida, type EstadoSolicitud,
   type SolicitudPresupuesto } from '../domain/solicitud-presupuesto'
 import { SolicitudPresupuestoRepository, type DatosSolicitud,
   type FiltroSolicitudes } from './ports/solicitud-presupuesto.repository'
@@ -50,6 +50,17 @@ export class GestionarSolicitudesPresupuesto {
   reportar(id: string, rendicion: { numeroComprobante: string | null; notasAuditoria: string | null },
     actorId: string, scope: StakeScope) {
     return this.avanzar(id, 'Reportado', rendicion, actorId, scope)
+  }
+
+  async editarRendicion(id: string, rendicion: { numeroComprobante: string | null; notasAuditoria: string | null },
+    actorId: string, scope: StakeScope) {
+    const actual = await this.existente(id, scope)
+    if (actual.estado !== 'Reportado') throw new RendicionNoEditable()
+    const s = await this.repo.editarRendicion(id, rendicion, scope)
+    if (!s) throw new RendicionNoEditable()
+    await this.audit.recordOrFail({ actorUserId: actorId, action: 'finanzas.solicitud.rendicion_editada',
+      entity: 'budget_request', entityId: id })
+    return this.respuesta(s)
   }
 
   async eliminar(id: string, actorId: string, scope: StakeScope) {

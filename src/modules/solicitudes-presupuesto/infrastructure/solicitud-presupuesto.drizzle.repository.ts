@@ -115,6 +115,15 @@ export class SolicitudPresupuestoDrizzleRepository extends SolicitudPresupuestoR
     return fila ? this.buscar(id, scope) : null
   }
 
+  async editarRendicion(id: string, rendicion: { numeroComprobante: string | null; notasAuditoria: string | null },
+    scope: StakeScope) {
+    const [fila] = await this.db.update(budgetRequests).set({ receiptNumber: rendicion.numeroComprobante,
+      auditNotes: rendicion.notasAuditoria, updatedAt: new Date() })
+      .where(and(this.escritura(id, scope), eq(budgetRequests.status, 'Reportado')))
+      .returning({ id: budgetRequests.id })
+    return fila ? this.buscar(id, scope) : null
+  }
+
   async eliminar(id: string, scope: StakeScope) {
     const [fila] = await this.db.delete(budgetRequests)
       .where(and(this.escritura(id, scope), eq(budgetRequests.status, 'Solicitado')))

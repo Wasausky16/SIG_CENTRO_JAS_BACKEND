@@ -39,6 +39,9 @@ export abstract class SolicitudPresupuestoRepository {
   abstract editar(id: string, datos: DatosSolicitud, scope: StakeScope): Promise<SolicitudPresupuesto | null>
   abstract avanzar(id: string, desde: EstadoSolicitud, cambio: CambioEstado,
     scope: StakeScope): Promise<SolicitudPresupuesto | null>
+  // Corrige comprobante y notas; solo actúa si la solicitud sigue Reportada.
+  abstract editarRendicion(id: string, rendicion: { numeroComprobante: string | null; notasAuditoria: string | null },
+    scope: StakeScope): Promise<SolicitudPresupuesto | null>
   abstract eliminar(id: string, scope: StakeScope): Promise<boolean>
   abstract referenciasValidas(datos: Pick<DatosSolicitud, 'actividadId'>, estacaId: string | null): Promise<boolean>
 }

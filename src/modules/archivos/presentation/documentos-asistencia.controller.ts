@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, Header, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common'
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, Query, Req, Res } from '@nestjs/common'
 import { ApiBadRequestResponse, ApiBody, ApiConsumes, ApiCookieAuth, ApiCreatedResponse, ApiForbiddenResponse,
   ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiTags,
   ApiUnauthorizedResponse } from '@nestjs/swagger'
@@ -7,7 +7,7 @@ import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
 import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarDocumentosAsistencia } from '../application/gestionar-documentos-asistencia'
 import { MAX_DOCUMENTO_BYTES } from '../domain/documento-asistencia'
-import { DocumentoAsistenciaDto, DocumentoIdDto, ListaDocumentosDto, ListarDocumentosDto,
+import { DocumentoAsistenciaDto, DocumentoIdDto, EditarDocumentoDto, ListaDocumentosDto, ListarDocumentosDto,
   SubirDocumentoDto } from './documento-asistencia.dto'
 import { extraerArchivo } from './multipart-archivo'
 
@@ -63,6 +63,16 @@ export class DocumentosAsistenciaController {
     return reply.type(documento.mime)
       .header('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(documento.nombre)}`)
       .send(documento.datos)
+  }
+
+  @Patch(':id')
+  @Roles(...ROLES)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: DocumentoAsistenciaDto, description: 'Corrige el total de asistentes y las observaciones' })
+  @ApiNotFoundResponse({ description: 'Documento no encontrado' })
+  actualizar(@Param() params: DocumentoIdDto, @Body() dto: EditarDocumentoDto, @CurrentUser() actor: AuthUser,
+    @CurrentScope() scope: StakeScope) {
+    return this.documentos.actualizar(params.id, dto, actor, scope)
   }
 
   @Delete(':id')

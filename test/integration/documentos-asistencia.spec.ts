@@ -77,4 +77,14 @@ describe('DocumentoAsistenciaDrizzleRepository (PostgreSQL)', () => {
     expect(await repo.eliminar(doc.id, todo)).toBe(true)
     expect(await repo.buscar(doc.id, todo)).toBeNull()
   })
+
+  it('actualiza total y observaciones solo dentro de su alcance', async () => {
+    const t = await datos()
+    const propio = await repo.crear(documento(t.propia.id), t.actor.id)
+    const ajeno = await repo.crear(documento(t.ajena.id), t.actor.id)
+    const editado = await repo.actualizar(propio.id, { totalAsistentesReportados: 70, observaciones: 'Nota' }, t.alcanceA)
+    expect(editado).toMatchObject({ totalAsistentesReportados: 70, observaciones: 'Nota' })
+    expect((await repo.actualizar(propio.id, { observaciones: null }, t.alcanceA))?.observaciones).toBeNull()
+    expect(await repo.actualizar(ajeno.id, { totalAsistentesReportados: 1 }, t.alcanceA)).toBeNull()
+  })
 })

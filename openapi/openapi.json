@@ -2719,6 +2719,66 @@
       }
     },
     "/api/v1/documentos-asistencia/{id}": {
+      "patch": {
+        "operationId": "DocumentosAsistenciaController_actualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditarDocumentoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Corrige el total de asistentes y las observaciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoAsistenciaDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          },
+          "404": {
+            "description": "Documento no encontrado"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "asistencia"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente",
+          "coordinador"
+        ]
+      },
       "delete": {
         "operationId": "DocumentosAsistenciaController_eliminar",
         "parameters": [
@@ -4475,6 +4535,64 @@
         "responses": {
           "200": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitudPresupuestoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "finanzas"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente"
+        ]
+      }
+    },
+    "/api/v1/finanzas/solicitudes-presupuesto/{id}/rendicion": {
+      "patch": {
+        "operationId": "SolicitudesPresupuestoController_editarRendicion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RendicionSolicitudDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Corrige comprobante y notas de una solicitud Reportada",
             "content": {
               "application/json": {
                 "schema": {
@@ -9759,6 +9877,23 @@
           "subidoPor",
           "subidoEn"
         ]
+      },
+      "EditarDocumentoDto": {
+        "type": "object",
+        "properties": {
+          "totalAsistentesReportados": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "observaciones": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "ListaActividadesDto": {
         "type": "object",

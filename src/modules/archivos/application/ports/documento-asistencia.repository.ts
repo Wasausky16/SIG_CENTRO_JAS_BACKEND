@@ -10,6 +10,10 @@ export interface DatosDocumento {
   totalAsistentesReportados: number
   observaciones: string | null
 }
+export interface CambiosDocumento {
+  totalAsistentesReportados?: number
+  observaciones?: string | null
+}
 export interface FiltroDocumentos {
   actividadId?: string
   page: number
@@ -21,5 +25,6 @@ export abstract class DocumentoAsistenciaRepository {
   abstract buscar(id: string, scope: StakeScope): Promise<DocumentoGuardado | null>
   abstract estacaDeActividad(actividadId: string, scope: StakeScope): Promise<{ estacaId: string | null } | null>
   abstract crear(datos: DatosDocumento, actorId: string): Promise<DocumentoAsistencia>
+  abstract actualizar(id: string, cambios: CambiosDocumento, scope: StakeScope): Promise<DocumentoAsistencia | null>
   abstract eliminar(id: string, scope: StakeScope): Promise<boolean>
 }
