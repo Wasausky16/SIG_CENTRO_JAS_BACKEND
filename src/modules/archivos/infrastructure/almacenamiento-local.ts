@@ -4,7 +4,7 @@ import { resolve, join } from 'node:path'
 import { Inject, Injectable } from '@nestjs/common'
 import { ENV } from '../../../config/config.module'
 import type { Env } from '../../../config/env'
-import { tipoDeClave, type TipoFoto } from '../domain/foto'
+import { esClaveValida, type ExtensionArchivo } from '../domain/archivo'
 import { AlmacenamientoArchivos } from '../application/ports/almacenamiento-archivos'
 
 @Injectable()
@@ -16,12 +16,11 @@ export class AlmacenamientoLocal extends AlmacenamientoArchivos {
   }
 
   private ruta(clave: string) {
-    if (!tipoDeClave(clave)) throw new Error('Clave de foto inválida')
+    if (!esClaveValida(clave)) throw new Error('Clave de archivo inválida')
     return join(this.directorio, clave)
   }
 
-  async guardar(datos: Buffer, tipo: TipoFoto) {
-    const extension = tipo === 'image/jpeg' ? 'jpg' : tipo === 'image/png' ? 'png' : 'webp'
+  async guardar(datos: Buffer, extension: ExtensionArchivo) {
     const clave = `${randomUUID()}.${extension}`
     await mkdir(this.directorio, { recursive: true, mode: 0o700 })
     await writeFile(this.ruta(clave), datos, { flag: 'wx', mode: 0o600 })

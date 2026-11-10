@@ -1,3 +1,5 @@
+import { esClaveValida, type ExtensionArchivo } from './archivo'
+
 export const MAX_FOTO_BYTES = 2 * 1024 * 1024
 
 export type TipoFoto = 'image/jpeg' | 'image/png' | 'image/webp'
@@ -10,8 +12,12 @@ export function detectarTipoFoto(datos: Buffer): TipoFoto | null {
   return null
 }
 
+export function extensionDeFoto(tipo: TipoFoto): ExtensionArchivo {
+  return tipo === 'image/jpeg' ? 'jpg' : tipo === 'image/png' ? 'png' : 'webp'
+}
+
 export function tipoDeClave(clave: string): TipoFoto | null {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp)$/.test(clave)) return null
+  if (!esClaveValida(clave) || !/\.(jpg|png|webp)$/.test(clave)) return null
   return clave.endsWith('.jpg') ? 'image/jpeg' : clave.endsWith('.png') ? 'image/png' : 'image/webp'
 }
 

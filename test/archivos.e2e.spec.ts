@@ -38,8 +38,8 @@ class FotosEnMemoria extends FotosPersonaRepository {
 
 class ArchivosEnMemoria extends AlmacenamientoArchivos {
   readonly datos = new Map<string, Buffer>()
-  async guardar(datos: Buffer, tipo: 'image/jpeg' | 'image/png' | 'image/webp') {
-    const clave = `${crypto.randomUUID()}.${tipo === 'image/png' ? 'png' : tipo === 'image/jpeg' ? 'jpg' : 'webp'}`
+  async guardar(datos: Buffer, extension: string) {
+    const clave = `${crypto.randomUUID()}.${extension}`
     this.datos.set(clave, datos)
     return clave
   }
@@ -124,8 +124,8 @@ describe('fotos de personas (HTTP)', () => {
     expect((await pedir('POST', PA, 'admin', Buffer.alloc(2 * 1024 * 1024 + 1))).statusCode).toBe(400)
     expect((await pedir('GET', '../otra', 'admin')).statusCode).not.toBe(200)
     const local = new AlmacenamientoLocal({ ARCHIVOS_DIR: '.local/prueba-fotos' } as never)
-    await expect(local.leer('../fuera.jpg')).rejects.toThrow('Clave de foto inválida')
-    await expect(local.borrar('..\\fuera.jpg')).rejects.toThrow('Clave de foto inválida')
+    await expect(local.leer('../fuera.jpg')).rejects.toThrow('Clave de archivo inválida')
+    await expect(local.borrar('..\\fuera.jpg')).rejects.toThrow('Clave de archivo inválida')
   })
 
   it('falla cerrado si la auditoría no puede persistir y elimina foto autorizada', async () => {

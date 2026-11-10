@@ -7,9 +7,9 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
 import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarFotos } from '../application/gestionar-fotos'
-import { FotoInvalida, FotoNoEncontrada, PersonaNoEncontrada } from '../domain/foto'
+import { FotoInvalida, FotoNoEncontrada, MAX_FOTO_BYTES, PersonaNoEncontrada } from '../domain/foto'
 import { FotoIdDto, FotoRespuestaDto } from './foto.dto'
-import { extraerFoto } from './multipart-foto'
+import { extraerArchivo } from './multipart-archivo'
 
 const EDITORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
 
@@ -32,7 +32,7 @@ export class FotosController {
   @HttpCode(200)
   subir(@Param() params: FotoIdDto, @Req() request: FastifyRequest,
     @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
-    const datos = extraerFoto(request.body, request.headers['content-type'])
+    const { datos } = extraerArchivo(request.body, request.headers['content-type'], { campo: 'foto', maxBytes: MAX_FOTO_BYTES })
     return this.resolver(() => this.fotos.subir(params.id, datos, actor, scope))
   }
 
