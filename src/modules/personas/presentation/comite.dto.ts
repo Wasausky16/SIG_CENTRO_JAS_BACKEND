@@ -7,7 +7,7 @@ const fecha = z.iso.date()
 export const comiteIdSchema = z.object({ id: uuid })
 export const listarComiteSchema = z.object({
   q: z.string().trim().min(1).max(120).optional(),
-  cargo: uuid.optional(), alcance: z.enum(['centro', 'estaca', 'barrio']).optional(), activo: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  cargo: uuid.optional(), subcomiteId: uuid.optional(), alcance: z.enum(['centro', 'estaca', 'barrio']).optional(), activo: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20)
 })
@@ -37,7 +37,8 @@ export const editarCargoComiteSchema = z.strictObject({
 }).refine(cuentaCompleta, MENSAJE_CUENTA).refine((v) => Object.keys(v).length > 0, 'Se requiere al menos un cambio')
 const cargoRespuesta = z.object({
   id: uuid, personaId: uuid, nombreCompleto: z.string(), positionId: uuid, cargo: z.string(),
-  estacaId: uuid.nullable(), barrioId: uuid.nullable(), subcomiteId: uuid.nullable(),
+  estacaId: uuid.nullable(), barrioId: uuid.nullable(), estacaNombre: z.string(), barrioNombre: z.string().nullable(),
+  subcomiteId: uuid.nullable(),
   subcomite: z.string().nullable(), telefono: z.string().nullable(), tieneFoto: z.boolean(),
   bancoId: uuid.nullable(), banco: z.string().nullable(), cuentaMascara: z.string().nullable(), iniciaEn: fecha.nullable(),
   terminaEn: fecha.nullable(), activo: z.boolean()

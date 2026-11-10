@@ -195,6 +195,12 @@ it('guarda subcomité y cuenta bancaria solo para la Presidencia, cifra el núme
   const creado = await gestionar.crear(cargo, actor.id, todo)
   expect(creado).toMatchObject({ subcomite: 'Subcomité sintético', banco: 'Banco sintético',
     cuentaMascara: '••••8901', telefono: '900000001', tieneFoto: false })
+  // Ubicación de la persona en el padrón, filtro por subcomité y búsqueda por Estaca o subcomité.
+  expect(creado).toMatchObject({ estacaNombre: 'Estaca sintética C', barrioNombre: null })
+  expect((await listar({ subcomiteId: subcomite.id, page: 1, limit: 10 }, todo)).total).toBe(1)
+  expect((await listar({ subcomiteId: banco.id, page: 1, limit: 10 }, todo)).total).toBe(0)
+  expect((await listar({ q: 'sintética C', page: 1, limit: 10 }, todo)).total).toBe(1)
+  expect((await listar({ q: 'Subcomité sintético', page: 1, limit: 10 }, todo)).total).toBe(1)
   const guardada = await cuentaDe(ana.id)
   expect(guardada.sellada).toMatch(/^s1:/)
   expect(guardada.sellada).not.toContain('19112345678901')

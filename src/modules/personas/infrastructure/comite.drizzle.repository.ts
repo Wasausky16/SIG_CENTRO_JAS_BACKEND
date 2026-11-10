@@ -3,7 +3,7 @@ import { and, asc, count, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm
 import { alias } from 'drizzle-orm/pg-core'
 import { contieneTexto, ordenAlfabetico } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
-import { auditLog, catalogItems, leaderAssignments, leadershipPositions, people, volunteerProfiles, wards } from '../../../database/schema'
+import { auditLog, catalogItems, leaderAssignments, leadershipPositions, people, stakes, volunteerProfiles, wards } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import { CargoOcupado, type CargoComite } from '../domain/comite'
@@ -21,6 +21,7 @@ const columnas = {
   id: leaderAssignments.id, personaId: leaderAssignments.personId, nombreCompleto: people.fullName,
   positionId: leaderAssignments.positionId, cargo: leadershipPositions.name,
   estacaId: leaderAssignments.stakeId, barrioId: leaderAssignments.wardId,
+  estacaNombre: stakes.name, barrioNombre: wards.name,
   subcomiteId: leaderAssignments.subcommitteeId, subcomite: subcomite.label,
   telefono: people.phone, tieneFoto: sql<boolean>`${people.photoKey} is not null`,
   bancoId: people.bankId, banco: banco.label, ultimos4: people.bankAccountLast4,
@@ -30,6 +31,8 @@ const columnas = {
 const asignacion = (db: Database) => db.select(columnas).from(leaderAssignments)
   .innerJoin(people, eq(leaderAssignments.personId, people.id))
   .innerJoin(leadershipPositions, eq(leaderAssignments.positionId, leadershipPositions.id))
+  .innerJoin(stakes, eq(people.stakeId, stakes.id))
+  .leftJoin(wards, eq(people.wardId, wards.id))
   .leftJoin(subcomite, eq(leaderAssignments.subcommitteeId, subcomite.id))
   .leftJoin(banco, eq(people.bankId, banco.id))
 
@@ -45,8 +48,10 @@ export class ComiteDrizzleRepository extends ComiteRepository {
 
   async listar(f: FiltroComite, scope: StakeScope) {
     const where = and(stakeFilter(leaderAssignments.stakeId, scope, { includeCenter: true }),
-      f.q ? or(contieneTexto(people.fullName, f.q), contieneTexto(leadershipPositions.name, f.q)) : undefined,
+      f.q ? or(contieneTexto(people.fullName, f.q), contieneTexto(leadershipPositions.name, f.q),
+        contieneTexto(subcomite.label, f.q), contieneTexto(stakes.name, f.q), contieneTexto(wards.name, f.q)) : undefined,
       f.cargo ? eq(leadershipPositions.id, f.cargo) : undefined,
+      f.subcomiteId ? eq(leaderAssignments.subcommitteeId, f.subcomiteId) : undefined,
       f.alcance ? eq(leadershipPositions.scope, f.alcance) : undefined,
       f.activo !== undefined ? eq(leaderAssignments.isActive, f.activo) : undefined)
     const [items, [total]] = await Promise.all([
@@ -54,7 +59,10 @@ export class ComiteDrizzleRepository extends ComiteRepository {
         .limit(f.limit).offset((f.page - 1) * f.limit),
       this.db.select({ value: count() }).from(leaderAssignments)
         .innerJoin(people, eq(leaderAssignments.personId, people.id))
-        .innerJoin(leadershipPositions, eq(leaderAssignments.positionId, leadershipPositions.id)).where(where)
+        .innerJoin(leadershipPositions, eq(leaderAssignments.positionId, leadershipPositions.id))
+        .innerJoin(stakes, eq(people.stakeId, stakes.id))
+        .leftJoin(wards, eq(people.wardId, wards.id))
+        .leftJoin(subcomite, eq(leaderAssignments.subcommitteeId, subcomite.id)).where(where)
     ])
     return { items: items.map(convertir), total: total.value }
   }

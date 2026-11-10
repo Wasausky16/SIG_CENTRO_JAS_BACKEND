@@ -1932,6 +1932,16 @@
             }
           },
           {
+            "name": "subcomiteId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
             "name": "alcance",
             "required": false,
             "in": "query",
@@ -9113,6 +9123,15 @@
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                   "nullable": true
                 },
+                "estacaNombre": {
+                  "type": "string"
+                },
+                "barrioNombre": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "subcomiteId": {
                   "type": "string",
                   "format": "uuid",
@@ -9176,6 +9195,8 @@
                 "cargo",
                 "estacaId",
                 "barrioId",
+                "estacaNombre",
+                "barrioNombre",
                 "subcomiteId",
                 "subcomite",
                 "telefono",
@@ -9357,6 +9378,15 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "nullable": true
           },
+          "estacaNombre": {
+            "type": "string"
+          },
+          "barrioNombre": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "subcomiteId": {
             "type": "string",
             "format": "uuid",
@@ -9420,6 +9450,8 @@
           "cargo",
           "estacaId",
           "barrioId",
+          "estacaNombre",
+          "barrioNombre",
           "subcomiteId",
           "subcomite",
           "telefono",

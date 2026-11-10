@@ -9,6 +9,9 @@ export interface CargoComite {
   estacaId: string | null
   barrioId: string | null
   // Solo la Presidencia (cargos de Centro) tiene subcomité y cuenta bancaria.
+  // Estaca y barrio de la persona en el padrón (no del cargo): dónde se la ubica.
+  estacaNombre: string
+  barrioNombre: string | null
   subcomiteId: string | null
   subcomite: string | null
   telefono: string | null
