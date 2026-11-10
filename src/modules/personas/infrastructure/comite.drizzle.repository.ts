@@ -1,28 +1,46 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { and, asc, count, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import { contieneTexto, ordenAlfabetico } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
-import { auditLog, leaderAssignments, leadershipPositions, people, volunteerProfiles, wards } from '../../../database/schema'
+import { auditLog, catalogItems, leaderAssignments, leadershipPositions, people, stakes, volunteerProfiles, wards } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
 import { CargoOcupado, type CargoComite } from '../domain/comite'
 import { PersonaDuplicada } from '../domain/persona'
 import {
-  ComiteRepository, type DatosCargo, type DocumentoPersona, type FiltroComite
+  ComiteRepository, type CuentaPersona, type DatosCargo, type DocumentoPersona, type FiltroComite
 } from '../application/ports/comite.repository'
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0]
+
+const subcomite = alias(catalogItems, 'subcomite')
+const banco = alias(catalogItems, 'banco')
 
 const columnas = {
   id: leaderAssignments.id, personaId: leaderAssignments.personId, nombreCompleto: people.fullName,
   positionId: leaderAssignments.positionId, cargo: leadershipPositions.name,
   estacaId: leaderAssignments.stakeId, barrioId: leaderAssignments.wardId,
+  estacaNombre: stakes.name, barrioNombre: wards.name,
+  subcomiteId: leaderAssignments.subcommitteeId, subcomite: subcomite.label,
+  telefono: people.phone, tieneFoto: sql<boolean>`${people.photoKey} is not null`,
+  bancoId: people.bankId, banco: banco.label, ultimos4: people.bankAccountLast4,
   iniciaEn: leaderAssignments.startsOn, terminaEn: leaderAssignments.endsOn,
   activo: leaderAssignments.isActive
 }
 const asignacion = (db: Database) => db.select(columnas).from(leaderAssignments)
   .innerJoin(people, eq(leaderAssignments.personId, people.id))
   .innerJoin(leadershipPositions, eq(leaderAssignments.positionId, leadershipPositions.id))
+  .innerJoin(stakes, eq(people.stakeId, stakes.id))
+  .leftJoin(wards, eq(people.wardId, wards.id))
+  .leftJoin(subcomite, eq(leaderAssignments.subcommitteeId, subcomite.id))
+  .leftJoin(banco, eq(people.bankId, banco.id))
+
+type Fila = Awaited<ReturnType<ReturnType<typeof asignacion>['limit']>>[number]
+
+// El número de cuenta nunca sale de la base en un listado: solo una máscara con los últimos 4 dígitos.
+const convertir = ({ ultimos4, ...resto }: Fila): CargoComite =>
+  ({ ...resto, cuentaMascara: ultimos4 ? `••••${ultimos4}` : null })
 
 @Injectable()
 export class ComiteDrizzleRepository extends ComiteRepository {
@@ -30,8 +48,10 @@ export class ComiteDrizzleRepository extends ComiteRepository {
 
   async listar(f: FiltroComite, scope: StakeScope) {
     const where = and(stakeFilter(leaderAssignments.stakeId, scope, { includeCenter: true }),
-      f.q ? or(contieneTexto(people.fullName, f.q), contieneTexto(leadershipPositions.name, f.q)) : undefined,
+      f.q ? or(contieneTexto(people.fullName, f.q), contieneTexto(leadershipPositions.name, f.q),
+        contieneTexto(subcomite.label, f.q), contieneTexto(stakes.name, f.q), contieneTexto(wards.name, f.q)) : undefined,
       f.cargo ? eq(leadershipPositions.id, f.cargo) : undefined,
+      f.subcomiteId ? eq(leaderAssignments.subcommitteeId, f.subcomiteId) : undefined,
       f.alcance ? eq(leadershipPositions.scope, f.alcance) : undefined,
       f.activo !== undefined ? eq(leaderAssignments.isActive, f.activo) : undefined)
     const [items, [total]] = await Promise.all([
@@ -39,9 +59,12 @@ export class ComiteDrizzleRepository extends ComiteRepository {
         .limit(f.limit).offset((f.page - 1) * f.limit),
       this.db.select({ value: count() }).from(leaderAssignments)
         .innerJoin(people, eq(leaderAssignments.personId, people.id))
-        .innerJoin(leadershipPositions, eq(leaderAssignments.positionId, leadershipPositions.id)).where(where)
+        .innerJoin(leadershipPositions, eq(leaderAssignments.positionId, leadershipPositions.id))
+        .innerJoin(stakes, eq(people.stakeId, stakes.id))
+        .leftJoin(wards, eq(people.wardId, wards.id))
+        .leftJoin(subcomite, eq(leaderAssignments.subcommitteeId, subcomite.id)).where(where)
     ])
-    return { items, total: total.value }
+    return { items: items.map(convertir), total: total.value }
   }
 
   async posiciones() {
@@ -69,7 +92,7 @@ export class ComiteDrizzleRepository extends ComiteRepository {
   async cargo(id: string, scope: StakeScope) {
     const [fila] = await asignacion(this.db).where(and(eq(leaderAssignments.id, id),
       stakeFilter(leaderAssignments.stakeId, scope, { includeCenter: true }))).limit(1)
-    return fila ?? null
+    return fila ? convertir(fila) : null
   }
 
   async barrioValido(id: string, estacaId: string) {
@@ -99,7 +122,7 @@ export class ComiteDrizzleRepository extends ComiteRepository {
 
   private valores(datos: DatosCargo) {
     return { personId: datos.personaId, positionId: datos.positionId, stakeId: datos.estacaId,
-      wardId: datos.barrioId, startsOn: datos.iniciaEn, endsOn: datos.terminaEn, isActive: datos.activo }
+      wardId: datos.barrioId, subcommitteeId: datos.subcomiteId, startsOn: datos.iniciaEn, endsOn: datos.terminaEn, isActive: datos.activo }
   }
 
   private async guardarDocumento(tx: Tx, personaId: string, documento: DocumentoPersona, actorId: string) {
@@ -117,6 +140,25 @@ export class ComiteDrizzleRepository extends ComiteRepository {
       entity: 'persona', entityId: personaId, metadata: {} })
   }
 
+  private async guardarCuenta(tx: Tx, personaId: string, cuenta: CuentaPersona, actorId: string) {
+    await tx.update(people).set({ bankId: cuenta.bancoId, bankAccountSealed: cuenta.sellada,
+      bankAccountLast4: cuenta.ultimos4, updatedAt: new Date() }).where(eq(people.id, personaId))
+    await tx.insert(auditLog).values({ actorUserId: actorId, action: 'persona.cuenta.registrada',
+      entity: 'persona', entityId: personaId, metadata: {} })
+  }
+
+  async catalogoValido(id: string, tipo: 'subcommittee' | 'bank') {
+    const [fila] = await this.db.select({ id: catalogItems.id }).from(catalogItems)
+      .where(and(eq(catalogItems.id, id), eq(catalogItems.kind, tipo), eq(catalogItems.isActive, true))).limit(1)
+    return Boolean(fila)
+  }
+
+  async cuentaSellada(personaId: string) {
+    const [fila] = await this.db.select({ banco: catalogItems.label, sellada: people.bankAccountSealed })
+      .from(people).innerJoin(catalogItems, eq(people.bankId, catalogItems.id)).where(eq(people.id, personaId)).limit(1)
+    return fila?.sellada ? { banco: fila.banco, sellada: fila.sellada } : null
+  }
+
   // Al dejar la Presidencia (sin otro cargo activo de Centro) la persona pierde el documento y pasa a ser
   // voluntaria activa, para no perderla del padrón. Cada paso queda en la auditoría.
   private async retirarDePresidencia(tx: Tx, personaId: string, actorId: string) {
@@ -132,6 +174,13 @@ export class ComiteDrizzleRepository extends ComiteRepository {
       await tx.insert(auditLog).values({ actorUserId: actorId, action: 'persona.documento.eliminado',
         entity: 'persona', entityId: personaId, metadata: {} })
     }
+    const [sinCuenta] = await tx.update(people).set({ bankId: null, bankAccountSealed: null,
+      bankAccountLast4: null, updatedAt: new Date() })
+      .where(and(eq(people.id, personaId), isNotNull(people.bankId))).returning({ id: people.id })
+    if (sinCuenta) {
+      await tx.insert(auditLog).values({ actorUserId: actorId, action: 'persona.cuenta.eliminada',
+        entity: 'persona', entityId: personaId, metadata: {} })
+    }
     const hoy = new Date().toISOString().slice(0, 10)
     const [voluntaria] = await tx.insert(volunteerProfiles).values({ personId: personaId, joinedOn: hoy })
       .onConflictDoNothing().returning({ id: volunteerProfiles.personId })
@@ -141,11 +190,13 @@ export class ComiteDrizzleRepository extends ComiteRepository {
     }
   }
 
-  async crear(datos: DatosCargo, actorId: string, documento?: DocumentoPersona): Promise<CargoComite> {
+  async crear(datos: DatosCargo, actorId: string, documento?: DocumentoPersona,
+    cuenta?: CuentaPersona): Promise<CargoComite> {
     const id = await this.db.transaction(async (tx) => {
       await this.verificarExclusividad(tx, datos)
       const [fila] = await tx.insert(leaderAssignments).values(this.valores(datos)).returning({ id: leaderAssignments.id })
       if (documento) await this.guardarDocumento(tx, datos.personaId, documento, actorId)
+      if (cuenta) await this.guardarCuenta(tx, datos.personaId, cuenta, actorId)
       await tx.insert(auditLog).values({ actorUserId: actorId, action: 'comite.cargo.creado',
         entity: 'cargo', entityId: fila.id, metadata: {} })
       return fila.id
@@ -154,7 +205,7 @@ export class ComiteDrizzleRepository extends ComiteRepository {
   }
 
   async editar(id: string, datos: DatosCargo, scope: StakeScope, actorId: string,
-    documento?: DocumentoPersona): Promise<CargoComite | null> {
+    documento?: DocumentoPersona, cuenta?: CuentaPersona): Promise<CargoComite | null> {
     const actualizado = await this.db.transaction(async (tx) => {
       await this.verificarExclusividad(tx, datos, id)
       const [previo] = await tx.select({ personaId: leaderAssignments.personId, activo: leaderAssignments.isActive,
@@ -166,6 +217,7 @@ export class ComiteDrizzleRepository extends ComiteRepository {
           { includeCenter: true }))).returning({ id: leaderAssignments.id })
       if (!fila) return false
       if (documento) await this.guardarDocumento(tx, datos.personaId, documento, actorId)
+      if (cuenta) await this.guardarCuenta(tx, datos.personaId, cuenta, actorId)
       // Solo se revisa la salida si el cargo editado era un cargo activo de Centro.
       if (previo?.activo && previo.alcance === 'centro') await this.retirarDePresidencia(tx, previo.personaId, actorId)
       await tx.insert(auditLog).values({ actorUserId: actorId,

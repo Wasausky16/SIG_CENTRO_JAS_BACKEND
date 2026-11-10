@@ -1,17 +1,19 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query
+  BadRequestException, Body, ConflictException, Controller, Delete, Get, Header, HttpCode, HttpException, HttpStatus,
+  NotFoundException, Param, Patch, Post, Query, Req
 } from '@nestjs/common'
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse,
   ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery,
-  ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
+  ApiResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
 import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
 import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarComite } from '../application/gestionar-comite.use-case'
 import { DniInvalidoError } from '../../proteccion-datos/domain/document-errors'
-import { CargoNoEncontrado, DocumentoNoPermitido, DocumentoRequerido } from '../domain/comite'
-import { PersonaDuplicada } from '../domain/persona'
-import { CargoComiteRespuestaDto, ComiteIdDto, CrearCargoComiteDto, EditarCargoComiteDto,
-  ListaComiteDto, ListarComiteDto, PosicionComiteDto } from './comite.dto'
+import { CargoNoEncontrado, CuentaNoPermitida, CuentaNoRegistrada, DocumentoNoPermitido,
+  DocumentoRequerido } from '../domain/comite'
+import { CatalogoInvalido, LimiteRevelacionesAlcanzado, PersonaDuplicada } from '../domain/persona'
+import { CargoComiteRespuestaDto, ComiteIdDto, CrearCargoComiteDto, CuentaReveladaDto, EditarCargoComiteDto,
+  ListaComiteDto, ListarComiteDto, PosicionComiteDto, RevelarCuentaDto } from './comite.dto'
 
 @ApiTags('comite')
 @ApiCookieAuth('session')
@@ -25,14 +27,15 @@ export class ComiteController {
   @Get()
   @ApiQuery({ name: 'q', required: false })
   @ApiQuery({ name: 'cargo', required: false, format: 'uuid' })
+  @ApiQuery({ name: 'subcomiteId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'alcance', required: false, enum: ['centro', 'estaca', 'barrio'],
     description: 'centro = Presidencia; estaca y barrio = líderes JAS por Estaca y barrio' })
   @ApiQuery({ name: 'activo', required: false, type: Boolean })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiOkResponse({ type: ListaComiteDto })
-  listar(@Query() query: ListarComiteDto, @CurrentScope() scope: StakeScope) {
-    return this.gestionar.listar(query, scope)
+  listar(@Query() query: ListarComiteDto, @CurrentScope() scope: StakeScope, @CurrentUser() actor: AuthUser) {
+    return this.gestionar.listar(query, scope, actor)
   }
 
   @Get('cargos')
@@ -58,6 +61,20 @@ export class ComiteController {
     return this.resolver(() => this.gestionar.editar(params.id, dto, actor.id, scope))
   }
 
+  @Post(':id/revelar-cuenta')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Roles('admin', 'presidenta')
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: CuentaReveladaDto, description: 'Número de cuenta completo; acceso auditado',
+    headers: { 'Cache-Control': { schema: { type: 'string', example: 'no-store' } } } })
+  @ApiNotFoundResponse({ description: 'Cargo no encontrado o la persona no tiene cuenta registrada' })
+  @ApiResponse({ status: 429, description: 'Más de 30 revelaciones en la última hora' })
+  revelarCuenta(@Param() params: ComiteIdDto, @Body() dto: RevelarCuentaDto, @Req() request: { ip: string },
+    @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
+    return this.resolver(() => this.gestionar.revelarCuenta(params.id, dto.motivo, request.ip, actor, scope))
+  }
+
   @Delete(':id')
   @Roles('admin', 'presidenta')
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -70,10 +87,16 @@ export class ComiteController {
 
   private async resolver<T>(accion: () => Promise<T>): Promise<T> {
     try { return await accion() } catch (error) {
-      if (error instanceof CargoNoEncontrado) throw new NotFoundException(error.message)
+      if (error instanceof CargoNoEncontrado || error instanceof CuentaNoRegistrada) {
+        throw new NotFoundException(error.message)
+      }
+      if (error instanceof LimiteRevelacionesAlcanzado) {
+        throw new HttpException(error.message, HttpStatus.TOO_MANY_REQUESTS)
+      }
       if (error instanceof PersonaDuplicada) throw new ConflictException(error.message)
       if (error instanceof DocumentoRequerido || error instanceof DocumentoNoPermitido ||
-        error instanceof DniInvalidoError) throw new BadRequestException(error.message)
+        error instanceof DniInvalidoError || error instanceof CuentaNoPermitida ||
+        error instanceof CatalogoInvalido) throw new BadRequestException(error.message)
       throw error
     }
   }

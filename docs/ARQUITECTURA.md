@@ -40,7 +40,7 @@ Con ~900 usuarios es un costo sin beneficio. La estructura modular deja la puert
 | **Configuración** | `config/` | Variables de entorno validadas | `env.ts` |
 | **Estructura y catálogos** | `modules/estacas`, `modules/barrios`, `modules/catalogos` | Gestionan Estacas, barrios y listas editables | `GestionarBarrios` |
 | **Común** | `common/` | Piezas compartidas: errores, guardias | `RequireAuthGuard` |
-| **Módulos** | `modules/` | `actividades`, `archivos`, `asistencia` (incluye `reportes-asistencia`), `auditoria`, `auth`, `barrios`, `catalogos`, `dashboard` (incluye `plantilla`), `estacas`, `finanzas`, `health`, `integraciones`, `personas` (incluye participantes, voluntarios y comité), `privacidad`, `proteccion-datos`, `proveedores`, `reuniones` (incluye acuerdos), `tareas`, `usuarios` | `PersonasModule` |
+| **Módulos** | `modules/` | `actividades`, `archivos` (fotos y documentos de asistencia), `asistencia` (incluye `reportes-asistencia`), `auditoria`, `auth`, `barrios`, `catalogos`, `dashboard` (incluye `plantilla`), `estacas`, `finanzas`, `solicitudes-presupuesto`, `health`, `integraciones`, `personas` (incluye participantes, voluntarios y comité), `privacidad`, `proteccion-datos`, `proveedores`, `reuniones` (incluye acuerdos), `tareas`, `usuarios` | `PersonasModule` |
 
 Regla de dependencia (la única que hay que recordar): **las flechas apuntan hacia el centro**.
 
@@ -141,6 +141,8 @@ por rol, auditoría de lecturas, derechos ARCO y consentimiento.
 Fuente de verdad: `src/database/schema/*.ts` (por dominio). Aquí solo se explica el porqué.
 El ETL legado vive en `scripts/etl/`: une personas por índice ciego de DNI, informa rechazos y permite vista previa sin escrituras.
 `audit_log` registra actor, acción, entidad y fecha; su metadata solo contiene nombres de campos permitidos.
+Las solicitudes de presupuesto siguen `Solicitado → Desembolsado → Reportado` (solo avanza un paso; desembolsar es de admin y presidenta) y su total es la suma SQL de sus ítems. Los documentos de asistencia se guardan como archivos privados y su tipo se decide por el contenido. La cuenta bancaria de la Presidencia se cifra (`SecretProtector`), se lista enmascarada solo a admin y presidenta, se revela con motivo (auditado, 30 por hora) y se borra al dejar la Presidencia; subcomité y banco son catálogos editables.
+
 Finanzas suma importes `NUMERIC` en SQL y divide los egresos entre los registros de asistencia presente o tarde de las actividades con gasto; sin asistentes, el costo es `null`.
 
 ```mermaid

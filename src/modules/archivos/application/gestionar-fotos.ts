@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { AccessDeniedError } from '../../../common/domain-error'
 import { canWriteStake, type AuthUser, type StakeScope } from '../../auth/domain/auth.domain'
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
-import { detectarTipoFoto, FotoInvalida, FotoNoEncontrada, MAX_FOTO_BYTES,
+import { detectarTipoFoto, extensionDeFoto, FotoInvalida, FotoNoEncontrada, MAX_FOTO_BYTES,
   PersonaNoEncontrada, tipoDeClave } from '../domain/foto'
 import { AlmacenamientoArchivos } from './ports/almacenamiento-archivos'
 import { FotosPersonaRepository } from './ports/fotos-persona.repository'
@@ -34,7 +34,7 @@ export class GestionarFotos {
     if (!canWriteStake(scope, persona.estacaId)) throw new AccessDeniedError()
     const tipo = detectarTipoFoto(datos)
     if (!tipo || datos.length === 0 || datos.length > MAX_FOTO_BYTES) throw new FotoInvalida()
-    const nueva = await this.archivos.guardar(datos, tipo)
+    const nueva = await this.archivos.guardar(datos, extensionDeFoto(tipo))
     try {
       await this.auditoria.recordOrFail({ actorUserId: actor.id, action: 'persona.foto.subida',
         entity: 'persona', entityId: id })

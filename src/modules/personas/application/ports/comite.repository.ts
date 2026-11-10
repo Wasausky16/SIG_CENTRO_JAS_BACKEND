@@ -5,6 +5,7 @@ import type { CargoComite, PosicionComite } from '../../domain/comite'
 export interface FiltroComite {
   q?: string
   cargo?: string
+  subcomiteId?: string
   // centro = Presidencia; estaca y barrio = líderes JAS por Estaca y barrio.
   alcance?: 'centro' | 'estaca' | 'barrio'
   activo?: boolean
@@ -16,6 +17,7 @@ export interface DatosCargo {
   positionId: string
   estacaId: string | null
   barrioId: string | null
+  subcomiteId: string | null
   iniciaEn: string | null
   terminaEn: string | null
   activo: boolean
@@ -28,6 +30,13 @@ export interface DocumentoPersona {
   indice: string
 }
 
+// Cuenta bancaria ya protegida (cifrada) más los últimos 4 dígitos para la máscara.
+export interface CuentaPersona {
+  bancoId: string
+  sellada: string
+  ultimos4: string
+}
+
 export abstract class ComiteRepository {
   abstract listar(filtro: FiltroComite, scope: StakeScope): Promise<{ items: CargoComite[]; total: number }>
   abstract posiciones(): Promise<PosicionComite[]>
@@ -36,8 +45,11 @@ export abstract class ComiteRepository {
     Promise<{ estacaId: string; activo: boolean; tieneDocumento: boolean } | null>
   abstract cargo(id: string, scope: StakeScope): Promise<CargoComite | null>
   abstract barrioValido(id: string, estacaId: string): Promise<boolean>
-  abstract crear(datos: DatosCargo, actorId: string, documento?: DocumentoPersona): Promise<CargoComite>
+  abstract catalogoValido(id: string, tipo: 'subcommittee' | 'bank'): Promise<boolean>
+  abstract cuentaSellada(personaId: string): Promise<{ banco: string; sellada: string } | null>
+  abstract crear(datos: DatosCargo, actorId: string, documento?: DocumentoPersona,
+    cuenta?: CuentaPersona): Promise<CargoComite>
   // Si la persona se queda sin cargo activo de Centro, su documento se borra en la misma transacción.
   abstract editar(id: string, datos: DatosCargo, scope: StakeScope, actorId: string,
-    documento?: DocumentoPersona): Promise<CargoComite | null>
+    documento?: DocumentoPersona, cuenta?: CuentaPersona): Promise<CargoComite | null>
 }

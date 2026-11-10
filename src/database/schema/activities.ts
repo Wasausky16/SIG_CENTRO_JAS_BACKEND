@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm'
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -130,4 +132,30 @@ export const attendanceReports = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
   },
   (t) => [index('attendance_reports_activity_idx').on(t.activityId)]
+)
+
+// Documento que sustenta la asistencia de una actividad (hoja de firmas escaneada, Excel, foto).
+// El archivo vive en almacenamiento privado; aquí solo su clave y los datos para mostrarlo.
+export const attendanceDocuments = pgTable(
+  'attendance_documents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    activityId: uuid('activity_id')
+      .notNull()
+      .references(() => activities.id, { onDelete: 'cascade' }),
+    fileKey: text('file_key').notNull().unique(),
+    fileName: text('file_name').notNull(),
+    mimeType: text('mime_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    // Total de asistentes que declara el documento (no se mezcla con los registros individuales de `attendance`).
+    reportedAttendees: integer('reported_attendees').notNull(),
+    notes: text('notes'),
+    uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    check('attendance_documents_size_positive', sql`${t.sizeBytes} > 0`),
+    check('attendance_documents_attendees_non_negative', sql`${t.reportedAttendees} >= 0`),
+    index('attendance_documents_activity_idx').on(t.activityId)
+  ]
 )

@@ -1,33 +1,46 @@
 import { Injectable } from '@nestjs/common'
 import { AccessDeniedError } from '../../../common/domain-error'
-import { canWriteStake, type StakeScope } from '../../auth/domain/auth.domain'
+import { canWriteStake, type AuthUser, type StakeScope, type UserRole } from '../../auth/domain/auth.domain'
+import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import { DocumentProtector, type TipoDocumento } from '../../proteccion-datos/application/ports/document-protector'
-import { CargoNoEncontrado, CargoTerritorioInvalido, DocumentoNoPermitido, DocumentoRequerido } from '../domain/comite'
+import { SecretProtector } from '../../proteccion-datos/application/ports/secret-protector'
+import { CargoNoEncontrado, CargoTerritorioInvalido, CuentaNoPermitida, CuentaNoRegistrada, DocumentoNoPermitido,
+  DocumentoRequerido } from '../domain/comite'
+import { CatalogoInvalido, LimiteRevelacionesAlcanzado } from '../domain/persona'
 import {
-  ComiteRepository, type DatosCargo, type DocumentoPersona, type FiltroComite
+  ComiteRepository, type CuentaPersona, type DatosCargo, type DocumentoPersona, type FiltroComite
 } from './ports/comite.repository'
 
-// Los miembros de la Presidencia (cargos de Centro) son los únicos con documento registrado.
+// Los miembros de la Presidencia (cargos de Centro) son los únicos con documento y cuenta bancaria registrados.
 export interface DocumentoEntrante { dni?: string; tipoDocumento?: TipoDocumento }
+export interface CuentaEntrante { bancoId?: string; cuentaBancaria?: string }
+
+const MAX_REVELACIONES_POR_HORA = 30
+// Quienes pueden revelar la cuenta son los únicos que ven también el banco y su máscara en los listados.
+const ROLES_CON_CUENTA: readonly UserRole[] = ['admin', 'presidenta']
 
 @Injectable()
 export class GestionarComite {
-  constructor(private readonly repo: ComiteRepository, private readonly dni: DocumentProtector) {}
+  constructor(private readonly repo: ComiteRepository, private readonly dni: DocumentProtector,
+    private readonly secretos: SecretProtector, private readonly auditoria: AuditLog) {}
 
-  async listar(filtro: FiltroComite, scope: StakeScope) {
+  async listar(filtro: FiltroComite, scope: StakeScope, actor: Pick<AuthUser, 'role'>) {
     const resultado = await this.repo.listar(filtro, scope)
-    return { ...resultado, page: filtro.page, limit: filtro.limit }
+    const items = ROLES_CON_CUENTA.includes(actor.role) ? resultado.items :
+      resultado.items.map((c) => ({ ...c, bancoId: null, banco: null, cuentaMascara: null }))
+    return { items, total: resultado.total, page: filtro.page, limit: filtro.limit }
   }
 
   posiciones() { return this.repo.posiciones() }
 
-  async crear(datos: DatosCargo & DocumentoEntrante, actorId: string, scope: StakeScope) {
-    const { dni, tipoDocumento, ...cargo } = datos
-    const documento = await this.validar(cargo, { dni, tipoDocumento }, scope)
-    return this.repo.crear(cargo, actorId, documento)
+  async crear(datos: DatosCargo & DocumentoEntrante & CuentaEntrante, actorId: string, scope: StakeScope) {
+    const { dni, tipoDocumento, bancoId, cuentaBancaria, ...cargo } = datos
+    const protegidos = await this.validar(cargo, { dni, tipoDocumento }, { bancoId, cuentaBancaria }, scope)
+    return this.repo.crear(cargo, actorId, protegidos.documento, protegidos.cuenta)
   }
 
-  async editar(id: string, cambios: Partial<DatosCargo> & DocumentoEntrante, actorId: string, scope: StakeScope) {
+  async editar(id: string, cambios: Partial<DatosCargo> & DocumentoEntrante & CuentaEntrante,
+    actorId: string, scope: StakeScope) {
     const actual = await this.repo.cargo(id, scope)
     if (!actual) throw new CargoNoEncontrado()
     if (!canWriteStake(scope, actual.estacaId)) throw new AccessDeniedError()
@@ -36,12 +49,14 @@ export class GestionarComite {
       positionId: cambios.positionId ?? actual.positionId,
       estacaId: cambios.estacaId !== undefined ? cambios.estacaId : actual.estacaId,
       barrioId: cambios.barrioId !== undefined ? cambios.barrioId : actual.barrioId,
+      subcomiteId: cambios.subcomiteId !== undefined ? cambios.subcomiteId : actual.subcomiteId,
       iniciaEn: cambios.iniciaEn !== undefined ? cambios.iniciaEn : actual.iniciaEn,
       terminaEn: cambios.terminaEn !== undefined ? cambios.terminaEn : actual.terminaEn,
       activo: cambios.activo ?? actual.activo
     }
-    const documento = await this.validar(datos, { dni: cambios.dni, tipoDocumento: cambios.tipoDocumento }, scope)
-    const resultado = await this.repo.editar(id, datos, scope, actorId, documento)
+    const protegidos = await this.validar(datos, { dni: cambios.dni, tipoDocumento: cambios.tipoDocumento },
+      { bancoId: cambios.bancoId, cuentaBancaria: cambios.cuentaBancaria }, scope)
+    const resultado = await this.repo.editar(id, datos, scope, actorId, protegidos.documento, protegidos.cuenta)
     if (!resultado) throw new CargoNoEncontrado()
     return resultado
   }
@@ -55,9 +70,27 @@ export class GestionarComite {
     return this.editar(id, { activo: false, terminaEn }, actorId, scope)
   }
 
-  // Valida territorio y documento; devuelve el documento ya protegido si se envió uno.
-  private async validar(datos: DatosCargo, entrante: DocumentoEntrante, scope: StakeScope):
-    Promise<DocumentoPersona | undefined> {
+  // Entrega el número completo de la cuenta; exige motivo, deja rastro y limita las consultas por hora.
+  async revelarCuenta(id: string, motivo: string, ip: string, actor: AuthUser, scope: StakeScope) {
+    const cargo = await this.repo.cargo(id, scope)
+    if (!cargo) throw new CargoNoEncontrado()
+    const cuenta = await this.repo.cuentaSellada(cargo.personaId)
+    if (!cuenta) throw new CuentaNoRegistrada()
+    const desde = new Date(Date.now() - 60 * 60 * 1000)
+    const previas = await this.auditoria.listar({
+      actorId: actor.id, accion: 'persona.cuenta.revelada', desde, page: 1, limit: 1
+    })
+    if (previas.total >= MAX_REVELACIONES_POR_HORA) throw new LimiteRevelacionesAlcanzado()
+    await this.auditoria.recordOrFail({
+      actorUserId: actor.id, action: 'persona.cuenta.revelada', entity: 'persona', entityId: cargo.personaId,
+      metadata: { motivo }, ip
+    })
+    return { banco: cuenta.banco, cuenta: this.secretos.open(cuenta.sellada) }
+  }
+
+  // Valida territorio, subcomité, documento y cuenta; devuelve lo sensible ya protegido si se envió.
+  private async validar(datos: DatosCargo, documento: DocumentoEntrante, cuenta: CuentaEntrante, scope: StakeScope):
+    Promise<{ documento?: DocumentoPersona; cuenta?: CuentaPersona }> {
     const [persona, posicion] = await Promise.all([
       this.repo.persona(datos.personaId, scope), this.repo.posicion(datos.positionId)
     ])
@@ -74,12 +107,32 @@ export class GestionarComite {
         !await this.repo.barrioValido(datos.barrioId, datos.estacaId)) throw new CargoTerritorioInvalido()
     } else if (datos.barrioId) throw new CargoTerritorioInvalido()
 
-    const exigeDocumento = posicion.alcance === 'centro' && datos.activo
-    if (entrante.dni && !exigeDocumento) throw new DocumentoNoPermitido()
-    if (exigeDocumento && !entrante.dni && !persona.tieneDocumento) throw new DocumentoRequerido()
+    const esPresidencia = posicion.alcance === 'centro' && datos.activo
+    if (datos.subcomiteId) {
+      if (posicion.alcance !== 'centro') throw new CuentaNoPermitida()
+      if (!await this.repo.catalogoValido(datos.subcomiteId, 'subcommittee')) throw new CatalogoInvalido()
+    }
+    return {
+      documento: await this.protegerDocumento(documento, esPresidencia, persona.tieneDocumento),
+      cuenta: await this.protegerCuenta(cuenta, esPresidencia)
+    }
+  }
+
+  private async protegerDocumento(entrante: DocumentoEntrante, esPresidencia: boolean, yaTiene: boolean):
+    Promise<DocumentoPersona | undefined> {
+    if (entrante.dni && !esPresidencia) throw new DocumentoNoPermitido()
+    if (esPresidencia && !entrante.dni && !yaTiene) throw new DocumentoRequerido()
     if (!entrante.dni) return undefined
     const tipo = entrante.tipoDocumento ?? 'DNI'
     return { tipoDocumento: tipo, cifrado: this.dni.encrypt(entrante.dni, tipo),
       indice: this.dni.blindIndex(entrante.dni, tipo) }
+  }
+
+  private async protegerCuenta(entrante: CuentaEntrante, esPresidencia: boolean): Promise<CuentaPersona | undefined> {
+    if (!entrante.cuentaBancaria || !entrante.bancoId) return undefined
+    if (!esPresidencia) throw new CuentaNoPermitida()
+    if (!await this.repo.catalogoValido(entrante.bancoId, 'bank')) throw new CatalogoInvalido()
+    return { bancoId: entrante.bancoId, sellada: this.secretos.seal(entrante.cuentaBancaria),
+      ultimos4: entrante.cuentaBancaria.slice(-4) }
   }
 }

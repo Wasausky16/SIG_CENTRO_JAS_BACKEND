@@ -162,6 +162,27 @@
       "when": 1793393981283,
       "tag": "0022_cooing_puck",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794332864820,
+      "tag": "0023_shiny_quicksilver",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794333282796,
+      "tag": "0024_puzzling_jackpot",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794335118781,
+      "tag": "0025_tired_star_brand",
+      "breakpoints": true
     }
   ]
 }
