@@ -20,7 +20,7 @@ const documento = {
 // banco y número van siempre juntos.
 const cuenta = {
   bancoId: uuid.optional(),
-  cuentaBancaria: z.string().trim().transform((v) => v.replace(/[s-]/g, '')).pipe(z.string().regex(/^[0-9]{8,20}$/)).optional()
+  cuentaBancaria: z.string().trim().transform((v) => v.replace(/[\s-]/g, '')).pipe(z.string().regex(/^[0-9]{8,20}$/)).optional()
 }
 const cuentaCompleta = (v: { bancoId?: string; cuentaBancaria?: string }) => !v.bancoId === !v.cuentaBancaria
 const MENSAJE_CUENTA = 'El banco y el número de cuenta se envían juntos'
