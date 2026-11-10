@@ -56,7 +56,9 @@ export const catalogKind = pgEnum('catalog_kind', [
   'supplier_category',
   'finance_category',
   'activity_type',
-  'meeting_type'
+  'meeting_type',
+  'subcommittee',
+  'bank'
 ])
 
 export const catalogItems = pgTable(
@@ -149,6 +151,11 @@ export const people = pgTable(
       .notNull()
       .references(() => stakes.id, { onDelete: 'restrict' }),
     wardId: uuid('ward_id').references(() => wards.id, { onDelete: 'set null' }),
+    // Cuenta bancaria para depósitos (solo la Presidencia). Cifrada en reposo (AES-256-GCM); los últimos 4
+    // dígitos se guardan aparte solo para mostrar una máscara. Banco y cuenta van juntos: `people_bank_all_or_none`.
+    bankId: uuid('bank_id').references(() => catalogItems.id),
+    bankAccountSealed: text('bank_account_sealed'),
+    bankAccountLast4: text('bank_account_last4'),
     notes: text('notes'),
     isActive: boolean('is_active').notNull().default(true),
     // Derecho de cancelación (ARCO): la fila se conserva anonimizada para no romper historiales.
@@ -162,7 +169,9 @@ export const people = pgTable(
     index('people_ward_idx').on(t.wardId),
     index('people_name_idx').on(sql`lower(${t.fullName})`),
     check('people_document_all_or_none', sql`(${t.documentType} is null) = (${t.documentNumberEncrypted} is null)
-      and (${t.documentType} is null) = (${t.documentNumberHash} is null)`)
+      and (${t.documentType} is null) = (${t.documentNumberHash} is null)`),
+    check('people_bank_all_or_none', sql`(${t.bankId} is null) = (${t.bankAccountSealed} is null)
+      and (${t.bankId} is null) = (${t.bankAccountLast4} is null)`)
   ]
 )
 
@@ -222,6 +231,8 @@ export const leaderAssignments = pgTable(
       .references(() => leadershipPositions.id),
     stakeId: uuid('stake_id').references(() => stakes.id),
     wardId: uuid('ward_id').references(() => wards.id),
+    // Subcomité de la Presidencia (catálogo `subcommittee`); solo aplica a cargos de Centro.
+    subcommitteeId: uuid('subcommittee_id').references(() => catalogItems.id),
     startsOn: date('starts_on'),
     endsOn: date('ends_on'),
     isActive: boolean('is_active').notNull().default(true)

@@ -35,6 +35,7 @@ const matriz = {
   '/api/v1/comite': { get: 'T', post: 'G' },
   '/api/v1/comite/cargos': { get: 'T' },
   '/api/v1/comite/{id}': { patch: 'G', delete: 'G' },
+  '/api/v1/comite/{id}/revelar-cuenta': { post: 'G' },
   '/api/v1/privacidad/personas/{personaId}/consentimientos': { get: 'P', post: 'G' },
   '/api/v1/privacidad/consentimientos/{id}/revocar': { post: 'G' },
   '/api/v1/privacidad/personas/{personaId}/solicitudes': { post: 'G' },

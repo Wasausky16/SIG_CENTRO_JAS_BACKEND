@@ -24,7 +24,16 @@ const CATALOGO_VALORES: Record<TipoCatalogo, string[]> = {
     'Alimentación', 'Equipos', 'Servicios', 'Otros'
   ],
   activity_type: ['Taller', 'Jornada', 'Campaña', 'Capacitación', 'Colecta', 'Reunión', 'Otro'],
-  meeting_type: ['Consejo de Estaca', 'Comité de Actividades', 'Presidencia JAS', 'Evaluación General']
+  meeting_type: ['Consejo de Estaca', 'Comité de Actividades', 'Presidencia JAS', 'Evaluación General'],
+  // Subcomités de la Presidencia y bancos para depósitos: editables por el administrador en Estructura.
+  subcommittee: [
+    'Presidencia Ejecutiva', 'Actividades y Logística', 'Finanzas y Presupuestos',
+    'Comunicaciones y Difusión', 'Espiritual e Instituto', 'Servicio y Bienestar'
+  ],
+  bank: [
+    'BCP (Banco de Crédito)', 'BBVA', 'Interbank', 'Banco de la Nación', 'Scotiabank', 'BanBif',
+    'Pichincha', 'Yape / Plin', 'Otro'
+  ]
 }
 const CATALOGO_INICIAL: { tipo: TipoCatalogo; etiqueta: string }[] = (
   Object.entries(CATALOGO_VALORES) as [TipoCatalogo, string[]][]

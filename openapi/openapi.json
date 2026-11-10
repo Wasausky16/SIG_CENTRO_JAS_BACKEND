@@ -755,7 +755,9 @@
                 "supplier_category",
                 "finance_category",
                 "activity_type",
-                "meeting_type"
+                "meeting_type",
+                "subcommittee",
+                "bank"
               ],
               "type": "string"
             }
@@ -2195,6 +2197,80 @@
           },
           "404": {
             "description": "Cargo no encontrado"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "comite"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta"
+        ]
+      }
+    },
+    "/api/v1/comite/{id}/revelar-cuenta": {
+      "post": {
+        "operationId": "ComiteController_revelarCuenta",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevelarCuentaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Número de cuenta completo; acceso auditado",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuentaReveladaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o Estaca no permitidos"
+          },
+          "404": {
+            "description": "Cargo no encontrado o la persona no tiene cuenta registrada"
+          },
+          "429": {
+            "description": "Más de 30 revelaciones en la última hora"
           }
         },
         "security": [
@@ -7569,7 +7645,9 @@
               "supplier_category",
               "finance_category",
               "activity_type",
-              "meeting_type"
+              "meeting_type",
+              "subcommittee",
+              "bank"
             ]
           },
           "etiqueta": {
@@ -7602,7 +7680,9 @@
               "supplier_category",
               "finance_category",
               "activity_type",
-              "meeting_type"
+              "meeting_type",
+              "subcommittee",
+              "bank"
             ]
           },
           "etiqueta": {
@@ -7632,7 +7712,9 @@
               "supplier_category",
               "finance_category",
               "activity_type",
-              "meeting_type"
+              "meeting_type",
+              "subcommittee",
+              "bank"
             ]
           },
           "etiqueta": {
@@ -9031,6 +9113,45 @@
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                   "nullable": true
                 },
+                "subcomiteId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "nullable": true
+                },
+                "subcomite": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "telefono": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tieneFoto": {
+                  "type": "boolean"
+                },
+                "bancoId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "nullable": true
+                },
+                "banco": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "cuentaMascara": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "iniciaEn": {
                   "type": "string",
                   "format": "date",
@@ -9055,6 +9176,13 @@
                 "cargo",
                 "estacaId",
                 "barrioId",
+                "subcomiteId",
+                "subcomite",
+                "telefono",
+                "tieneFoto",
+                "bancoId",
+                "banco",
+                "cuentaMascara",
                 "iniciaEn",
                 "terminaEn",
                 "activo"
@@ -9140,6 +9268,13 @@
             "default": null,
             "nullable": true
           },
+          "subcomiteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "default": null,
+            "nullable": true
+          },
           "iniciaEn": {
             "type": "string",
             "format": "date",
@@ -9169,6 +9304,14 @@
               "CE",
               "PASAPORTE"
             ]
+          },
+          "bancoId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cuentaBancaria": {
+            "type": "string"
           }
         },
         "required": [
@@ -9214,6 +9357,45 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "nullable": true
           },
+          "subcomiteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "subcomite": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "telefono": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tieneFoto": {
+            "type": "boolean"
+          },
+          "bancoId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "banco": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cuentaMascara": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "iniciaEn": {
             "type": "string",
             "format": "date",
@@ -9238,6 +9420,13 @@
           "cargo",
           "estacaId",
           "barrioId",
+          "subcomiteId",
+          "subcomite",
+          "telefono",
+          "tieneFoto",
+          "bancoId",
+          "banco",
+          "cuentaMascara",
           "iniciaEn",
           "terminaEn",
           "activo"
@@ -9263,6 +9452,12 @@
             "nullable": true
           },
           "barrioId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "subcomiteId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -9294,9 +9489,46 @@
               "CE",
               "PASAPORTE"
             ]
+          },
+          "bancoId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cuentaBancaria": {
+            "type": "string"
           }
         },
         "additionalProperties": false
+      },
+      "RevelarCuentaDto": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "motivo"
+        ],
+        "additionalProperties": false
+      },
+      "CuentaReveladaDto": {
+        "type": "object",
+        "properties": {
+          "banco": {
+            "type": "string"
+          },
+          "cuenta": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "banco",
+          "cuenta"
+        ]
       },
       "FotoRespuestaDto": {
         "type": "object",

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/swagger'
 import { Roles } from '../../auth/presentation/http'
 import { GestionarCatalogos } from '../application/gestionar-catalogos.use-case'
-import { CatalogoNoEncontrado } from '../domain/catalogo'
+import { CatalogoNoEncontrado, TIPOS_CATALOGO } from '../domain/catalogo'
 import {
   CatalogoDto, CatalogoIdDto, CrearCatalogoDto, EditarCatalogoDto, ListarCatalogosDto
 } from './catalogo.dto'
@@ -18,10 +18,7 @@ export class CatalogosController {
   constructor(private readonly gestionar: GestionarCatalogos) {}
 
   @Get()
-  @ApiQuery({ name: 'tipo', required: false, enum: [
-    'volunteer_area', 'supplier_category',
-    'finance_category', 'activity_type', 'meeting_type'
-  ] })
+  @ApiQuery({ name: 'tipo', required: false, enum: [...TIPOS_CATALOGO] })
   @ApiQuery({ name: 'incluirInactivos', required: false, type: Boolean })
   @ApiOkResponse({ type: [CatalogoDto] })
   async listar(@Query() query: ListarCatalogosDto) {

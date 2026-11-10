@@ -1,17 +1,23 @@
 import 'reflect-metadata'
 import { count, eq } from 'drizzle-orm'
-import { auditLog, leadershipPositions, people, stakes, users, volunteerProfiles } from '../../src/database/schema'
+import { auditLog, catalogItems, leadershipPositions, people, stakes, users, volunteerProfiles } from '../../src/database/schema'
 import { GestionarComite } from '../../src/modules/personas/application/gestionar-comite.use-case'
 import { ComiteDrizzleRepository } from '../../src/modules/personas/infrastructure/comite.drizzle.repository'
-import { CargoOcupado, DocumentoNoPermitido, DocumentoRequerido } from '../../src/modules/personas/domain/comite'
-import { PersonaDuplicada } from '../../src/modules/personas/domain/persona'
+import { AuditLogService } from '../../src/modules/auditoria/application/audit-log.service'
+import { CargoOcupado, CuentaNoPermitida, CuentaNoRegistrada, DocumentoNoPermitido,
+  DocumentoRequerido } from '../../src/modules/personas/domain/comite'
+import { CatalogoInvalido, LimiteRevelacionesAlcanzado, PersonaDuplicada } from '../../src/modules/personas/domain/persona'
+import { AesSecretProtector } from '../../src/modules/proteccion-datos/infrastructure/aes-secret-protector'
+import { InMemoryAuditRepository } from '../support/in-memory-audit'
 import { AesDocumentProtector } from '../../src/modules/proteccion-datos/infrastructure/aes-document-protector'
 import { crearBaseDePrueba } from './db'
 
 const base = crearBaseDePrueba()
 const protector = new AesDocumentProtector({ APP_ENCRYPTION_KEY: 'd'.repeat(32), DOCUMENT_PEPPER: 'e'.repeat(32) })
 const repo = new ComiteDrizzleRepository(base.db)
-const gestionar = new GestionarComite(repo, protector)
+const secretos = new AesSecretProtector({ APP_ENCRYPTION_KEY: 'f'.repeat(32) })
+const auditoriaMemoria = new InMemoryAuditRepository()
+const gestionar = new GestionarComite(repo, protector, secretos, new AuditLogService(auditoriaMemoria))
 const todo = { kind: 'all' } as const
 beforeEach(base.limpiar)
 afterAll(async () => { await base.limpiar(); await base.cerrar() })
@@ -32,7 +38,7 @@ it('filtra por Estaca en SQL, pagina, protege DNI y audita altas, cambios y baja
     name: `Cargo sintético exclusivo ${crypto.randomUUID()}`, scope: 'estaca', isExclusive: true
   }).returning()
   const datos = (personaId: string, estacaId: string) => ({ personaId, estacaId,
-    positionId: posicion.id, barrioId: null, iniciaEn: '2026-10-01', terminaEn: null, activo: true })
+    positionId: posicion.id, barrioId: null, subcomiteId: null, iniciaEn: '2026-10-01', terminaEn: null, activo: true })
   await expect(gestionar.crear(datos(pa.id, a.id), crypto.randomUUID(), todo)).rejects.toThrow()
   expect((await gestionar.listar({ page: 1, limit: 10 }, todo)).total).toBe(0)
   const cargoA = await gestionar.crear(datos(pa.id, a.id), actor.id, todo)
@@ -68,7 +74,7 @@ it('la Presidencia es la única con documento: se exige al asignar, se protege y
     { name: `Cargo de Estaca sintético ${crypto.randomUUID()}`, scope: 'estaca' }
   ]).returning()
   const cargo = (personaId: string, extra = {}) => ({ personaId, positionId: centro.id, estacaId: null,
-    barrioId: null, iniciaEn: null, terminaEn: null, activo: true, ...extra })
+    barrioId: null, subcomiteId: null, iniciaEn: null, terminaEn: null, activo: true, ...extra })
   const documentoDe = async (id: string) => (await base.db.select({ hash: people.documentNumberHash,
     cifrado: people.documentNumberEncrypted, tipo: people.documentType }).from(people).where(eq(people.id, id)))[0]
 
@@ -122,9 +128,9 @@ it('quien deja la Presidencia pasa a voluntario activo y los cargos de Estaca no
     .where(eq(volunteerProfiles.personId, id)))[0]
 
   const vicepresidente = await gestionar.crear({ personaId: ana.id, positionId: presidencia.id, estacaId: null,
-    barrioId: null, iniciaEn: null, terminaEn: null, activo: true, dni: '90000011' }, actor.id, todo)
+    barrioId: null, subcomiteId: null, iniciaEn: null, terminaEn: null, activo: true, dni: '90000011' }, actor.id, todo)
   const lider = await gestionar.crear({ personaId: beto.id, positionId: deEstaca.id, estacaId: estaca.id,
-    barrioId: null, iniciaEn: null, terminaEn: null, activo: true }, actor.id, todo)
+    barrioId: null, subcomiteId: null, iniciaEn: null, terminaEn: null, activo: true }, actor.id, todo)
   expect(await voluntaria(ana.id)).toBeUndefined()
 
   // Los listados separan la Presidencia (centro) de los líderes JAS (estaca y barrio).
@@ -152,4 +158,65 @@ it('quien deja la Presidencia pasa a voluntario activo y los cargos de Estaca no
   const eventos = (await base.db.select({ accion: auditLog.action }).from(auditLog)
     .where(eq(auditLog.entityId, ana.id))).map((f) => f.accion)
   expect(eventos.filter((a) => a === 'comite.salida_presidencia')).toHaveLength(1)
+})
+
+it('guarda subcomité y cuenta bancaria solo para la Presidencia, cifra el número y lo borra al salir', async () => {
+  const [estaca] = await base.db.insert(stakes).values({ code: 'CTA-A', name: 'Estaca sintética C' }).returning()
+  const [actor] = await base.db.insert(users).values({ email: 'cuenta@example.test',
+    displayName: 'Actor sintético', passwordHash: 'hash', role: 'admin' }).returning()
+  const [ana, beto] = await base.db.insert(people).values([
+    { fullName: 'Ana sintética', phone: '900000001', stakeId: estaca.id },
+    { fullName: 'Beto sintético', stakeId: estaca.id }
+  ]).returning()
+  const [centro, deEstaca] = await base.db.insert(leadershipPositions).values([
+    { name: `Presidente sintético ${crypto.randomUUID()}`, scope: 'centro' },
+    { name: `Líder de Estaca sintético ${crypto.randomUUID()}`, scope: 'estaca' }
+  ]).returning()
+  const [subcomite, banco, otroTipo] = await base.db.insert(catalogItems).values([
+    { kind: 'subcommittee', label: 'Subcomité sintético' }, { kind: 'bank', label: 'Banco sintético' },
+    { kind: 'meeting_type', label: 'Tipo sintético' }
+  ]).returning()
+  const cargo = { personaId: ana.id, positionId: centro.id, estacaId: null, barrioId: null, subcomiteId: subcomite.id,
+    iniciaEn: null, terminaEn: null, activo: true, dni: '90000021', bancoId: banco.id, cuentaBancaria: '19112345678901' }
+  const cuentaDe = async (id: string) => (await base.db.select({ sellada: people.bankAccountSealed,
+    ultimos4: people.bankAccountLast4, bancoId: people.bankId }).from(people).where(eq(people.id, id)))[0]
+
+  // Solo la Presidencia, y solo con catálogos del tipo correcto.
+  await expect(gestionar.crear({ ...cargo, personaId: beto.id, positionId: deEstaca.id, estacaId: estaca.id,
+    dni: undefined }, actor.id, todo)).rejects.toBeInstanceOf(CuentaNoPermitida)
+  await expect(gestionar.crear({ ...cargo, subcomiteId: otroTipo.id }, actor.id, todo))
+    .rejects.toBeInstanceOf(CatalogoInvalido)
+  await expect(gestionar.crear({ ...cargo, bancoId: subcomite.id }, actor.id, todo))
+    .rejects.toBeInstanceOf(CatalogoInvalido)
+  expect(await cuentaDe(ana.id)).toEqual({ sellada: null, ultimos4: null, bancoId: null })
+
+  const creado = await gestionar.crear(cargo, actor.id, todo)
+  expect(creado).toMatchObject({ subcomite: 'Subcomité sintético', banco: 'Banco sintético',
+    cuentaMascara: '••••8901', telefono: '900000001', tieneFoto: false })
+  const guardada = await cuentaDe(ana.id)
+  expect(guardada.sellada).toMatch(/^s1:/)
+  expect(guardada.sellada).not.toContain('19112345678901')
+  const lista = JSON.stringify(await gestionar.listar({ alcance: 'centro', page: 1, limit: 10 }, todo))
+  expect(lista).not.toContain('19112345678901')
+  expect(lista).not.toContain('s1:')
+
+  // El número completo solo sale revelándolo, y queda auditado con su motivo.
+  await expect(gestionar.revelarCuenta(creado.id, 'Depósito del presupuesto', '127.0.0.1',
+    { id: actor.id } as never, todo)).resolves.toEqual({ banco: 'Banco sintético', cuenta: '19112345678901' })
+  expect(auditoriaMemoria.items.at(-1)).toMatchObject({ action: 'persona.cuenta.revelada',
+    entityId: ana.id, metadata: { motivo: 'Depósito del presupuesto' } })
+  for (let i = 0; i < 29; i += 1) {
+    await gestionar.revelarCuenta(creado.id, 'Depósito del presupuesto', '127.0.0.1', { id: actor.id } as never, todo)
+  }
+  await expect(gestionar.revelarCuenta(creado.id, 'Depósito del presupuesto', '127.0.0.1',
+    { id: actor.id } as never, todo)).rejects.toBeInstanceOf(LimiteRevelacionesAlcanzado)
+
+  // Al dejar la Presidencia pierde la cuenta (mínimo dato) y la acción queda auditada.
+  await gestionar.desactivar(creado.id, actor.id, todo)
+  expect(await cuentaDe(ana.id)).toEqual({ sellada: null, ultimos4: null, bancoId: null })
+  await expect(gestionar.revelarCuenta(creado.id, 'Depósito del presupuesto', '127.0.0.1',
+    { id: actor.id } as never, todo)).rejects.toBeInstanceOf(CuentaNoRegistrada)
+  const acciones = (await base.db.select({ accion: auditLog.action }).from(auditLog)
+    .where(eq(auditLog.entity, 'persona'))).map((f) => f.accion)
+  expect(acciones).toEqual(expect.arrayContaining(['persona.cuenta.registrada', 'persona.cuenta.eliminada']))
 })
