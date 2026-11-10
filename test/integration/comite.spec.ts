@@ -19,6 +19,8 @@ const secretos = new AesSecretProtector({ APP_ENCRYPTION_KEY: 'f'.repeat(32) })
 const auditoriaMemoria = new InMemoryAuditRepository()
 const gestionar = new GestionarComite(repo, protector, secretos, new AuditLogService(auditoriaMemoria))
 const todo = { kind: 'all' } as const
+const listar = (filtro: Parameters<typeof gestionar.listar>[0], scope: Parameters<typeof gestionar.listar>[1],
+  role: 'admin' | 'coordinador' = 'admin') => gestionar.listar(filtro, scope, { role })
 beforeEach(base.limpiar)
 afterAll(async () => { await base.limpiar(); await base.cerrar() })
 
@@ -40,18 +42,18 @@ it('filtra por Estaca en SQL, pagina, protege DNI y audita altas, cambios y baja
   const datos = (personaId: string, estacaId: string) => ({ personaId, estacaId,
     positionId: posicion.id, barrioId: null, subcomiteId: null, iniciaEn: '2026-10-01', terminaEn: null, activo: true })
   await expect(gestionar.crear(datos(pa.id, a.id), crypto.randomUUID(), todo)).rejects.toThrow()
-  expect((await gestionar.listar({ page: 1, limit: 10 }, todo)).total).toBe(0)
+  expect((await listar({ page: 1, limit: 10 }, todo)).total).toBe(0)
   const cargoA = await gestionar.crear(datos(pa.id, a.id), actor.id, todo)
   const cargoB = await gestionar.crear(datos(pb.id, b.id), actor.id, todo)
   await expect(gestionar.crear(datos(pa.id, a.id), actor.id, todo)).rejects.toBeInstanceOf(CargoOcupado)
   const scopeA = { kind: 'stake', stakeId: a.id } as const
-  const lista = await gestionar.listar({ q: 'sintético', cargo: posicion.id,
+  const lista = await listar({ q: 'sintético', cargo: posicion.id,
     activo: true, page: 1, limit: 1 }, scopeA)
   expect(lista.total).toBe(1)
   expect(lista.items.map((item) => item.id)).toEqual([cargoA.id])
   expect(JSON.stringify(lista)).not.toContain('cifrado-a')
   expect(JSON.stringify(lista)).not.toContain('indice-a')
-  expect((await gestionar.listar({ page: 1, limit: 10 }, { kind: 'none' })).total).toBe(0)
+  expect((await listar({ page: 1, limit: 10 }, { kind: 'none' })).total).toBe(0)
   expect(await repo.cargo(cargoB.id, scopeA)).toBeNull()
   await expect(gestionar.editar(cargoB.id, { activo: false }, actor.id, scopeA)).rejects.toThrow()
   await gestionar.editar(cargoA.id, { terminaEn: '2026-10-12' }, actor.id, todo)
@@ -93,7 +95,7 @@ it('la Presidencia es la única con documento: se exige al asignar, se protege y
   // El mismo documento en otra persona se rechaza y no deja el cargo a medias.
   await expect(gestionar.crear({ ...cargo(beto.id), dni: '90000001' }, actor.id, todo))
     .rejects.toBeInstanceOf(PersonaDuplicada)
-  expect((await gestionar.listar({ page: 1, limit: 10 }, todo)).total).toBe(1)
+  expect((await listar({ page: 1, limit: 10 }, todo)).total).toBe(1)
   expect(await documentoDe(beto.id)).toEqual({ hash: null, cifrado: null, tipo: null })
 
   // Un segundo cargo de Centro no exige repetir el documento, y al salir del primero lo conserva.
@@ -134,9 +136,9 @@ it('quien deja la Presidencia pasa a voluntario activo y los cargos de Estaca no
   expect(await voluntaria(ana.id)).toBeUndefined()
 
   // Los listados separan la Presidencia (centro) de los líderes JAS (estaca y barrio).
-  expect((await gestionar.listar({ alcance: 'centro', page: 1, limit: 10 }, todo)).items.map((c) => c.id))
+  expect((await listar({ alcance: 'centro', page: 1, limit: 10 }, todo)).items.map((c) => c.id))
     .toEqual([vicepresidente.id])
-  expect((await gestionar.listar({ alcance: 'estaca', page: 1, limit: 10 }, todo)).items.map((c) => c.id))
+  expect((await listar({ alcance: 'estaca', page: 1, limit: 10 }, todo)).items.map((c) => c.id))
     .toEqual([lider.id])
 
   // Editar o quitar un cargo de Estaca no convierte a nadie en voluntario.
@@ -196,7 +198,10 @@ it('guarda subcomité y cuenta bancaria solo para la Presidencia, cifra el núme
   const guardada = await cuentaDe(ana.id)
   expect(guardada.sellada).toMatch(/^s1:/)
   expect(guardada.sellada).not.toContain('19112345678901')
-  const lista = JSON.stringify(await gestionar.listar({ alcance: 'centro', page: 1, limit: 10 }, todo))
+  // Solo admin y presidenta ven banco y máscara en el listado; el resto no.
+  const sinPermiso = (await listar({ alcance: 'centro', page: 1, limit: 10 }, todo, 'coordinador')).items[0]
+  expect(sinPermiso).toMatchObject({ banco: null, bancoId: null, cuentaMascara: null, subcomite: 'Subcomité sintético' })
+  const lista = JSON.stringify(await listar({ alcance: 'centro', page: 1, limit: 10 }, todo))
   expect(lista).not.toContain('19112345678901')
   expect(lista).not.toContain('s1:')
 

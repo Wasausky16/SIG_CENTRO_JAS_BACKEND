@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { AccessDeniedError } from '../../../common/domain-error'
-import { canWriteStake, type AuthUser, type StakeScope } from '../../auth/domain/auth.domain'
+import { canWriteStake, type AuthUser, type StakeScope, type UserRole } from '../../auth/domain/auth.domain'
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import { DocumentProtector, type TipoDocumento } from '../../proteccion-datos/application/ports/document-protector'
 import { SecretProtector } from '../../proteccion-datos/application/ports/secret-protector'
@@ -16,15 +16,19 @@ export interface DocumentoEntrante { dni?: string; tipoDocumento?: TipoDocumento
 export interface CuentaEntrante { bancoId?: string; cuentaBancaria?: string }
 
 const MAX_REVELACIONES_POR_HORA = 30
+// Quienes pueden revelar la cuenta son los únicos que ven también el banco y su máscara en los listados.
+const ROLES_CON_CUENTA: readonly UserRole[] = ['admin', 'presidenta']
 
 @Injectable()
 export class GestionarComite {
   constructor(private readonly repo: ComiteRepository, private readonly dni: DocumentProtector,
     private readonly secretos: SecretProtector, private readonly auditoria: AuditLog) {}
 
-  async listar(filtro: FiltroComite, scope: StakeScope) {
+  async listar(filtro: FiltroComite, scope: StakeScope, actor: Pick<AuthUser, 'role'>) {
     const resultado = await this.repo.listar(filtro, scope)
-    return { ...resultado, page: filtro.page, limit: filtro.limit }
+    const items = ROLES_CON_CUENTA.includes(actor.role) ? resultado.items :
+      resultado.items.map((c) => ({ ...c, bancoId: null, banco: null, cuentaMascara: null }))
+    return { items, total: resultado.total, page: filtro.page, limit: filtro.limit }
   }
 
   posiciones() { return this.repo.posiciones() }

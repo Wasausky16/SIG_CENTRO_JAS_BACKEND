@@ -33,8 +33,8 @@ export class ComiteController {
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiOkResponse({ type: ListaComiteDto })
-  listar(@Query() query: ListarComiteDto, @CurrentScope() scope: StakeScope) {
-    return this.gestionar.listar(query, scope)
+  listar(@Query() query: ListarComiteDto, @CurrentScope() scope: StakeScope, @CurrentUser() actor: AuthUser) {
+    return this.gestionar.listar(query, scope, actor)
   }
 
   @Get('cargos')
