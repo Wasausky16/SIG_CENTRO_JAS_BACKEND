@@ -6,10 +6,11 @@ import { DB, type Database } from '../../../database/database.module'
 import { auditLog, catalogItems, leaderAssignments, leadershipPositions, people, stakes, volunteerProfiles, wards } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
-import { CargoOcupado, type CargoComite } from '../domain/comite'
+import { CargoDuplicado, CargoOcupado, type CargoComite } from '../domain/comite'
 import { PersonaDuplicada } from '../domain/persona'
 import {
-  ComiteRepository, type CuentaPersona, type DatosCargo, type DocumentoPersona, type FiltroComite
+  ComiteRepository, type CambiosPosicion, type CuentaPersona, type DatosCargo, type DatosPosicion, type DocumentoPersona,
+  type FiltroComite
 } from '../application/ports/comite.repository'
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0]
@@ -67,20 +68,55 @@ export class ComiteDrizzleRepository extends ComiteRepository {
     return { items: items.map(convertir), total: total.value }
   }
 
-  async posiciones() {
-    const filas = await this.db.select({ id: leadershipPositions.id, nombre: leadershipPositions.name,
-      alcance: leadershipPositions.scope, exclusiva: leadershipPositions.isExclusive })
-      .from(leadershipPositions).where(eq(leadershipPositions.isActive, true))
+  private static readonly columnasPosicion = {
+    id: leadershipPositions.id, nombre: leadershipPositions.name, alcance: leadershipPositions.scope,
+    exclusiva: leadershipPositions.isExclusive, subcomiteId: leadershipPositions.subcommitteeId,
+    activa: leadershipPositions.isActive
+  }
+
+  async posiciones(incluirInactivas: boolean) {
+    return this.db.select(ComiteDrizzleRepository.columnasPosicion).from(leadershipPositions)
+      .where(incluirInactivas ? undefined : eq(leadershipPositions.isActive, true))
       .orderBy(ordenAlfabetico(leadershipPositions.name))
-    return filas
   }
 
   async posicion(id: string) {
-    const [fila] = await this.db.select({ id: leadershipPositions.id, nombre: leadershipPositions.name,
-      alcance: leadershipPositions.scope, exclusiva: leadershipPositions.isExclusive })
-      .from(leadershipPositions)
+    const [fila] = await this.db.select(ComiteDrizzleRepository.columnasPosicion).from(leadershipPositions)
       .where(and(eq(leadershipPositions.id, id), eq(leadershipPositions.isActive, true))).limit(1)
     return fila ?? null
+  }
+
+  async posicionCualquiera(id: string) {
+    const [fila] = await this.db.select(ComiteDrizzleRepository.columnasPosicion).from(leadershipPositions)
+      .where(eq(leadershipPositions.id, id)).limit(1)
+    return fila ?? null
+  }
+
+  private duplicado(error: unknown): never {
+    const codigo = (error as { code?: string; cause?: { code?: string } })?.code ??
+      (error as { cause?: { code?: string } })?.cause?.code
+    if (codigo === '23505') throw new CargoDuplicado()
+    throw error
+  }
+
+  async crearPosicion(datos: DatosPosicion) {
+    try {
+      const [fila] = await this.db.insert(leadershipPositions).values({ name: datos.nombre, scope: datos.alcance,
+        isExclusive: datos.exclusiva, subcommitteeId: datos.subcomiteId }).returning({ id: leadershipPositions.id })
+      return (await this.posicionCualquiera(fila.id))!
+    } catch (error) { return this.duplicado(error) }
+  }
+
+  async editarPosicion(id: string, cambios: CambiosPosicion) {
+    try {
+      const [fila] = await this.db.update(leadershipPositions).set({
+        ...(cambios.nombre !== undefined && { name: cambios.nombre }),
+        ...(cambios.exclusiva !== undefined && { isExclusive: cambios.exclusiva }),
+        ...(cambios.subcomiteId !== undefined && { subcommitteeId: cambios.subcomiteId }),
+        ...(cambios.activa !== undefined && { isActive: cambios.activa })
+      }).where(eq(leadershipPositions.id, id)).returning({ id: leadershipPositions.id })
+      return fila ? await this.posicionCualquiera(fila.id) : null
+    } catch (error) { return this.duplicado(error) }
   }
 
   async persona(id: string, scope: StakeScope) {

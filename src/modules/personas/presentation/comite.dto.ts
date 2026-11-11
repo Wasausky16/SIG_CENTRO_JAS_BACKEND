@@ -43,8 +43,21 @@ const cargoRespuesta = z.object({
   bancoId: uuid.nullable(), banco: z.string().nullable(), cuentaMascara: z.string().nullable(), iniciaEn: fecha.nullable(),
   terminaEn: fecha.nullable(), activo: z.boolean()
 })
-const posicionRespuesta = z.object({ id: uuid, nombre: z.string(),
-  alcance: z.enum(['centro', 'estaca', 'barrio']), exclusiva: z.boolean() })
+const alcance = z.enum(['centro', 'estaca', 'barrio'])
+const posicionRespuesta = z.object({ id: uuid, nombre: z.string(), alcance, exclusiva: z.boolean(),
+  subcomiteId: uuid.nullable(), activa: z.boolean() })
+const nombreCargo = z.string().trim().min(3).max(120)
+export const crearPosicionSchema = z.strictObject({
+  nombre: nombreCargo, alcance, exclusiva: z.boolean().default(false), subcomiteId: uuid.nullable().default(null)
+})
+// El alcance no se cambia: las asignaciones ya hechas dependen de él.
+export const editarPosicionSchema = z.strictObject({
+  nombre: nombreCargo.optional(), exclusiva: z.boolean().optional(), subcomiteId: uuid.nullable().optional(),
+  activa: z.boolean().optional()
+}).refine((v) => Object.keys(v).length > 0, 'Se requiere al menos un cambio')
+export const listarPosicionesSchema = z.object({
+  incluirInactivos: z.enum(['true', 'false']).transform((v) => v === 'true').optional()
+})
 export class ComiteIdDto extends createZodDto(comiteIdSchema) {}
 export class ListarComiteDto extends createZodDto(listarComiteSchema) {}
 export class CrearCargoComiteDto extends createZodDto(crearCargoComiteSchema) {}
@@ -55,3 +68,6 @@ export class CargoComiteRespuestaDto extends createZodDto(cargoRespuesta) {}
 export class ListaComiteDto extends createZodDto(z.object({ items: z.array(cargoRespuesta),
   total: z.number().int(), page: z.number().int(), limit: z.number().int() })) {}
 export class PosicionComiteDto extends createZodDto(posicionRespuesta) {}
+export class CrearPosicionDto extends createZodDto(crearPosicionSchema) {}
+export class EditarPosicionDto extends createZodDto(editarPosicionSchema) {}
+export class ListarPosicionesDto extends createZodDto(listarPosicionesSchema) {}

@@ -215,6 +215,8 @@ export const leadershipPositions = pgTable('leadership_positions', {
   name: text('name').notNull().unique(),
   scope: positionScope('scope').notNull(),
   isExclusive: boolean('is_exclusive').notNull().default(false),
+  // Subcomité al que pertenece el cargo (catálogo `subcommittee`); solo aplica a cargos de Centro. NULL = general.
+  subcommitteeId: uuid('subcommittee_id').references(() => catalogItems.id),
   isActive: boolean('is_active').notNull().default(true)
 })
 

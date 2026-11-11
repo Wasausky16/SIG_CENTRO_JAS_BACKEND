@@ -4,11 +4,12 @@ import { canWriteStake, type AuthUser, type StakeScope, type UserRole } from '..
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import { DocumentProtector, type TipoDocumento } from '../../proteccion-datos/application/ports/document-protector'
 import { SecretProtector } from '../../proteccion-datos/application/ports/secret-protector'
-import { CargoNoEncontrado, CargoTerritorioInvalido, CuentaNoPermitida, CuentaNoRegistrada, DocumentoNoPermitido,
+import { CargoNoEncontrado, CargoTerritorioInvalido, CuentaNoPermitida, SubcomiteSoloPresidencia, CuentaNoRegistrada, DocumentoNoPermitido,
   DocumentoRequerido } from '../domain/comite'
 import { CatalogoInvalido, LimiteRevelacionesAlcanzado } from '../domain/persona'
 import {
-  ComiteRepository, type CuentaPersona, type DatosCargo, type DocumentoPersona, type FiltroComite
+  ComiteRepository, type CambiosPosicion, type CuentaPersona, type DatosCargo, type DatosPosicion, type DocumentoPersona,
+  type FiltroComite
 } from './ports/comite.repository'
 
 // Los miembros de la Presidencia (cargos de Centro) son los únicos con documento y cuenta bancaria registrados.
@@ -31,7 +32,37 @@ export class GestionarComite {
     return { items, total: resultado.total, page: filtro.page, limit: filtro.limit }
   }
 
-  posiciones() { return this.repo.posiciones() }
+  // Los cargos dados de baja solo los ve quien los administra; el resto ve los vigentes para asignar.
+  posiciones(incluirInactivas: boolean, actor: Pick<AuthUser, 'role'>) {
+    return this.repo.posiciones(incluirInactivas && ROLES_CON_CUENTA.includes(actor.role))
+  }
+
+  async crearPosicion(datos: DatosPosicion, actorId: string) {
+    await this.validarSubcomite(datos.alcance, datos.subcomiteId)
+    const posicion = await this.repo.crearPosicion(datos)
+    await this.auditoria.recordOrFail({ actorUserId: actorId, action: 'comite.cargo_catalogo.creado',
+      entity: 'cargo_catalogo', entityId: posicion.id })
+    return posicion
+  }
+
+  async editarPosicion(id: string, cambios: CambiosPosicion, actorId: string) {
+    const actual = await this.repo.posicionCualquiera(id)
+    if (!actual) throw new CargoNoEncontrado()
+    if (cambios.subcomiteId !== undefined) await this.validarSubcomite(actual.alcance, cambios.subcomiteId)
+    const posicion = await this.repo.editarPosicion(id, cambios)
+    if (!posicion) throw new CargoNoEncontrado()
+    await this.auditoria.recordOrFail({ actorUserId: actorId,
+      action: cambios.activa === false ? 'comite.cargo_catalogo.desactivado' : 'comite.cargo_catalogo.editado',
+      entity: 'cargo_catalogo', entityId: id })
+    return posicion
+  }
+
+  // Un cargo solo se agrupa en un subcomité si es de la Presidencia y el subcomité existe y está vigente.
+  private async validarSubcomite(alcance: DatosPosicion['alcance'], subcomiteId: string | null) {
+    if (!subcomiteId) return
+    if (alcance !== 'centro') throw new SubcomiteSoloPresidencia()
+    if (!await this.repo.catalogoValido(subcomiteId, 'subcommittee')) throw new CatalogoInvalido()
+  }
 
   async crear(datos: DatosCargo & DocumentoEntrante & CuentaEntrante, actorId: string, scope: StakeScope) {
     const { dni, tipoDocumento, bancoId, cuentaBancaria, ...cargo } = datos

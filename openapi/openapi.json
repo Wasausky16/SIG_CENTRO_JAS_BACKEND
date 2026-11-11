@@ -2074,7 +2074,21 @@
     "/api/v1/comite/cargos": {
       "get": {
         "operationId": "ComiteController_posiciones",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "incluirInactivos",
+            "required": false,
+            "in": "query",
+            "description": "Solo lo respetan admin y presidenta, que administran los cargos",
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -2106,6 +2120,122 @@
         ],
         "tags": [
           "comite"
+        ]
+      },
+      "post": {
+        "operationId": "ComiteController_crearPosicion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearPosicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosicionComiteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o Estaca no permitidos"
+          },
+          "409": {
+            "description": "Ya existe un cargo con ese nombre"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "comite"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta"
+        ]
+      }
+    },
+    "/api/v1/comite/cargos/{id}": {
+      "patch": {
+        "operationId": "ComiteController_editarPosicion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditarPosicionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosicionComiteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o Estaca no permitidos"
+          },
+          "404": {
+            "description": "Cargo no encontrado"
+          },
+          "409": {
+            "description": "Ya existe un cargo con ese nombre"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "comite"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta"
         ]
       }
     },
@@ -9372,14 +9502,82 @@
           },
           "exclusiva": {
             "type": "boolean"
+          },
+          "subcomiteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "activa": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "nombre",
           "alcance",
-          "exclusiva"
+          "exclusiva",
+          "subcomiteId",
+          "activa"
         ]
+      },
+      "CrearPosicionDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "alcance": {
+            "type": "string",
+            "enum": [
+              "centro",
+              "estaca",
+              "barrio"
+            ]
+          },
+          "exclusiva": {
+            "default": false,
+            "type": "boolean"
+          },
+          "subcomiteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "default": null,
+            "nullable": true
+          }
+        },
+        "required": [
+          "nombre",
+          "alcance"
+        ],
+        "additionalProperties": false
+      },
+      "EditarPosicionDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "exclusiva": {
+            "type": "boolean"
+          },
+          "subcomiteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "activa": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       },
       "CrearCargoComiteDto": {
         "type": "object",
