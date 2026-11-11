@@ -59,6 +59,14 @@ export class SolicitudesPresupuestoController {
     return this.gestionar.reportar(params.id, dto, actor.id, scope)
   }
 
+  @Patch(':id/rendicion')
+  @Roles(...EDITORES)
+  @ApiOkResponse({ type: SolicitudPresupuestoDto, description: 'Corrige comprobante y notas de una solicitud Reportada' })
+  editarRendicion(@Param() params: SolicitudIdDto, @Body() dto: RendicionSolicitudDto,
+    @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
+    return this.gestionar.editarRendicion(params.id, dto, actor.id, scope)
+  }
+
   @Delete(':id')
   @Roles(...EDITORES)
   @HttpCode(204)

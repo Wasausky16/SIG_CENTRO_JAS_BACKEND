@@ -4,7 +4,7 @@ import { canWriteStake, type AuthUser, type StakeScope } from '../../auth/domain
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
 import { detectarDocumento, MAX_DOCUMENTO_BYTES, type DocumentoAsistencia } from '../domain/documento-asistencia'
 import { AlmacenamientoArchivos } from './ports/almacenamiento-archivos'
-import { DocumentoAsistenciaRepository, type FiltroDocumentos } from './ports/documento-asistencia.repository'
+import { DocumentoAsistenciaRepository, type CambiosDocumento, type FiltroDocumentos } from './ports/documento-asistencia.repository'
 
 export interface DocumentoEntrante {
   actividadId: string
@@ -50,6 +50,16 @@ export class GestionarDocumentosAsistencia {
       await this.archivos.borrar(clave)
       throw error
     }
+  }
+
+  async actualizar(id: string, cambios: CambiosDocumento, actor: AuthUser, scope: StakeScope) {
+    const documento = await this.visible(id, scope)
+    if (!canWriteStake(scope, documento.estacaId)) throw new AccessDeniedError()
+    const actualizado = await this.repo.actualizar(id, cambios, scope)
+    if (!actualizado) throw new NotFoundException('Documento no encontrado')
+    await this.auditoria.recordOrFail({ actorUserId: actor.id, action: 'asistencia.documento.editado',
+      entity: 'attendance_document', entityId: id })
+    return this.respuesta(actualizado)
   }
 
   async leer(id: string, actor: AuthUser, scope: StakeScope) {

@@ -51,3 +51,6 @@ export class TransicionInvalida extends DomainError {
     super(`No se puede pasar una solicitud de ${actual} a ${pedido}`)
   }
 }
+export class RendicionNoEditable extends DomainError {
+  constructor() { super('Solo se puede corregir la rendición de una solicitud que ya fue reportada') }
+}

@@ -8,7 +8,7 @@ import { BcryptPasswordHasher } from '../src/modules/auth/infrastructure/securit
 import type { StakeScope } from '../src/modules/auth/domain/auth.domain'
 import { AuditLogRepository } from '../src/modules/auditoria/application/ports/audit-log'
 import { AlmacenamientoArchivos } from '../src/modules/archivos/application/ports/almacenamiento-archivos'
-import { DocumentoAsistenciaRepository, type DatosDocumento,
+import { DocumentoAsistenciaRepository, type CambiosDocumento, type DatosDocumento,
   type FiltroDocumentos } from '../src/modules/archivos/application/ports/documento-asistencia.repository'
 import { MAX_DOCUMENTO_BYTES, type DocumentoGuardado } from '../src/modules/archivos/domain/documento-asistencia'
 import { InMemorySessions, InMemoryUsers } from './support/in-memory-auth'
@@ -44,6 +44,12 @@ class DocumentosEnMemoria extends DocumentoAsistenciaRepository {
       observaciones: d.observaciones, subidoPor: 'Actor', subidoEn: new Date(), clave: d.clave, mime: d.mime,
       estacaId: this.estacas.get(d.actividadId) ?? null }
     this.datos.push(doc)
+    return doc
+  }
+  async actualizar(id: string, cambios: CambiosDocumento, scope: StakeScope) {
+    const doc = await this.buscar(id, scope)
+    if (!doc) return null
+    Object.assign(doc, cambios)
     return doc
   }
   async eliminar(id: string, scope: StakeScope) {
@@ -109,8 +115,8 @@ describe('documentos de asistencia (HTTP)', () => {
     app.inject({ method: 'POST', url: `/api/v1/documentos-asistencia?actividadId=${actividad}&totalAsistentes=${total}`,
       headers: { origin, ...(rol ? { cookie: cookies[rol] } : {}), 'content-type': 'multipart/form-data; boundary=prueba' },
       payload: multipart(datos, nombre) })
-  const pedir = (method: 'GET' | 'DELETE', url: string, rol?: string) =>
-    app.inject({ method, url: `/api/v1/documentos-asistencia${url}`, headers: { origin, ...(rol ? { cookie: cookies[rol] } : {}) } })
+  const pedir = (method: 'GET' | 'DELETE' | 'PATCH', url: string, rol?: string, payload?: object) =>
+    app.inject({ method, url: `/api/v1/documentos-asistencia${url}`, headers: { origin, ...(rol ? { cookie: cookies[rol] } : {}) }, payload })
 
   it('exige sesión, rol permitido y alcance por Estaca', async () => {
     expect((await subir(ACT_A)).statusCode).toBe(401)
@@ -157,5 +163,17 @@ describe('documentos de asistencia (HTTP)', () => {
     expect((await pedir('DELETE', `/${id}`, 'coordinador')).statusCode).toBe(204)
     expect(archivos.datos.size).toBe(0)
     expect((await pedir('DELETE', `/${id}`, 'coordinador')).statusCode).toBe(404)
+  })
+
+  it('edita total y observaciones con permiso y alcance, y deja auditoría', async () => {
+    const id = (await subir(ACT_A, 'coordinador')).json().id as string
+    expect((await pedir('PATCH', `/${id}`, undefined, { totalAsistentesReportados: 90 })).statusCode).toBe(401)
+    expect((await pedir('PATCH', `/${id}`, 'lectura', { totalAsistentesReportados: 90 })).statusCode).toBe(403)
+    expect((await pedir('PATCH', `/${id}`, 'coordinador', {})).statusCode).toBe(400)
+    const res = await pedir('PATCH', `/${id}`, 'coordinador', { totalAsistentesReportados: 90, observaciones: 'Corregido' })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ totalAsistentesReportados: 90, observaciones: 'Corregido' })
+    expect(audit.items.map((e) => e.action)).toContain('asistencia.documento.editado')
+    expect((await pedir('PATCH', `/${crypto.randomUUID()}`, 'coordinador', { totalAsistentesReportados: 1 })).statusCode).toBe(404)
   })
 })

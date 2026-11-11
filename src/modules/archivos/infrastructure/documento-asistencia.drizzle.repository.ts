@@ -4,7 +4,7 @@ import { DB, type Database } from '../../../database/database.module'
 import { activities, attendanceDocuments, users } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
-import { DocumentoAsistenciaRepository, type DatosDocumento,
+import { DocumentoAsistenciaRepository, type CambiosDocumento, type DatosDocumento,
   type FiltroDocumentos } from '../application/ports/documento-asistencia.repository'
 import type { CategoriaDocumento, DocumentoGuardado } from '../domain/documento-asistencia'
 
@@ -77,6 +77,15 @@ export class DocumentoAsistenciaDrizzleRepository extends DocumentoAsistenciaRep
     }).returning({ id: attendanceDocuments.id })
     const [fila] = await this.filas(eq(attendanceDocuments.id, id))
     return convertir(fila)
+  }
+
+  async actualizar(id: string, cambios: CambiosDocumento, scope: StakeScope) {
+    if (!await this.buscar(id, scope)) return null
+    await this.db.update(attendanceDocuments).set({
+      ...(cambios.totalAsistentesReportados !== undefined && { reportedAttendees: cambios.totalAsistentesReportados }),
+      ...(cambios.observaciones !== undefined && { notes: cambios.observaciones })
+    }).where(eq(attendanceDocuments.id, id))
+    return this.buscar(id, scope)
   }
 
   async eliminar(id: string, scope: StakeScope) {
