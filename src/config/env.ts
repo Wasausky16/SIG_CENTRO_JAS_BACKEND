@@ -30,6 +30,8 @@ export const envSchema = z.object({
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(8),
   APP_ENCRYPTION_KEY: z.string().min(32, 'APP_ENCRYPTION_KEY debe tener al menos 32 caracteres'),
   DOCUMENT_PEPPER: z.string().min(32, 'DOCUMENT_PEPPER debe tener al menos 32 caracteres'),
+  // `disco` guarda en ARCHIVOS_DIR (desarrollo o servidor con disco persistente); `postgres` guarda en la base de datos.
+  ARCHIVOS_ALMACEN: z.enum(['disco', 'postgres']).default('disco'),
   ARCHIVOS_DIR: z.string().min(1).default('.local/archivos'),
 
   TRELLO_API_KEY: z.string().optional(),

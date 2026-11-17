@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm'
-import { index, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { customType, index, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { people, stakes, users } from './identity'
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
 
 // ─── Protección de datos personales (Ley 29733, dentro del marco OWASP) ───────────────────────────
 
@@ -89,3 +91,11 @@ export const auditLog = pgTable(
     index('audit_log_created_at_idx').on(t.createdAt)
   ]
 )
+
+// Archivos privados (fotos y documentos de asistencia) cuando el despliegue no tiene disco persistente.
+// La clave es la misma UUID+extensión que usaría el disco; el contenido nunca se sirve sin autorización.
+export const archivosPrivados = pgTable('archivos_privados', {
+  clave: text('clave').primaryKey(),
+  datos: bytea('datos').notNull(),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow()
+})
