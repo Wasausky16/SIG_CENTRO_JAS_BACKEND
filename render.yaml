@@ -1,0 +1,58 @@
+# Blueprint de Render: staging (rama dev) y producción (rama main). Cada push a la rama despliega solo.
+# Los valores con `sync: false` se piden la primera vez en el panel de Render (no van al repositorio).
+# Más detalle en docs/DESPLIEGUE.md.
+services:
+  - type: web
+    name: sig-jas-api-staging
+    runtime: docker
+    plan: free
+    branch: dev
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: ARCHIVOS_ALMACEN
+        value: postgres
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_PUBLIC_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: DOCUMENT_PEPPER
+        generateValue: true
+  - type: web
+    name: sig-jas-api
+    runtime: docker
+    plan: free
+    branch: main
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: ARCHIVOS_ALMACEN
+        value: postgres
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_PUBLIC_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: DOCUMENT_PEPPER
+        generateValue: true

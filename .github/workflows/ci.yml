@@ -69,3 +69,6 @@ jobs:
         run: |
           pnpm run openapi:export
           git diff --exit-code openapi/openapi.json || (echo "openapi/openapi.json desactualizado: ejecuta pnpm run openapi:export y commitea" && exit 1)
+
+      - name: La imagen de producción compila
+        run: docker build -t sig-jas-api:ci .
