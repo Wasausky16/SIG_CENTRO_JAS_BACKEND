@@ -103,6 +103,7 @@ const matriz = {
   '/api/v1/tareas/{id}/sincronizar': { post: 'E' },
   '/api/v1/asistente/estado': { get: 'E' },
   '/api/v1/asistente/seguimiento': { get: 'E' },
+  '/api/v1/asistente/chat': { post: 'E' },
   '/api/v1/asistente/reuniones/{id}/analizar': { post: 'E' },
   '/api/v1/asistente/ejecuciones/{id}/revision': { post: 'E' },
   '/api/v1/integraciones/trello/config': { get: 'C', put: 'C', delete: 'C' },

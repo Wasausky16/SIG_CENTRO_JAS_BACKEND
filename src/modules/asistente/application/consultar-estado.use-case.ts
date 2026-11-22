@@ -21,8 +21,11 @@ export class ConsultarEstado {
     if (!this.config.activo) motivo = 'El asistente está apagado por el administrador'
     else if (!this.llm.disponible()) motivo = 'Falta configurar la clave del servicio de IA'
     const hoy = fechaEnLima(this.reloj.ahora())
-    const usadosHoy = await this.repo.contarEjecuciones(usuarioId, new Date(`${hoy}T00:00:00${DESFASE_LIMA}`))
+    const inicioDia = new Date(`${hoy}T00:00:00${DESFASE_LIMA}`)
+    const [usadosHoy, usadosChatHoy] = await Promise.all([this.repo.contarEjecuciones(usuarioId, inicioDia, 'minuta'),
+      this.repo.contarEjecuciones(usuarioId, inicioDia, 'chat')])
     return { disponible: motivo === null, motivo, modelo: this.config.modelo, maxCaracteres: this.config.maxCaracteres,
-      cuotaDiaria: this.config.cuotaDiaria, usadosHoy }
+      cuotaDiaria: this.config.cuotaDiaria, usadosHoy, modeloChat: this.config.modeloChat,
+      cuotaChatDiaria: this.config.cuotaChatDiaria, usadosChatHoy }
   }
 }

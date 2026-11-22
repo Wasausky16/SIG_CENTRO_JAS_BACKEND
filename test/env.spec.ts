@@ -48,7 +48,7 @@ describe('variables del asistente de acuerdos (IA)', () => {
     expect(env.ANTHROPIC_API_KEY).toBeUndefined()
     expect(env).toMatchObject({ ASISTENTE_ACTIVO: true, ASISTENTE_MODELO: 'claude-opus-5-5',
       ASISTENTE_ESFUERZO: 'medium', ASISTENTE_MAX_CARACTERES: 12000, ASISTENTE_CUOTA_DIARIA: 20,
-      ASISTENTE_TOPE_MENSUAL_USD: 5 })
+      ASISTENTE_TOPE_MENSUAL_USD: 5, ASISTENTE_MODELO_CHAT: 'claude-sonnet-5-5', ASISTENTE_CUOTA_CHAT_DIARIA: 60 })
   })
 
   it('acepta la clave vacía de la plantilla y lee los límites configurados', () => {
@@ -63,5 +63,8 @@ describe('variables del asistente de acuerdos (IA)', () => {
     expect(() => loadEnv({ ...base, ASISTENTE_MAX_CARACTERES: '10' })).toThrow(/ASISTENTE_MAX_CARACTERES/)
     expect(() => loadEnv({ ...base, ASISTENTE_ESFUERZO: 'max' })).toThrow(/ASISTENTE_ESFUERZO/)
     expect(() => loadEnv({ ...base, ASISTENTE_ACTIVO: 'si' })).toThrow(/ASISTENTE_ACTIVO/)
+    expect(() => loadEnv({ ...base, ASISTENTE_CUOTA_CHAT_DIARIA: '0' })).toThrow(/ASISTENTE_CUOTA_CHAT_DIARIA/)
+    expect(loadEnv({ ...base, ASISTENTE_MODELO_CHAT: 'claude-haiku-5-5', ASISTENTE_CUOTA_CHAT_DIARIA: '10' }))
+      .toMatchObject({ ASISTENTE_MODELO_CHAT: 'claude-haiku-5-5', ASISTENTE_CUOTA_CHAT_DIARIA: 10 })
   })
 })

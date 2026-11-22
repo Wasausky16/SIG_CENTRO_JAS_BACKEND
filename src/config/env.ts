@@ -58,7 +58,11 @@ export const envSchema = z.object({
   // Análisis permitidos por usuario y por día.
   ASISTENTE_CUOTA_DIARIA: z.coerce.number().int().min(1).max(500).default(20),
   // Tope de gasto estimado por mes (USD): al alcanzarlo el asistente se detiene hasta el mes siguiente.
-  ASISTENTE_TOPE_MENSUAL_USD: z.coerce.number().min(0).default(5)
+  ASISTENTE_TOPE_MENSUAL_USD: z.coerce.number().min(0).default(5),
+  // Modelo del chat (Jasito): preguntas cortas con contexto ya recuperado, no necesitan el modelo más caro.
+  ASISTENTE_MODELO_CHAT: z.string().trim().min(1).default('claude-sonnet-5-5'),
+  // Mensajes de chat con IA permitidos por usuario y por día; al agotarse Jasito responde en modo básico (sin IA).
+  ASISTENTE_CUOTA_CHAT_DIARIA: z.coerce.number().int().min(1).max(1000).default(60)
 })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return

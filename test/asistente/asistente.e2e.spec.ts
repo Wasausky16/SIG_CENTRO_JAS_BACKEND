@@ -18,7 +18,8 @@ import { ANA, ESTACA_A, LlmFalso, LUIS, MINUTA, REUNION_A, REUNION_CENTRO, Reloj
 
 const ORIGEN = 'http://localhost:4000'
 const CLAVE = 'clave-sintetica-segura-1'
-const config: ConfigAsistente = { activo: true, modelo: 'claude-opus-5-5', maxCaracteres: 2000, cuotaDiaria: 4, topeMensualUsd: 5 }
+const config: ConfigAsistente = { activo: true, modelo: 'claude-opus-5-5', maxCaracteres: 2000, cuotaDiaria: 4, topeMensualUsd: 5,
+  modeloChat: 'claude-sonnet-5-5', cuotaChatDiaria: 3 }
 
 describe('asistente de acuerdos (HTTP)', () => {
   let app: NestFastifyApplication
@@ -72,13 +73,15 @@ describe('asistente de acuerdos (HTTP)', () => {
     repo.personas.clear()
     llm.configurado = true
     llm.error = null
+    llm.errorChat = null
     llm.llamadas = []
+    llm.llamadasChat = []
     auditoria.items.length = 0
   })
 
   it('exige sesión y rechaza a voluntarios y lectura en todas las rutas', async () => {
     const rutas = [['GET', '/api/v1/asistente/estado'], ['GET', '/api/v1/asistente/seguimiento'],
-      ['POST', `/api/v1/asistente/reuniones/${REUNION_A}/analizar`], ['POST', `/api/v1/asistente/ejecuciones/${REUNION_A}/revision`]] as const
+      ['POST', '/api/v1/asistente/chat'], ['POST', `/api/v1/asistente/reuniones/${REUNION_A}/analizar`], ['POST', `/api/v1/asistente/ejecuciones/${REUNION_A}/revision`]] as const
     for (const [metodo, ruta] of rutas) {
       expect((await pedir(metodo, ruta)).statusCode).toBe(401)
       expect((await pedir(metodo, ruta, cookies.voluntario)).statusCode).toBe(403)
@@ -89,7 +92,8 @@ describe('asistente de acuerdos (HTTP)', () => {
 
   it('informa la disponibilidad y la cuota del usuario', async () => {
     expect((await pedir('GET', '/api/v1/asistente/estado', cookies.coordinador)).json()).toEqual({ disponible: true, motivo: null,
-      modelo: 'claude-opus-5-5', maxCaracteres: 2000, cuotaDiaria: 4, usadosHoy: 0 })
+      modelo: 'claude-opus-5-5', maxCaracteres: 2000, cuotaDiaria: 4, usadosHoy: 0,
+      modeloChat: 'claude-sonnet-5-5', cuotaChatDiaria: 3, usadosChatHoy: 0 })
     await analizar(cookies.coordinador)
     expect((await pedir('GET', '/api/v1/asistente/estado', cookies.coordinador)).json().usadosHoy).toBe(1)
     llm.configurado = false
@@ -188,5 +192,52 @@ describe('asistente de acuerdos (HTTP)', () => {
     const admin = await pedir('GET', '/api/v1/asistente/seguimiento', cookies.admin)
     expect(admin.json().personaId).toBeNull()
     expect(admin.json().recordatorios.every((x: { esMio: boolean }) => !x.esMio)).toBe(true)
+  })
+
+  describe('chat de Jasito', () => {
+    const chat = (cookie: string | undefined, payload: unknown) => pedir('POST', '/api/v1/asistente/chat', cookie, payload as object)
+
+    it('responde con IA, con acciones de navegación, y no modifica datos', async () => {
+      const r = await chat(cookies.coordinador, { mensaje: '¿Qué hace Seguimiento?' })
+      expect(r.statusCode).toBe(200)
+      expect(r.json()).toMatchObject({ modo: 'ia', aviso: null, estado: 'recordatorio', fuentes: ['guia', 'seguimiento'],
+        acciones: [{ texto: 'Ir a Seguimiento semanal de acuerdos', ruta: '/seguimiento' }],
+        uso: { modelo: 'claude-sonnet-5-5', tokensEntrada: 800, tokensSalida: 100 } })
+      expect(llm.llamadasChat).toHaveLength(1)
+      expect(repo.acuerdos).toEqual([])
+      expect(repo.ejecuciones[0]).toMatchObject({ tipo: 'chat', usuarioId: ids.coordinador })
+    })
+
+    it('valida el cuerpo: mensaje obligatorio, historial bien formado y sin campos extra', async () => {
+      for (const cuerpo of [{}, { mensaje: '' }, { mensaje: '   ' }, { mensaje: 5 }, { mensaje: 'x'.repeat(601) },
+        { mensaje: 'hola', historial: [{ rol: 'otro', texto: 'a' }] }, { mensaje: 'hola', historial: 'no' }, { mensaje: 'hola', extra: 1 }]) {
+        expect((await chat(cookies.admin, cuerpo)).statusCode).toBe(400)
+      }
+      expect(llm.llamadasChat).toHaveLength(0)
+    })
+
+    it('si la IA falla o se agota la cuota responde 200 en modo básico, nunca un error', async () => {
+      llm.errorChat = new ProveedorIAError('caído')
+      const caida = await chat(cookies.admin, { mensaje: '¿Qué hace Finanzas?' })
+      expect(caida.statusCode).toBe(200)
+      expect(caida.json()).toMatchObject({ modo: 'basico', uso: null, aviso: expect.stringMatching(/no respondió/) })
+      expect(caida.body).not.toContain('caído')
+      llm.errorChat = null
+      llm.configurado = false
+      expect((await chat(cookies.admin, { mensaje: 'Hola' })).json().modo).toBe('basico')
+      llm.configurado = true
+      repo.ejecuciones = []
+      for (let i = 0; i < 3; i++) expect((await chat(cookies.presidenta, { mensaje: 'Hola' })).json().modo).toBe('ia')
+      expect((await chat(cookies.presidenta, { mensaje: 'Hola' })).json().aviso).toMatch(/límite de mensajes/)
+      expect((await pedir('GET', '/api/v1/asistente/estado', cookies.presidenta)).json()).toMatchObject({ usadosChatHoy: 3, cuotaChatDiaria: 3, usadosHoy: 0 })
+    })
+
+    it('el historial y los datos del usuario llegan al modelo, con el alcance de su Estaca', async () => {
+      repo.acuerdos = [{ acuerdoId: crypto.randomUUID(), reunionId: REUNION_A, reunionTitulo: 'Consejo semanal', reunionFecha: new Date('2026-11-15T15:00:00Z'),
+        texto: 'Reservar la capilla', responsableId: ANA.id, responsableNombre: ANA.nombre, plazo: '2026-11-20', estado: 'Pendiente' }]
+      await chat(cookies.coordinador, { mensaje: '¿Qué tengo pendiente?', historial: [{ rol: 'usuario', texto: 'Hola' }, { rol: 'asistente', texto: 'Hola, soy Jasito' }] })
+      expect(llm.llamadasChat[0].historial).toHaveLength(2)
+      expect(llm.llamadasChat[0].datos).toContain('Reservar la capilla')
+    })
   })
 })

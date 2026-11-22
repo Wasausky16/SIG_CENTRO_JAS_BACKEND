@@ -1,10 +1,11 @@
 import { AuditLog, type AuditEvent } from '../../src/modules/auditoria/application/ports/audit-log'
 import type { StakeScope } from '../../src/modules/auth/domain/auth.domain'
 import { AsistenteRepository, type NuevaEjecucion, type ReunionAsistente,
-  type RevisionEjecucion } from '../../src/modules/asistente/application/ports/asistente.repository'
-import { LlmClient, type EntradaExtraccion } from '../../src/modules/asistente/application/ports/llm.client'
+  type RevisionEjecucion, type TipoEjecucion } from '../../src/modules/asistente/application/ports/asistente.repository'
+import { LlmClient, type EntradaChat, type EntradaExtraccion } from '../../src/modules/asistente/application/ports/llm.client'
 import { Reloj } from '../../src/modules/asistente/application/ports/reloj'
 import type { Integrante, SalidaExtraccion } from '../../src/modules/asistente/domain/asistente'
+import type { SalidaChat } from '../../src/modules/asistente/domain/chat'
 import type { AcuerdoSeguimiento } from '../../src/modules/asistente/domain/seguimiento'
 
 // Datos sintéticos compartidos por las pruebas del asistente. Ningún nombre corresponde a una persona real.
@@ -43,7 +44,18 @@ export class LlmFalso extends LlmClient {
     uso: { modelo: 'claude-opus-5-5', tokensEntrada: 1500, tokensSalida: 600, tokensCacheLectura: 0, tokensCacheEscritura: 0 }
   }
   error: Error | null = null
+  llamadasChat: EntradaChat[] = []
+  respuestaChat: SalidaChat = {
+    respuesta: 'Tienes 1 acuerdo vencido. Ábrelo en Seguimiento.', estado: 'recordatorio', sugerencias: ['¿Cuáles vencen hoy?'],
+    uso: { modelo: 'claude-sonnet-5-5', tokensEntrada: 800, tokensSalida: 100, tokensCacheLectura: 0, tokensCacheEscritura: 0 }
+  }
+  errorChat: Error | null = null
   disponible() { return this.configurado }
+  async conversar(entrada: EntradaChat) {
+    this.llamadasChat.push(entrada)
+    if (this.errorChat) throw this.errorChat
+    return this.respuestaChat
+  }
   async extraerAcuerdos(entrada: EntradaExtraccion) {
     this.llamadas.push(entrada)
     if (this.error) throw this.error
@@ -75,8 +87,8 @@ export class RepositorioEnMemoria extends AsistenteRepository {
     return this.reuniones.find((r) => r.id === id && visible(r.estacaId, scope)) ?? null
   }
   async integrantes() { return this.integrantesDatos }
-  async contarEjecuciones(usuarioId: string, desde: Date) {
-    return this.ejecuciones.filter((e) => e.usuarioId === usuarioId && e.creadaEn >= desde).length
+  async contarEjecuciones(usuarioId: string, desde: Date, tipo: TipoEjecucion) {
+    return this.ejecuciones.filter((e) => e.usuarioId === usuarioId && e.tipo === tipo && e.creadaEn >= desde).length
   }
   async gastoEstimadoUsd(desde: Date) {
     return this.ejecuciones.filter((e) => e.creadaEn >= desde).reduce((total, e) => total + e.costoUsd, 0)

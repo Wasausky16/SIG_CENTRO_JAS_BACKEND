@@ -1,5 +1,6 @@
 import { createZodDto } from 'nestjs-zod'
 import { z } from 'zod'
+import { ESTADOS_JASITO, MAX_MENSAJE_CHAT, MAX_TEXTO_TURNO, MAX_TURNOS_HISTORIAL } from '../domain/chat'
 
 const uuid = z.uuid()
 
@@ -50,5 +51,27 @@ export class SeguimientoRespuestaDto extends createZodDto(z.object({
 
 export class EstadoRespuestaDto extends createZodDto(z.object({
   disponible: z.boolean(), motivo: z.string().nullable(), modelo: z.string(), maxCaracteres: z.number().int(),
-  cuotaDiaria: z.number().int(), usadosHoy: z.number().int()
+  cuotaDiaria: z.number().int(), usadosHoy: z.number().int(),
+  modeloChat: z.string(), cuotaChatDiaria: z.number().int(), usadosChatHoy: z.number().int()
+})) {}
+
+const turno = z.strictObject({ rol: z.enum(['usuario', 'asistente']), texto: z.string().max(MAX_TEXTO_TURNO) })
+// Los máximos son los del dominio (que vuelve a validar); aquí solo se acota el cuerpo.
+export class ChatDto extends createZodDto(z.strictObject({
+  mensaje: z.string().min(1).max(MAX_MENSAJE_CHAT * 2),
+  historial: z.array(turno).max(MAX_TURNOS_HISTORIAL * 2).default([])
+})) {}
+
+export class ChatRespuestaDto extends createZodDto(z.object({
+  respuesta: z.string(),
+  estado: z.enum(ESTADOS_JASITO),
+  sugerencias: z.array(z.string()),
+  acciones: z.array(z.object({ texto: z.string(), ruta: z.string() })),
+  // 'ia' = respondió el modelo; 'basico' = respuesta fija del sistema (sin IA, sin gasto).
+  modo: z.enum(['ia', 'basico']),
+  // Por qué se respondió en modo básico, para mostrarlo a la persona; null en modo IA.
+  aviso: z.string().nullable(),
+  fuentes: z.array(z.enum(['guia', 'seguimiento'])),
+  uso: z.object({ modelo: z.string(), tokensEntrada: z.number().int(), tokensSalida: z.number().int(),
+    costoEstimadoUsd: z.number() }).nullable()
 })) {}

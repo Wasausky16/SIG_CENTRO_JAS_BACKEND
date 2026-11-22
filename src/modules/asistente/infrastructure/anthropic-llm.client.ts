@@ -3,16 +3,31 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { Logger } from '@nestjs/common'
 import { z } from 'zod'
 import { DomainError } from '../../../common/domain-error'
-import { AsistenteNoDisponible, ProveedorIAError, RespuestaIAInvalida, type SalidaExtraccion } from '../domain/asistente'
-import { LlmClient, type EntradaExtraccion } from '../application/ports/llm.client'
+import { AsistenteNoDisponible, ProveedorIAError, RespuestaIAInvalida, type SalidaExtraccion, type UsoModelo } from '../domain/asistente'
+import type { SalidaChat } from '../domain/chat'
+import { LlmClient, type EntradaChat, type EntradaExtraccion } from '../application/ports/llm.client'
 import { extraerJson } from './json-en-texto'
-import { INSTRUCCION_JSON, mensajeUsuario, PROMPT_SISTEMA } from './prompt'
+import { INSTRUCCION_JSON, INSTRUCCION_JSON_CHAT, mensajeChat, mensajeUsuario, PROMPT_CHAT, PROMPT_SISTEMA } from './prompt'
 
 // Forma exacta que el modelo debe devolver; el SDK la valida antes de entregarla.
 const EsquemaSalida = z.object({
   resumen: z.string(),
   acuerdos: z.array(z.object({ texto: z.string(), responsable: z.string().nullable(), plazo: z.string().nullable() }))
 })
+
+const EsquemaChat = z.object({ respuesta: z.string(), estado: z.string(), sugerencias: z.array(z.string()) })
+
+// Parámetros de una consulta al modelo, comunes a la extracción de acuerdos y al chat.
+interface ConsultaLlm<T> {
+  esquema: z.ZodType<T>
+  modelo: string
+  esfuerzo: 'low' | 'medium' | 'high'
+  maxTokens: number
+  system: string
+  instruccionJson: string
+  mensajes: Array<{ role: 'user' | 'assistant', content: string }>
+  rechazo: string
+}
 
 export interface OpcionesAnthropic {
   apiKey: string | undefined
@@ -21,6 +36,8 @@ export interface OpcionesAnthropic {
   // Dirección de la pasarela; vacía = la API oficial de Anthropic.
   baseUrl?: string
   modelo: string
+  // Modelo del chat; si falta se usa `modelo`.
+  modeloChat?: string
   esfuerzo: 'low' | 'medium' | 'high'
   timeoutMs?: number
   // Pide el JSON dentro del propio prompt en vez de usar salida estructurada. Por defecto se activa con una pasarela
@@ -29,6 +46,7 @@ export interface OpcionesAnthropic {
 }
 
 const MAX_TOKENS = 16000
+const MAX_TOKENS_CHAT = 2000
 
 export class AnthropicLlmClient extends LlmClient {
   private readonly logger = new Logger(AnthropicLlmClient.name)
@@ -54,51 +72,66 @@ export class AnthropicLlmClient extends LlmClient {
   disponible() { return this.cliente !== null }
 
   async extraerAcuerdos(entrada: EntradaExtraccion): Promise<SalidaExtraccion> {
+    const { salida, uso } = await this.consultar({ esquema: EsquemaSalida, modelo: this.opciones.modelo, esfuerzo: this.opciones.esfuerzo,
+      maxTokens: MAX_TOKENS, system: PROMPT_SISTEMA, instruccionJson: INSTRUCCION_JSON,
+      mensajes: [{ role: 'user', content: mensajeUsuario(entrada) }], rechazo: 'El servicio de IA no pudo procesar estas notas' })
+    return { ...salida, uso }
+  }
+
+  async conversar(entrada: EntradaChat): Promise<SalidaChat> {
+    const historial = entrada.historial.map((t) => ({ role: t.rol === 'usuario' ? 'user' as const : 'assistant' as const, content: t.texto }))
+    const { salida, uso } = await this.consultar({ esquema: EsquemaChat, modelo: this.opciones.modeloChat ?? this.opciones.modelo,
+      // Preguntas cortas con el contexto ya recuperado: poco razonamiento y respuesta acotada.
+      esfuerzo: 'low', maxTokens: MAX_TOKENS_CHAT, system: PROMPT_CHAT, instruccionJson: INSTRUCCION_JSON_CHAT,
+      mensajes: [...historial, { role: 'user', content: mensajeChat(entrada) }], rechazo: 'El servicio de IA no pudo responder esa pregunta' })
+    return { ...salida, uso }
+  }
+
+  // Una sola vía para las dos tareas: API oficial con salida estructurada (el SDK valida el esquema) o, con pasarela,
+  // JSON pedido en el prompt y validado con el mismo esquema. Si no cumple, es una respuesta inválida.
+  private async consultar<T>(p: ConsultaLlm<T>): Promise<{ salida: T, uso: UsoModelo }> {
     if (!this.cliente) throw new AsistenteNoDisponible('Falta configurar la clave del servicio de IA')
     try {
-      return this.modoJson ? await this.viaJson(this.cliente, entrada) : await this.viaEstructurada(this.cliente, entrada)
+      return this.modoJson ? await this.viaJson(this.cliente, p) : await this.viaEstructurada(this.cliente, p)
     } catch (error) {
       throw error instanceof DomainError ? error : this.traducir(error)
     }
   }
 
-  // API oficial: el SDK obliga al modelo a devolver el esquema y lo valida.
-  private async viaEstructurada(cliente: Anthropic, entrada: EntradaExtraccion): Promise<SalidaExtraccion> {
+  private async viaEstructurada<T>(cliente: Anthropic, p: ConsultaLlm<T>): Promise<{ salida: T, uso: UsoModelo }> {
     const respuesta = await cliente.beta.messages.parse({
-      model: this.opciones.modelo,
-      max_tokens: MAX_TOKENS,
+      model: p.modelo,
+      max_tokens: p.maxTokens,
       // Si el modelo declina por política, la API reintenta en el modelo de respaldo; si no hay, devuelve refusal.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      output_config: { effort: this.opciones.esfuerzo, format: zodOutputFormat(EsquemaSalida) },
-      system: PROMPT_SISTEMA,
-      messages: [{ role: 'user', content: mensajeUsuario(entrada) }]
+      output_config: { effort: p.esfuerzo, format: zodOutputFormat(p.esquema) },
+      system: p.system,
+      messages: p.mensajes
     })
-    if (respuesta.stop_reason === 'refusal') throw new ProveedorIAError('El servicio de IA no pudo procesar estas notas')
+    if (respuesta.stop_reason === 'refusal') throw new ProveedorIAError(p.rechazo)
     // max_tokens: el razonamiento consumió el cupo y la respuesta quedó incompleta.
     if (respuesta.stop_reason === 'max_tokens' || !respuesta.parsed_output) throw new RespuestaIAInvalida()
-    const { resumen, acuerdos } = respuesta.parsed_output
     // El modelo que realmente respondió (puede ser el de respaldo): el costo se estima con ese.
-    return { resumen, acuerdos, uso: this.uso(respuesta.model, respuesta.usage) }
+    return { salida: respuesta.parsed_output as T, uso: this.uso(respuesta.model, respuesta.usage) }
   }
 
-  // Pasarelas: se pide el JSON en el prompt y se valida con el mismo esquema; si no cumple, es una respuesta inválida.
-  private async viaJson(cliente: Anthropic, entrada: EntradaExtraccion): Promise<SalidaExtraccion> {
+  private async viaJson<T>(cliente: Anthropic, p: ConsultaLlm<T>): Promise<{ salida: T, uso: UsoModelo }> {
     const respuesta = await cliente.messages.create({
-      model: this.opciones.modelo,
-      max_tokens: MAX_TOKENS,
-      output_config: { effort: this.opciones.esfuerzo },
-      system: `${PROMPT_SISTEMA}
+      model: p.modelo,
+      max_tokens: p.maxTokens,
+      output_config: { effort: p.esfuerzo },
+      system: `${p.system}
 
-${INSTRUCCION_JSON}`,
-      messages: [{ role: 'user', content: mensajeUsuario(entrada) }]
+${p.instruccionJson}`,
+      messages: p.mensajes
     })
-    if (respuesta.stop_reason === 'refusal') throw new ProveedorIAError('El servicio de IA no pudo procesar estas notas')
+    if (respuesta.stop_reason === 'refusal') throw new ProveedorIAError(p.rechazo)
     if (respuesta.stop_reason === 'max_tokens') throw new RespuestaIAInvalida()
     const texto = respuesta.content.flatMap(bloque => (bloque.type === 'text' ? [bloque.text] : [])).join('')
-    const valido = EsquemaSalida.safeParse(extraerJson(texto))
+    const valido = p.esquema.safeParse(extraerJson(texto))
     if (!valido.success) throw new RespuestaIAInvalida()
-    return { ...valido.data, uso: this.uso(respuesta.model, respuesta.usage) }
+    return { salida: valido.data, uso: this.uso(respuesta.model, respuesta.usage) }
   }
 
   private uso(modelo: string, usage: { input_tokens: number, output_tokens: number, cache_read_input_tokens?: number | null, cache_creation_input_tokens?: number | null }) {

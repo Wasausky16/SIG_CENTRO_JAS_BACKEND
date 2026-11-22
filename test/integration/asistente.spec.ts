@@ -56,7 +56,7 @@ async function datos() {
     alcanceA: { kind: 'stake', stakeId: a.id } as StakeScope }
 }
 
-const nueva = (usuarioId: string, reunionId: string, extra: object = {}) => ({ usuarioId, reunionId, modelo: 'claude-opus-5-5',
+const nueva = (usuarioId: string, reunionId: string | null, extra: object = {}) => ({ usuarioId, tipo: 'minuta' as const, reunionId, modelo: 'claude-opus-5-5',
   estado: 'ok' as const, tokensEntrada: 1000, tokensSalida: 500, tokensCacheLectura: 0, tokensCacheEscritura: 0,
   costoUsd: 0.014, duracionMs: 1200, acuerdosPropuestos: 3, ...extra })
 
@@ -83,11 +83,22 @@ describe('AsistenteDrizzleRepository (PostgreSQL)', () => {
     await repo.registrarEjecucion(nueva(t.otroUsuario.id, t.reunionB.id, { costoUsd: 1 }))
     const ayer = new Date(Date.now() - 86_400_000)
     const manana = new Date(Date.now() + 86_400_000)
-    expect(await repo.contarEjecuciones(t.usuario.id, ayer)).toBe(2)
-    expect(await repo.contarEjecuciones(t.usuario.id, manana)).toBe(0)
-    expect(await repo.contarEjecuciones(t.otroUsuario.id, ayer)).toBe(1)
+    expect(await repo.contarEjecuciones(t.usuario.id, ayer, 'minuta')).toBe(2)
+    expect(await repo.contarEjecuciones(t.usuario.id, manana, 'minuta')).toBe(0)
+    expect(await repo.contarEjecuciones(t.otroUsuario.id, ayer, 'minuta')).toBe(1)
     expect(await repo.gastoEstimadoUsd(ayer)).toBeCloseTo(1.014123, 6)
     expect(await repo.gastoEstimadoUsd(manana)).toBe(0)
+  })
+
+  it('cada tipo de uso tiene su propia cuenta, el chat no necesita reunión y el gasto suma todos', async () => {
+    const t = await datos()
+    await repo.registrarEjecucion(nueva(t.usuario.id, t.reunionA.id))
+    await repo.registrarEjecucion(nueva(t.usuario.id, null, { tipo: 'chat', costoUsd: 0.002 }))
+    await repo.registrarEjecucion(nueva(t.usuario.id, null, { tipo: 'chat', costoUsd: 0.003 }))
+    const ayer = new Date(Date.now() - 86_400_000)
+    expect(await repo.contarEjecuciones(t.usuario.id, ayer, 'minuta')).toBe(1)
+    expect(await repo.contarEjecuciones(t.usuario.id, ayer, 'chat')).toBe(2)
+    expect(await repo.gastoEstimadoUsd(ayer)).toBeCloseTo(0.019, 6)
   })
 
   it('el registro de uso no guarda texto de minutas ni de acuerdos', async () => {
@@ -95,7 +106,7 @@ describe('AsistenteDrizzleRepository (PostgreSQL)', () => {
     const id = await repo.registrarEjecucion(nueva(t.usuario.id, t.reunionA.id))
     const [fila] = await base.db.select().from(assistantRuns).where(eq(assistantRuns.id, id))
     expect(Object.keys(fila).sort()).toEqual(['acceptedCount', 'cacheReadTokens', 'cacheWriteTokens', 'createdAt', 'discardedCount',
-      'durationMs', 'editedCount', 'estimatedCostUsd', 'id', 'inputTokens', 'meetingId', 'model', 'outputTokens', 'proposedCount',
+      'durationMs', 'editedCount', 'estimatedCostUsd', 'id', 'inputTokens', 'kind', 'meetingId', 'model', 'outputTokens', 'proposedCount',
       'reviewedAt', 'status', 'userId'])
     expect(fila).toMatchObject({ status: 'ok', proposedCount: 3, estimatedCostUsd: '0.014000', acceptedCount: null })
   })

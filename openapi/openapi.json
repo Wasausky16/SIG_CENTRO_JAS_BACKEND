@@ -7568,6 +7568,57 @@
         ]
       }
     },
+    "/api/v1/asistente/chat": {
+      "post": {
+        "operationId": "AsistenteController_chat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Respuesta de Jasito. Si la IA no está disponible responde en modo básico (sin error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatRespuestaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mensaje vacío o demasiado largo"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "asistente"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente",
+          "coordinador"
+        ]
+      }
+    },
     "/api/v1/asistente/reuniones/{id}/analizar": {
       "post": {
         "operationId": "AsistenteController_analizar",
@@ -14984,6 +15035,19 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "modeloChat": {
+            "type": "string"
+          },
+          "cuotaChatDiaria": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "usadosChatHoy": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -14992,7 +15056,10 @@
           "modelo",
           "maxCaracteres",
           "cuotaDiaria",
-          "usadosHoy"
+          "usadosHoy",
+          "modeloChat",
+          "cuotaChatDiaria",
+          "usadosChatHoy"
         ]
       },
       "SeguimientoRespuestaDto": {
@@ -15175,6 +15242,151 @@
           "personaId",
           "recordatorios",
           "resumenes"
+        ]
+      },
+      "ChatDto": {
+        "type": "object",
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1200
+          },
+          "historial": {
+            "default": [],
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rol": {
+                  "type": "string",
+                  "enum": [
+                    "usuario",
+                    "asistente"
+                  ]
+                },
+                "texto": {
+                  "type": "string",
+                  "maxLength": 1200
+                }
+              },
+              "required": [
+                "rol",
+                "texto"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "mensaje"
+        ],
+        "additionalProperties": false
+      },
+      "ChatRespuestaDto": {
+        "type": "object",
+        "properties": {
+          "respuesta": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "consultando",
+              "analizando",
+              "sugiriendo",
+              "recordatorio",
+              "completada",
+              "logro"
+            ]
+          },
+          "sugerencias": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "acciones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "texto": {
+                  "type": "string"
+                },
+                "ruta": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "texto",
+                "ruta"
+              ]
+            }
+          },
+          "modo": {
+            "type": "string",
+            "enum": [
+              "ia",
+              "basico"
+            ]
+          },
+          "aviso": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fuentes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "guia",
+                "seguimiento"
+              ]
+            }
+          },
+          "uso": {
+            "type": "object",
+            "properties": {
+              "modelo": {
+                "type": "string"
+              },
+              "tokensEntrada": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "tokensSalida": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "costoEstimadoUsd": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "modelo",
+              "tokensEntrada",
+              "tokensSalida",
+              "costoEstimadoUsd"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "respuesta",
+          "estado",
+          "sugerencias",
+          "acciones",
+          "modo",
+          "aviso",
+          "fuentes",
+          "uso"
         ]
       },
       "AnalizarMinutaDto": {

@@ -2,16 +2,20 @@ import { index, integer, numeric, pgEnum, pgTable, text, timestamp, uuid } from 
 import { meetings } from './meetings'
 import { users } from './identity'
 
+// Qué hizo la ejecución: analizar las notas de una reunión o contestar un mensaje del chat (Jasito).
+export const assistantRunKind = pgEnum('assistant_run_kind', ['minuta', 'chat'])
 export const assistantRunStatus = pgEnum('assistant_run_status', ['ok', 'sin_propuestas', 'error'])
 
-// Registro de cada análisis de minuta con IA: cuánto se usó y qué tan útil fue. NO guarda el texto de la
-// minuta ni los acuerdos propuestos (datos personales); solo cifras para controlar gasto y medir calidad.
+// Registro de cada uso de la IA (análisis de minuta o mensaje de chat): cuánto se usó y qué tan útil fue. NO guarda el texto de la
+// minuta, los mensajes del chat ni los acuerdos propuestos (datos personales); solo cifras para controlar gasto y medir calidad.
 export const assistantRuns = pgTable(
   'assistant_runs',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     meetingId: uuid('meeting_id').references(() => meetings.id, { onDelete: 'set null' }),
+    // Cada tipo tiene su propia cuota diaria; el tope mensual de gasto suma ambos.
+    kind: assistantRunKind('kind').notNull().default('minuta'),
     model: text('model').notNull(),
     status: assistantRunStatus('status').notNull(),
     inputTokens: integer('input_tokens').notNull().default(0),

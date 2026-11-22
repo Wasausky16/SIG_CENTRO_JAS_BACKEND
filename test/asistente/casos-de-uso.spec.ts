@@ -19,7 +19,7 @@ function armar(config: Partial<ConfigAsistente> = {}) {
   const llm = new LlmFalso()
   const audit = new AuditoriaEnMemoria()
   const cfg: ConfigAsistente = { activo: true, modelo: 'claude-opus-5-5', maxCaracteres: 12000, cuotaDiaria: 20,
-    topeMensualUsd: 5, ...config }
+    topeMensualUsd: 5, modeloChat: 'claude-sonnet-5-5', cuotaChatDiaria: 60, ...config }
   return { reloj, repo, llm, audit, cfg, analizar: new AnalizarMinuta(repo, llm, audit, reloj, cfg) }
 }
 
@@ -83,7 +83,7 @@ describe('analizar la minuta de una reunión', () => {
 
   it('aplica la cuota diaria contando desde la medianoche de Lima', async () => {
     const { analizar, repo, llm } = armar({ cuotaDiaria: 2 })
-    const previa = { usuarioId: USUARIO, reunionId: REUNION_A, modelo: 'm', estado: 'ok' as const, tokensEntrada: 0,
+    const previa = { usuarioId: USUARIO, tipo: 'minuta' as const, reunionId: REUNION_A, modelo: 'm', estado: 'ok' as const, tokensEntrada: 0,
       tokensSalida: 0, tokensCacheLectura: 0, tokensCacheEscritura: 0, costoUsd: 0, duracionMs: 0, acuerdosPropuestos: 0 }
     // 23:00 del 20 en Lima (ayer) no cuenta; 01:00 del 21 en Lima (hoy) sí.
     repo.ejecuciones.push({ ...previa, id: 'ayer', creadaEn: new Date('2026-11-21T04:00:00Z') },
@@ -97,7 +97,7 @@ describe('analizar la minuta de una reunión', () => {
 
   it('se detiene al alcanzar el tope mensual estimado y no cuenta el gasto de meses anteriores', async () => {
     const { analizar, repo } = armar({ topeMensualUsd: 0.05 })
-    const previa = { usuarioId: 'otro', reunionId: REUNION_A, modelo: 'm', estado: 'ok' as const, tokensEntrada: 0,
+    const previa = { usuarioId: 'otro', tipo: 'minuta' as const, reunionId: REUNION_A, modelo: 'm', estado: 'ok' as const, tokensEntrada: 0,
       tokensSalida: 0, tokensCacheLectura: 0, tokensCacheEscritura: 0, duracionMs: 0, acuerdosPropuestos: 0 }
     repo.ejecuciones.push({ ...previa, id: 'octubre', costoUsd: 99, creadaEn: new Date('2026-10-31T20:00:00Z') })
     await analizar.ejecutar(REUNION_A, MINUTA, USUARIO, TODAS) // 0.018 de gasto este mes
@@ -219,7 +219,7 @@ describe('estado del asistente', () => {
     const { repo, reloj, llm, cfg } = armar({ cuotaDiaria: 3 })
     const estado = new ConsultarEstado(repo, llm, reloj, cfg)
     expect(await estado.ejecutar(USUARIO)).toEqual({ disponible: true, motivo: null, modelo: 'claude-opus-5-5',
-      maxCaracteres: 12000, cuotaDiaria: 3, usadosHoy: 0 })
+      maxCaracteres: 12000, cuotaDiaria: 3, usadosHoy: 0, modeloChat: 'claude-sonnet-5-5', cuotaChatDiaria: 60, usadosChatHoy: 0 })
     llm.configurado = false
     expect((await estado.ejecutar(USUARIO)).motivo).toMatch(/clave/)
     expect((await new ConsultarEstado(repo, llm, reloj, { ...cfg, activo: false }).ejecutar(USUARIO)))

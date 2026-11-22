@@ -4,7 +4,7 @@ import { DB, type Database } from '../../../database/database.module'
 import { agreements, assistantRuns, leaderAssignments, leadershipPositions, meetings, people, users } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
-import { AsistenteRepository, type NuevaEjecucion, type RevisionEjecucion } from '../application/ports/asistente.repository'
+import { AsistenteRepository, type NuevaEjecucion, type RevisionEjecucion, type TipoEjecucion } from '../application/ports/asistente.repository'
 import type { Integrante } from '../domain/asistente'
 
 const MAX_ACUERDOS_SEGUIMIENTO = 500
@@ -33,9 +33,9 @@ export class AsistenteDrizzleRepository extends AsistenteRepository {
     return filas
   }
 
-  async contarEjecuciones(usuarioId: string, desde: Date) {
+  async contarEjecuciones(usuarioId: string, desde: Date, tipo: TipoEjecucion) {
     const [fila] = await this.db.select({ total: count() }).from(assistantRuns)
-      .where(and(eq(assistantRuns.userId, usuarioId), gte(assistantRuns.createdAt, desde)))
+      .where(and(eq(assistantRuns.userId, usuarioId), eq(assistantRuns.kind, tipo), gte(assistantRuns.createdAt, desde)))
     return fila.total
   }
 
@@ -46,7 +46,7 @@ export class AsistenteDrizzleRepository extends AsistenteRepository {
   }
 
   async registrarEjecucion(d: NuevaEjecucion) {
-    const [fila] = await this.db.insert(assistantRuns).values({ userId: d.usuarioId, meetingId: d.reunionId,
+    const [fila] = await this.db.insert(assistantRuns).values({ userId: d.usuarioId, kind: d.tipo, meetingId: d.reunionId,
       model: d.modelo, status: d.estado, inputTokens: d.tokensEntrada, outputTokens: d.tokensSalida,
       cacheReadTokens: d.tokensCacheLectura, cacheWriteTokens: d.tokensCacheEscritura,
       estimatedCostUsd: d.costoUsd.toFixed(6), durationMs: d.duracionMs, proposedCount: d.acuerdosPropuestos })

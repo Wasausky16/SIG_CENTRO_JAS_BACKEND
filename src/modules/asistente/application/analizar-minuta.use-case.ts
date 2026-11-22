@@ -50,7 +50,7 @@ export class AnalizarMinuta {
         integrantes: integrantes.map((i) => i.nombre), minuta
       })
     } catch (error) {
-      await this.repo.registrarEjecucion({ usuarioId, reunionId, modelo: this.config.modelo, estado: 'error',
+      await this.repo.registrarEjecucion({ usuarioId, tipo: 'minuta', reunionId, modelo: this.config.modelo, estado: 'error',
         tokensEntrada: 0, tokensSalida: 0, tokensCacheLectura: 0, tokensCacheEscritura: 0, costoUsd: 0,
         duracionMs: this.reloj.ahora().getTime() - inicio.getTime(), acuerdosPropuestos: 0 })
       throw error instanceof DomainError ? error : new ProveedorIAError()
@@ -58,7 +58,7 @@ export class AnalizarMinuta {
 
     const borrador = construirBorrador(salida, integrantes, fechaReunion)
     const costo = estimarCostoUsd(salida.uso)
-    const ejecucionId = await this.repo.registrarEjecucion({ usuarioId, reunionId, modelo: salida.uso.modelo,
+    const ejecucionId = await this.repo.registrarEjecucion({ usuarioId, tipo: 'minuta', reunionId, modelo: salida.uso.modelo,
       estado: borrador.acuerdos.length > 0 ? 'ok' : 'sin_propuestas', tokensEntrada: salida.uso.tokensEntrada,
       tokensSalida: salida.uso.tokensSalida, tokensCacheLectura: salida.uso.tokensCacheLectura,
       tokensCacheEscritura: salida.uso.tokensCacheEscritura, costoUsd: costo,
@@ -74,7 +74,7 @@ export class AnalizarMinuta {
     const hoy = fechaEnLima(ahora)
     const inicioDia = new Date(`${hoy}T00:00:00${DESFASE_LIMA}`)
     const inicioMes = new Date(`${hoy.slice(0, 7)}-01T00:00:00${DESFASE_LIMA}`)
-    if (await this.repo.contarEjecuciones(usuarioId, inicioDia) >= this.config.cuotaDiaria) {
+    if (await this.repo.contarEjecuciones(usuarioId, inicioDia, 'minuta') >= this.config.cuotaDiaria) {
       throw new CuotaDiariaExcedida(this.config.cuotaDiaria)
     }
     if (await this.repo.gastoEstimadoUsd(inicioMes) >= this.config.topeMensualUsd) throw new TopeMensualAlcanzado()

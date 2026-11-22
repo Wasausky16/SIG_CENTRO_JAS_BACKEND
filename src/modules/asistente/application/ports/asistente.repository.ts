@@ -10,9 +10,13 @@ export interface ReunionAsistente {
   estacaId: string | null
 }
 
+export type TipoEjecucion = 'minuta' | 'chat'
+
 export interface NuevaEjecucion {
   usuarioId: string
-  reunionId: string
+  tipo: TipoEjecucion
+  // Solo el análisis de minuta tiene reunión; el chat no.
+  reunionId: string | null
   modelo: string
   estado: 'ok' | 'sin_propuestas' | 'error'
   tokensEntrada: number
@@ -31,7 +35,9 @@ export abstract class AsistenteRepository {
   abstract reunionVisible(id: string, scope: StakeScope): Promise<ReunionAsistente | null>
   /** Integrantes activos de la Presidencia (y de la Estaca de la reunión, si la tiene). */
   abstract integrantes(estacaId: string | null): Promise<Integrante[]>
-  abstract contarEjecuciones(usuarioId: string, desde: Date): Promise<number>
+  /** Ejecuciones del usuario de un tipo desde una fecha (cada tipo tiene su propia cuota). */
+  abstract contarEjecuciones(usuarioId: string, desde: Date, tipo: TipoEjecucion): Promise<number>
+  /** Gasto estimado de todos los tipos juntos: el tope mensual es uno solo. */
   abstract gastoEstimadoUsd(desde: Date): Promise<number>
   abstract registrarEjecucion(datos: NuevaEjecucion): Promise<string>
   /** Solo quien hizo el análisis puede registrar su revisión. Devuelve false si no existe o no es suyo. */
