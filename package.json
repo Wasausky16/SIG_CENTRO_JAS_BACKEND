@@ -24,7 +24,8 @@
     "db:seed:cargos": "ts-node --transpile-only scripts/seed-cargos.ts",
     "db:seed:demo": "ts-node --transpile-only scripts/seed-demo.ts",
     "auth:create-admin": "ts-node --transpile-only scripts/create-admin.ts",
-    "etl:legacy": "ts-node --transpile-only scripts/etl/legacy.ts"
+    "etl:legacy": "ts-node --transpile-only scripts/etl/legacy.ts",
+    "asistente:eval": "ts-node --transpile-only scripts/asistente/eval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
