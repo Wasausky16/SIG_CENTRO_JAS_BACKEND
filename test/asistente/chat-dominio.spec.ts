@@ -13,7 +13,7 @@ const recordatorio = (extra: Partial<Recordatorio & { esMio: boolean }> = {}): R
   texto: 'Enviar el informe de asistencia', responsableId: LUIS.id, responsableNombre: LUIS.nombre, plazo: '2026-11-20', estado: 'Pendiente',
   nivel: 'vencido', diasRestantes: -2, mensaje: 'x', esMio: false, ...extra
 })
-const datos = (recordatorios: DatosSeguimiento['recordatorios']): DatosSeguimiento => ({ hoy: '2026-11-22', recordatorios, resumenes: [] })
+const datos = (recordatorios: DatosSeguimiento['recordatorios']): DatosSeguimiento => ({ hoy: '2026-11-22', recordatorios, porVerificar: [], resumenes: [] })
 
 describe('validar el mensaje del chat', () => {
   it('recorta, rechaza lo vacío y lo demasiado largo', () => {

@@ -32,21 +32,26 @@ export class BorradorRespuestaDto extends createZodDto(z.object({
     costoEstimadoUsd: z.number() })
 })) {}
 
-const estadoAcuerdo = z.enum(['Pendiente', 'En Progreso', 'Cumplido', 'Cancelado'])
+const estadoAcuerdo = z.enum(['Pendiente', 'En Progreso', 'Reportado', 'Cumplido', 'Cancelado'])
 const recordatorio = z.object({
   acuerdoId: uuid, reunionId: uuid, reunionTitulo: z.string(), texto: z.string(),
   responsableId: uuid.nullable(), responsableNombre: z.string().nullable(), plazo: z.iso.date().nullable(),
   estado: estadoAcuerdo, nivel: z.enum(['vencido', 'vence_hoy', 'vence_pronto', 'pendiente']),
   diasRestantes: z.number().int().nullable(), mensaje: z.string(), esMio: z.boolean()
 })
+const porVerificar = z.object({
+  acuerdoId: uuid, reunionId: uuid, reunionTitulo: z.string(), texto: z.string(), responsableId: uuid.nullable(),
+  responsableNombre: z.string().nullable(), plazo: z.iso.date().nullable(), reportadoEn: z.iso.datetime().nullable(),
+  nota: z.string().nullable(), esMio: z.boolean()
+})
 const resumenReunion = z.object({
   reunionId: uuid, titulo: z.string(), fecha: z.iso.date(), total: z.number().int(),
-  cumplidos: z.number().int(), enProgreso: z.number().int(), pendientes: z.number().int(),
+  cumplidos: z.number().int(), porVerificar: z.number().int(), evaluables: z.number().int(), enProgreso: z.number().int(), pendientes: z.number().int(),
   cancelados: z.number().int(), vencidos: z.number().int(),
   porcentajeAtendido: z.number().int(), porcentajeCumplido: z.number().int()
 })
 export class SeguimientoRespuestaDto extends createZodDto(z.object({
-  hoy: z.iso.date(), personaId: uuid.nullable(), recordatorios: z.array(recordatorio), resumenes: z.array(resumenReunion)
+  hoy: z.iso.date(), personaId: uuid.nullable(), recordatorios: z.array(recordatorio), porVerificar: z.array(porVerificar), resumenes: z.array(resumenReunion)
 })) {}
 
 export class EstadoRespuestaDto extends createZodDto(z.object({

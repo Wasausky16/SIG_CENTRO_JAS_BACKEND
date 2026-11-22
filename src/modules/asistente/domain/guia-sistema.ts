@@ -31,8 +31,10 @@ export const GUIA: readonly SeccionGuia[] = [
   { id: 'seguimiento', titulo: 'Seguimiento semanal de acuerdos', ruta: '/seguimiento',
     palabras: ['seguimiento', 'record', 'pendient', 'venc', 'plazo', 'cumpl', 'atras', 'semana'],
     texto: 'Seguimiento muestra los acuerdos abiertos ordenados por urgencia: vencidos, vencen hoy, vencen en 2 días o menos, y pendientes sin fecha cercana. ' +
-      'Cada recordatorio trae un mensaje listo y marca los que son tuyos. También resume el cumplimiento de las últimas reuniones: ' +
-      'qué porcentaje de acuerdos ya tuvo seguimiento y cuántos se cumplieron. Se calcula al abrir la pantalla.' },
+      'Cada recordatorio trae un mensaje listo y marca los que son tuyos. Cuando terminas un acuerdo lo REPORTAS como hecho; todavía no cuenta como cumplido: ' +
+      'presidencia (presidenta, vicepresidente o administración) lo VERIFICA, y nadie verifica su propio acuerdo. Si presidencia no lo acepta, lo rechaza con un motivo y vuelve a En progreso. ' +
+      'También resume el cumplimiento de las últimas reuniones: el porcentaje son los acuerdos verificados sobre los evaluables ' +
+      '(los que ya vencieron o ya se reportaron; los cancelados y los que aún no vencen no cuentan). Se calcula al abrir la pantalla.' },
   { id: 'tareas', titulo: 'Tareas', ruta: '/tareas', palabras: ['tarea', 'trello', 'kanban', 'asignar'],
     texto: 'En Tareas se crean y actualizan las tareas del Centro y se pueden sincronizar con Trello. Si Trello no está configurado, el sistema lo avisa ' +
       'y la tarea queda guardada igual.' },

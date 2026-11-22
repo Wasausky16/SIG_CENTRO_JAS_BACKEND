@@ -148,9 +148,26 @@ class ReunionesEnMemoria extends ReunionRepository {
     if (!r) return null
     const a: Acuerdo = { id: crypto.randomUUID(), reunionId: id, texto: d.texto,
       responsableId: d.responsableId, plazo: d.plazo ?? null, estado: d.estado ?? 'Pendiente',
-      tareaId: null, creadoEn: ahora(), actualizadoEn: ahora() }
+      tareaId: null, reportadoEn: null, notaReporte: null, verificadoEn: null, creadoEn: ahora(), actualizadoEn: ahora() }
     this.acuerdosDatos.push(a)
     return a
+  }
+  personas = new Map<string, string>()
+  async personaDeUsuario(usuarioId: string) { return this.personas.get(usuarioId) ?? null }
+  private cambiar(id: string, acuerdoId: string, desde: Acuerdo['estado'][], cambio: Partial<Acuerdo>) {
+    const a = this.acuerdosDatos.find((v) => v.id === acuerdoId && v.reunionId === id)
+    if (!a || !desde.includes(a.estado)) return null
+    Object.assign(a, cambio, { actualizadoEn: ahora() })
+    return a
+  }
+  async reportarAcuerdo(id: string, acuerdoId: string, _usuarioId: string, nota: string | null, cuando: Date) {
+    return this.cambiar(id, acuerdoId, ['Pendiente', 'En Progreso'], { estado: 'Reportado', reportadoEn: cuando, notaReporte: nota, verificadoEn: null })
+  }
+  async verificarAcuerdo(id: string, acuerdoId: string, _usuarioId: string, cuando: Date) {
+    return this.cambiar(id, acuerdoId, ['Reportado'], { estado: 'Cumplido', verificadoEn: cuando })
+  }
+  async rechazarReporte(id: string, acuerdoId: string) {
+    return this.cambiar(id, acuerdoId, ['Reportado'], { estado: 'En Progreso' })
   }
   async editarAcuerdo(id: string, acuerdoId: string, d: Partial<DatosAcuerdo>, scope: StakeScope) {
     const r = this.datos.find((v) => v.id === id && editable(v.estacaId, scope))
@@ -186,6 +203,7 @@ describe('reuniones y tareas (HTTP)', () => {
   const reuniones = new ReunionesEnMemoria(tareas)
   const sync = new SyncFalso()
   const cookies: Record<string, string> = {}
+  const usuarioIds: Record<string, string> = {}
   const pedir = (method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string,
     cookie?: string, payload?: object) => app.inject({ method, url,
     headers: { origin: ORIGEN, ...(cookie ? { cookie } : {}) }, payload })
@@ -205,12 +223,13 @@ describe('reuniones y tareas (HTTP)', () => {
     await app.init()
     await app.getHttpAdapter().getInstance().ready()
     for (const [rol, estacaId] of [
-      ['admin', null], ['coordinador', A], ['lectura', A], ['sinestaca', null]
+      ['admin', null], ['presidenta', null], ['coordinador', A], ['lectura', A], ['sinestaca', null]
     ] as const) {
       const role: UserRole = rol === 'sinestaca' ? 'coordinador' : rol
       const usuario = await usuarios.create({ email: `${rol}@example.test`, displayName: rol,
         role, passwordHash: await hasher.hash('clave-sintetica-segura-1'), mustChangePassword: false })
       usuario.stakeId = estacaId
+      usuarioIds[rol] = usuario.id
       const login = await pedir('POST', '/api/v1/auth/login', undefined,
         { email: usuario.email, password: 'clave-sintetica-segura-1' })
       cookies[rol] = String(login.headers['set-cookie']).split(';')[0]
@@ -227,6 +246,9 @@ describe('reuniones y tareas (HTTP)', () => {
       ['GET', `/api/v1/reuniones/${id}/acuerdos`], ['POST', `/api/v1/reuniones/${id}/acuerdos`],
       ['PATCH', `/api/v1/reuniones/${id}/acuerdos/${id}`],
       ['POST', `/api/v1/reuniones/${id}/acuerdos/${id}/crear-tarea`],
+      ['POST', `/api/v1/reuniones/${id}/acuerdos/${id}/reportar`],
+      ['POST', `/api/v1/reuniones/${id}/acuerdos/${id}/verificar`],
+      ['POST', `/api/v1/reuniones/${id}/acuerdos/${id}/rechazar-reporte`],
       ['GET', '/api/v1/tareas'], ['GET', `/api/v1/tareas/${id}`],
       ['POST', '/api/v1/tareas'], ['PATCH', `/api/v1/tareas/${id}`],
       ['DELETE', `/api/v1/tareas/${id}`], ['POST', `/api/v1/tareas/${id}/sincronizar`]
@@ -271,7 +293,7 @@ describe('reuniones y tareas (HTTP)', () => {
       cookies.coordinador)).statusCode).toBe(409)
     expect((await pedir('GET', `/api/v1/tareas/${ta.json().tareaId}`, cookies.coordinador)).statusCode).toBe(200)
     expect((await pedir('PATCH', `/api/v1/reuniones/${ra.json().id}/acuerdos/${aa.json().id}`,
-      cookies.coordinador, { estado: 'Cumplido' })).statusCode).toBe(200)
+      cookies.coordinador, { estado: 'En Progreso' })).statusCode).toBe(200)
     expect((await pedir('GET', `/api/v1/tareas/${ta.json().tareaId}`, cookies.coordinador))
       .json().estado).toBe('Pendiente')
     const tb = await pedir('POST', '/api/v1/tareas', cookies.admin,
@@ -330,6 +352,47 @@ describe('reuniones y tareas (HTTP)', () => {
     expect((await pedir('PATCH', url, cookies.coordinador,
       { estado: 'Completada' })).json()).toMatchObject({ syncStatus: 'no_sincronizada',
       trelloCardId: 'tarjeta-real-123' })
+  })
+
+  it('reporta, verifica y rechaza acuerdos: solo el responsable reporta y solo presidencia verifica, nunca lo propio', async () => {
+    const r = await pedir('POST', '/api/v1/reuniones', cookies.admin, { titulo: 'Consejo', iniciaEn: '2026-12-03T10:00:00Z', estacaId: A })
+    const base = `/api/v1/reuniones/${r.json().id}/acuerdos`
+    const nuevo = async (texto: string) => (await pedir('POST', base, cookies.admin, { texto, responsableId: P_A, plazo: '2026-12-10' })).json().id as string
+    const a1 = await nuevo('Llamar a la persona encargada')
+
+    // Un editor que no es el responsable no puede reportar el acuerdo de otra persona.
+    expect((await pedir('POST', `${base}/${a1}/reportar`, cookies.coordinador, {})).statusCode).toBe(403)
+    reuniones.personas.set(usuarioIds.coordinador, P_A)
+    reuniones.personas.set(usuarioIds.presidenta, P_A)
+
+    // El responsable reporta: queda "Reportado", todavía NO cumplido.
+    const reportado = await pedir('POST', `${base}/${a1}/reportar`, cookies.coordinador, { nota: 'Ya hablé con ella' })
+    expect(reportado.statusCode).toBe(200)
+    expect(reportado.json()).toMatchObject({ estado: 'Reportado', notaReporte: 'Ya hablé con ella', verificadoEn: null })
+    expect(reportado.json().reportadoEn).toEqual(expect.any(String))
+    expect((await pedir('POST', `${base}/${a1}/reportar`, cookies.coordinador, {})).statusCode).toBe(409)
+
+    // La edición normal no puede dar por cumplido ni tocar un acuerdo reportado.
+    expect((await pedir('PATCH', `${base}/${a1}`, cookies.admin, { estado: 'Cumplido' })).statusCode).toBe(400)
+    expect((await pedir('PATCH', `${base}/${a1}`, cookies.admin, { texto: 'Otro texto' })).statusCode).toBe(409)
+
+    // Verificar: un coordinador no puede; presidencia no puede verificar su propio acuerdo; la administración sí.
+    expect((await pedir('POST', `${base}/${a1}/verificar`, cookies.coordinador)).statusCode).toBe(403)
+    expect((await pedir('POST', `${base}/${a1}/verificar`, cookies.presidenta)).statusCode).toBe(403)
+    const verificado = await pedir('POST', `${base}/${a1}/verificar`, cookies.admin)
+    expect(verificado.statusCode).toBe(200)
+    expect(verificado.json()).toMatchObject({ estado: 'Cumplido' })
+    expect(verificado.json().verificadoEn).toEqual(expect.any(String))
+    expect((await pedir('POST', `${base}/${a1}/verificar`, cookies.admin)).statusCode).toBe(409)
+
+    // Rechazar el reporte: pide motivo y devuelve el acuerdo a "En Progreso".
+    const a2 = await nuevo('Dar seguimiento el domingo')
+    expect((await pedir('POST', `${base}/${a2}/verificar`, cookies.admin)).statusCode).toBe(409)
+    await pedir('POST', `${base}/${a2}/reportar`, cookies.admin, {})
+    expect((await pedir('POST', `${base}/${a2}/rechazar-reporte`, cookies.admin, { motivo: 'no' })).statusCode).toBe(400)
+    const rechazado = await pedir('POST', `${base}/${a2}/rechazar-reporte`, cookies.admin, { motivo: 'Falta la evidencia de la llamada' })
+    expect(rechazado.statusCode).toBe(200)
+    expect(rechazado.json()).toMatchObject({ estado: 'En Progreso' })
   })
 
   it('permite editar y eliminar recursos propios sin alterar el otro estado', async () => {

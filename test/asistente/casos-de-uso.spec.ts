@@ -181,7 +181,8 @@ describe('registrar la revisión humana', () => {
 describe('seguimiento semanal', () => {
   const acuerdo = (extra: object) => ({ acuerdoId: crypto.randomUUID(), reunionId: REUNION_A, reunionTitulo: 'Consejo semanal',
     reunionFecha: new Date('2026-11-15T15:00:00Z'), texto: 'Enviar el informe', responsableId: LUIS.id,
-    responsableNombre: LUIS.nombre, plazo: '2026-11-20', estado: 'Pendiente' as const, ...extra })
+    responsableNombre: LUIS.nombre, plazo: '2026-11-20', estado: 'Pendiente' as const,
+    reportadoEn: null, notaReporte: null, ...extra })
 
   it('marca como propios los recordatorios de la persona de la cuenta', async () => {
     const reloj = new RelojFijo()

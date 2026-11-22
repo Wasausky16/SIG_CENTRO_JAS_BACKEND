@@ -5646,6 +5646,219 @@
         ]
       }
     },
+    "/api/v1/reuniones/{id}/acuerdos/{acuerdoId}/reportar": {
+      "post": {
+        "operationId": "ReunionesController_reportarAcuerdo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "acuerdoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportarAcuerdoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El responsable (o presidencia en su nombre) reporta el acuerdo como hecho; aún no cuenta como cumplido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcuerdoRespuestaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada o referencia inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          },
+          "409": {
+            "description": "El acuerdo no está abierto o ya cambió de estado"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente",
+          "coordinador"
+        ]
+      }
+    },
+    "/api/v1/reuniones/{id}/acuerdos/{acuerdoId}/verificar": {
+      "post": {
+        "operationId": "ReunionesController_verificarAcuerdo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "acuerdoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Presidencia verifica un acuerdo reportado: pasa a Cumplido. No sobre el propio acuerdo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcuerdoRespuestaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada o referencia inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          },
+          "409": {
+            "description": "El acuerdo no está reportado o ya cambió de estado"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente"
+        ]
+      }
+    },
+    "/api/v1/reuniones/{id}/acuerdos/{acuerdoId}/rechazar-reporte": {
+      "post": {
+        "operationId": "ReunionesController_rechazarReporte",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "acuerdoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RechazarReporteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Presidencia no acepta el reporte: vuelve a En progreso y el motivo queda en la auditoría",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcuerdoRespuestaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada o referencia inválida"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          },
+          "409": {
+            "description": "El acuerdo no está reportado o ya cambió de estado"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "reuniones"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente"
+        ]
+      }
+    },
     "/api/v1/reuniones/{id}/acuerdos/{acuerdoId}/crear-tarea": {
       "post": {
         "operationId": "ReunionesController_crearTarea",
@@ -12892,6 +13105,7 @@
                         "enum": [
                           "Pendiente",
                           "En Progreso",
+                          "Reportado",
                           "Cumplido",
                           "Cancelado"
                         ]
@@ -12900,6 +13114,24 @@
                         "type": "string",
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "nullable": true
+                      },
+                      "reportadoEn": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                        "nullable": true
+                      },
+                      "notaReporte": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "verificadoEn": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                         "nullable": true
                       },
                       "creadoEn": {
@@ -12921,6 +13153,9 @@
                       "plazo",
                       "estado",
                       "tareaId",
+                      "reportadoEn",
+                      "notaReporte",
+                      "verificadoEn",
                       "creadoEn",
                       "actualizadoEn"
                     ]
@@ -13072,6 +13307,7 @@
                   "enum": [
                     "Pendiente",
                     "En Progreso",
+                    "Reportado",
                     "Cumplido",
                     "Cancelado"
                   ]
@@ -13080,6 +13316,24 @@
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "nullable": true
+                },
+                "reportadoEn": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "nullable": true
+                },
+                "notaReporte": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "verificadoEn": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                   "nullable": true
                 },
                 "creadoEn": {
@@ -13101,6 +13355,9 @@
                 "plazo",
                 "estado",
                 "tareaId",
+                "reportadoEn",
+                "notaReporte",
+                "verificadoEn",
                 "creadoEn",
                 "actualizadoEn"
               ]
@@ -13348,6 +13605,7 @@
               "enum": [
                 "Pendiente",
                 "En Progreso",
+                "Reportado",
                 "Cumplido",
                 "Cancelado"
               ]
@@ -13356,6 +13614,24 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "nullable": true
+            },
+            "reportadoEn": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "nullable": true
+            },
+            "notaReporte": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "verificadoEn": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
               "nullable": true
             },
             "creadoEn": {
@@ -13377,6 +13653,9 @@
             "plazo",
             "estado",
             "tareaId",
+            "reportadoEn",
+            "notaReporte",
+            "verificadoEn",
             "creadoEn",
             "actualizadoEn"
           ]
@@ -13406,7 +13685,6 @@
             "enum": [
               "Pendiente",
               "En Progreso",
-              "Cumplido",
               "Cancelado"
             ]
           }
@@ -13450,6 +13728,7 @@
             "enum": [
               "Pendiente",
               "En Progreso",
+              "Reportado",
               "Cumplido",
               "Cancelado"
             ]
@@ -13458,6 +13737,24 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "reportadoEn": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "nullable": true
+          },
+          "notaReporte": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verificadoEn": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "nullable": true
           },
           "creadoEn": {
@@ -13479,6 +13776,9 @@
           "plazo",
           "estado",
           "tareaId",
+          "reportadoEn",
+          "notaReporte",
+          "verificadoEn",
           "creadoEn",
           "actualizadoEn"
         ]
@@ -13507,11 +13807,35 @@
             "enum": [
               "Pendiente",
               "En Progreso",
-              "Cumplido",
               "Cancelado"
             ]
           }
         },
+        "additionalProperties": false
+      },
+      "ReportarAcuerdoDto": {
+        "type": "object",
+        "properties": {
+          "nota": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RechazarReporteDto": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "motivo"
+        ],
         "additionalProperties": false
       },
       "TareaCreadaDto": {
@@ -15120,6 +15444,7 @@
                   "enum": [
                     "Pendiente",
                     "En Progreso",
+                    "Reportado",
                     "Cumplido",
                     "Cancelado"
                   ]
@@ -15162,6 +15487,75 @@
               ]
             }
           },
+          "porVerificar": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "acuerdoId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "reunionId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "reunionTitulo": {
+                  "type": "string"
+                },
+                "texto": {
+                  "type": "string"
+                },
+                "responsableId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "nullable": true
+                },
+                "responsableNombre": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "plazo": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "nullable": true
+                },
+                "reportadoEn": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "nullable": true
+                },
+                "nota": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "esMio": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "acuerdoId",
+                "reunionId",
+                "reunionTitulo",
+                "texto",
+                "responsableId",
+                "responsableNombre",
+                "plazo",
+                "reportadoEn",
+                "nota",
+                "esMio"
+              ]
+            }
+          },
           "resumenes": {
             "type": "array",
             "items": {
@@ -15186,6 +15580,16 @@
                   "maximum": 9007199254740991
                 },
                 "cumplidos": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "porVerificar": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "evaluables": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
@@ -15227,6 +15631,8 @@
                 "fecha",
                 "total",
                 "cumplidos",
+                "porVerificar",
+                "evaluables",
                 "enProgreso",
                 "pendientes",
                 "cancelados",
@@ -15241,6 +15647,7 @@
           "hoy",
           "personaId",
           "recordatorios",
+          "porVerificar",
           "resumenes"
         ]
       },

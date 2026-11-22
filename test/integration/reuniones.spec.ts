@@ -110,6 +110,50 @@ describe('ReunionDrizzleRepository (PostgreSQL)', () => {
     expect(porLote.get(t.segunda.id)).toEqual([])
   })
 
+  it('reportar y verificar un acuerdo es atómico: cada paso ocurre una sola vez y guarda quién y cuándo', async () => {
+    const t = await datos()
+    const acuerdo = (await repo.crearAcuerdo(t.primera.id,
+      { texto: 'Llamar a la persona encargada', responsableId: t.personaA1.id, plazo: '2026-10-25' }, t.alcanceA))!
+    const ahora = new Date('2026-10-20T15:00:00Z')
+
+    // No se puede verificar ni rechazar algo que nadie reportó.
+    expect(await repo.verificarAcuerdo(t.primera.id, acuerdo.id, t.usuario.id, ahora)).toBeNull()
+    expect(await repo.rechazarReporte(t.primera.id, acuerdo.id)).toBeNull()
+
+    // Dos reportes a la vez: solo uno gana.
+    const reportes = await Promise.all([
+      repo.reportarAcuerdo(t.primera.id, acuerdo.id, t.usuario.id, 'Ya hablé con ella', ahora),
+      repo.reportarAcuerdo(t.primera.id, acuerdo.id, t.usuario.id, 'Otro reporte', ahora)
+    ])
+    expect(reportes.filter((r) => r !== null)).toHaveLength(1)
+    const [fila] = await base.db.select().from(agreements).where(eq(agreements.id, acuerdo.id))
+    expect(fila).toMatchObject({ status: 'Reportado', reportedBy: t.usuario.id, verifiedAt: null })
+    expect(fila.reportedAt?.toISOString()).toBe(ahora.toISOString())
+
+    // Dos verificaciones a la vez: solo una gana y queda quién y cuándo.
+    const verificaciones = await Promise.all([
+      repo.verificarAcuerdo(t.primera.id, acuerdo.id, t.usuario.id, ahora),
+      repo.verificarAcuerdo(t.primera.id, acuerdo.id, t.usuario.id, ahora)
+    ])
+    expect(verificaciones.filter((r) => r !== null)).toHaveLength(1)
+    const [verificado] = await base.db.select().from(agreements).where(eq(agreements.id, acuerdo.id))
+    expect(verificado).toMatchObject({ status: 'Cumplido', verifiedBy: t.usuario.id })
+    expect(verificado.verifiedAt?.toISOString()).toBe(ahora.toISOString())
+
+    // Un acuerdo ya verificado no se vuelve a reportar ni a rechazar.
+    expect(await repo.reportarAcuerdo(t.primera.id, acuerdo.id, t.usuario.id, null, ahora)).toBeNull()
+    expect(await repo.rechazarReporte(t.primera.id, acuerdo.id)).toBeNull()
+  })
+
+  it('rechazar un reporte devuelve el acuerdo a En Progreso y permite reportarlo de nuevo', async () => {
+    const t = await datos()
+    const acuerdo = (await repo.crearAcuerdo(t.primera.id, { texto: 'Dar seguimiento', responsableId: t.personaA1.id }, t.alcanceA))!
+    await repo.reportarAcuerdo(t.primera.id, acuerdo.id, t.usuario.id, null, new Date())
+    expect((await repo.rechazarReporte(t.primera.id, acuerdo.id))?.estado).toBe('En Progreso')
+    const segundo = await repo.reportarAcuerdo(t.primera.id, acuerdo.id, t.usuario.id, 'Ahora sí', new Date())
+    expect(segundo).toMatchObject({ estado: 'Reportado', notaReporte: 'Ahora sí', verificadoEn: null })
+  })
+
   it('crear la tarea de un acuerdo dos veces a la vez deja una sola tarea', async () => {
     const t = await datos()
     const acuerdo = (await repo.crearAcuerdo(t.primera.id,

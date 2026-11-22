@@ -178,9 +178,9 @@ describe('asistente de acuerdos (HTTP)', () => {
     repo.personas.set(ids.coordinador, LUIS.id)
     repo.acuerdos = [
       { acuerdoId: crypto.randomUUID(), reunionId: REUNION_A, reunionTitulo: 'Consejo semanal', reunionFecha: new Date('2026-11-15T15:00:00Z'),
-        texto: 'Enviar el informe', responsableId: LUIS.id, responsableNombre: LUIS.nombre, plazo: '2026-11-20', estado: 'Pendiente' },
+        texto: 'Enviar el informe', responsableId: LUIS.id, responsableNombre: LUIS.nombre, plazo: '2026-11-20', estado: 'Pendiente', reportadoEn: null, notaReporte: null },
       { acuerdoId: crypto.randomUUID(), reunionId: REUNION_CENTRO, reunionTitulo: 'Consejo del Centro', reunionFecha: new Date('2026-11-15T15:00:00Z'),
-        texto: 'Revisar el presupuesto', responsableId: ANA.id, responsableNombre: ANA.nombre, plazo: null, estado: 'En Progreso' }
+        texto: 'Revisar el presupuesto', responsableId: ANA.id, responsableNombre: ANA.nombre, plazo: null, estado: 'En Progreso', reportadoEn: null, notaReporte: null }
     ]
     const r = await pedir('GET', '/api/v1/asistente/seguimiento', cookies.coordinador)
     expect(r.statusCode).toBe(200)
@@ -234,7 +234,7 @@ describe('asistente de acuerdos (HTTP)', () => {
 
     it('el historial y los datos del usuario llegan al modelo, con el alcance de su Estaca', async () => {
       repo.acuerdos = [{ acuerdoId: crypto.randomUUID(), reunionId: REUNION_A, reunionTitulo: 'Consejo semanal', reunionFecha: new Date('2026-11-15T15:00:00Z'),
-        texto: 'Reservar la capilla', responsableId: ANA.id, responsableNombre: ANA.nombre, plazo: '2026-11-20', estado: 'Pendiente' }]
+        texto: 'Reservar la capilla', responsableId: ANA.id, responsableNombre: ANA.nombre, plazo: '2026-11-20', estado: 'Pendiente', reportadoEn: null, notaReporte: null }]
       await chat(cookies.coordinador, { mensaje: '¿Qué tengo pendiente?', historial: [{ rol: 'usuario', texto: 'Hola' }, { rol: 'asistente', texto: 'Hola, soy Jasito' }] })
       expect(llm.llamadasChat[0].historial).toHaveLength(2)
       expect(llm.llamadasChat[0].datos).toContain('Reservar la capilla')

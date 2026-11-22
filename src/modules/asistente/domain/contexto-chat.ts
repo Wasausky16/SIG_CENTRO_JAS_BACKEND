@@ -1,12 +1,14 @@
 import type { EstadoJasito } from './chat'
 import { RESUMEN_SISTEMA, type SeccionGuia } from './guia-sistema'
-import type { NivelRecordatorio, Recordatorio, ResumenReunion } from './seguimiento'
+import type { NivelRecordatorio, PorVerificar, Recordatorio, ResumenReunion } from './seguimiento'
 
 // Contexto vivo del usuario para el chat: sus acuerdos abiertos y el cumplimiento reciente. Se arma con las mismas reglas
 // del seguimiento (sin IA) y solo cuando la pregunta lo necesita, para no enviar datos de más ni gastar tokens.
 export interface DatosSeguimiento {
   hoy: string
   recordatorios: Array<Recordatorio & { esMio: boolean }>
+  // Reportados por su responsable que esperan la verificación de presidencia.
+  porVerificar: Array<PorVerificar & { esMio: boolean }>
   resumenes: ResumenReunion[]
 }
 
@@ -59,12 +61,18 @@ export function construirContexto(datos: DatosSeguimiento): string {
   } else {
     lineas.push('No hay acuerdos abiertos.')
   }
+  if (datos.porVerificar.length > 0) {
+    lineas.push(`Reportados como hechos, a la espera de verificación de presidencia: ${datos.porVerificar.length}. Todavía NO cuentan como cumplidos.`)
+    for (const p of datos.porVerificar.slice(0, MAX_RECORDATORIOS_CONTEXTO)) {
+      lineas.push(`- ${p.esMio ? '[TUYO] ' : ''}«${corto(p.texto)}» — responsable: ${p.responsableNombre ?? 'sin asignar'}; reunión: ${p.reunionTitulo}`)
+    }
+  }
   const resumenes = datos.resumenes.slice(0, MAX_RESUMENES_CONTEXTO)
   if (resumenes.length > 0) {
     lineas.push('Cumplimiento de las últimas reuniones:')
     for (const r of resumenes) {
-      lineas.push(`- ${r.titulo} (${r.fecha}): ${r.total} acuerdos; cumplidos ${r.cumplidos}, en progreso ${r.enProgreso}, pendientes ${r.pendientes}, ` +
-        `vencidos ${r.vencidos}; con seguimiento ${r.porcentajeAtendido} %`)
+      lineas.push(`- ${r.titulo} (${r.fecha}): ${r.total} acuerdos; verificados ${r.cumplidos} de ${r.evaluables} evaluables (${r.porcentajeCumplido} %), por verificar ${r.porVerificar}, en progreso ${r.enProgreso}, pendientes ${r.pendientes}, ` +
+        `vencidos ${r.vencidos}`)
     }
   }
   return lineas.join('\n')

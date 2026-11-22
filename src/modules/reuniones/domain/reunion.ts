@@ -1,6 +1,7 @@
 import { DomainError } from '../../../common/domain-error'
 
-export type EstadoAcuerdo = 'Pendiente' | 'En Progreso' | 'Cumplido' | 'Cancelado'
+// 'Reportado' = el responsable dice que lo hizo; 'Cumplido' = una persona autorizada lo VERIFICÓ.
+export type EstadoAcuerdo = 'Pendiente' | 'En Progreso' | 'Reportado' | 'Cumplido' | 'Cancelado'
 export interface Reunion {
   id: string; titulo: string; iniciaEn: Date; tipoId: string | null; estacaId: string | null
   lugar: string | null; liderId: string | null; resumen: string | null; proximaEl: string | null
@@ -9,6 +10,7 @@ export interface Reunion {
 export interface Acuerdo {
   id: string; reunionId: string; texto: string; responsableId: string | null
   plazo: string | null; estado: EstadoAcuerdo; tareaId: string | null
+  reportadoEn: Date | null; notaReporte: string | null; verificadoEn: Date | null
   creadoEn: Date; actualizadoEn: Date
 }
 export class ReunionNoEncontrada extends DomainError {
@@ -22,4 +24,7 @@ export class ReferenciaReunionInvalida extends DomainError {
 }
 export class AcuerdoYaVinculado extends DomainError {
   constructor() { super('El acuerdo ya tiene una tarea') }
+}
+export class TransicionAcuerdoInvalida extends DomainError {
+  constructor(motivo: string) { super(motivo) }
 }

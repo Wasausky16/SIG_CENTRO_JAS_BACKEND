@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import { AccessDeniedError } from '../../../common/domain-error'
-import { canWriteStake, type StakeScope } from '../../auth/domain/auth.domain'
+import { canWriteStake, type AuthUser, type StakeScope } from '../../auth/domain/auth.domain'
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
-import { AcuerdoNoEncontrado, AcuerdoYaVinculado, ReferenciaReunionInvalida,
-  ReunionNoEncontrada, type Acuerdo, type Reunion } from '../domain/reunion'
+import { AcuerdoNoEncontrado, AcuerdoYaVinculado, ReferenciaReunionInvalida, ReunionNoEncontrada,
+  TransicionAcuerdoInvalida, type Acuerdo, type Reunion } from '../domain/reunion'
+import { ESTADOS_ABIERTOS, ESTADOS_CERRADOS, limpiarNota, puedeReportar, puedeVerificar } from '../domain/verificacion'
 import { type DatosAcuerdo, type DatosReunion, type FiltroReuniones, ReunionRepository } from './ports/reunion.repository'
 
 @Injectable()
@@ -72,13 +73,49 @@ export class GestionarReuniones {
   async editarAcuerdo(id: string, acuerdoId: string, datos: Partial<DatosAcuerdo>,
     actorId: string, scope: StakeScope) {
     const reunion = await this.editable(id, scope)
-    if (!await this.repo.buscarAcuerdo(id, acuerdoId, scope)) throw new AcuerdoNoEncontrado()
+    const actual = await this.repo.buscarAcuerdo(id, acuerdoId, scope)
+    if (!actual) throw new AcuerdoNoEncontrado()
+    this.validarEdicion(actual, datos)
     if (datos.responsableId && !await this.repo.integrantesValidos([datos.responsableId], reunion.estacaId)) {
       throw new ReferenciaReunionInvalida()
     }
     const acuerdo = await this.repo.editarAcuerdo(id, acuerdoId, datos, scope)
     if (!acuerdo) throw new AcuerdoNoEncontrado()
     await this.audit.record({ actorUserId: actorId, action: 'acuerdo.editado', entity: 'acuerdo', entityId: acuerdoId })
+    return this.respuestaAcuerdo(acuerdo)
+  }
+  /** El responsable (o presidencia en su nombre) dice que el acuerdo está hecho. Aún no cuenta como cumplido. */
+  async reportarAcuerdo(id: string, acuerdoId: string, nota: string | null | undefined, actor: AuthUser, scope: StakeScope) {
+    await this.editable(id, scope)
+    const actual = await this.acuerdoDe(id, acuerdoId, scope)
+    if (!puedeReportar(actor.role, await this.repo.personaDeUsuario(actor.id), actual.responsableId)) throw new AccessDeniedError()
+    if (!ESTADOS_ABIERTOS.includes(actual.estado)) throw new TransicionAcuerdoInvalida('Solo un acuerdo pendiente o en progreso puede reportarse')
+    const acuerdo = await this.repo.reportarAcuerdo(id, acuerdoId, actor.id, limpiarNota(nota), new Date())
+    if (!acuerdo) throw new TransicionAcuerdoInvalida('El acuerdo ya cambió de estado; recarga la página')
+    await this.audit.record({ actorUserId: actor.id, action: 'acuerdo.reportado', entity: 'acuerdo', entityId: acuerdoId })
+    return this.respuestaAcuerdo(acuerdo)
+  }
+  /** Presidencia confirma que el acuerdo realmente se cumplió. Solo desde "Reportado" y no sobre el propio acuerdo. */
+  async verificarAcuerdo(id: string, acuerdoId: string, actor: AuthUser, scope: StakeScope) {
+    await this.editable(id, scope)
+    const actual = await this.acuerdoDe(id, acuerdoId, scope)
+    if (!puedeVerificar(actor.role, await this.repo.personaDeUsuario(actor.id), actual.responsableId)) throw new AccessDeniedError()
+    if (actual.estado !== 'Reportado') throw new TransicionAcuerdoInvalida('Solo se verifica un acuerdo que el responsable ya reportó')
+    const acuerdo = await this.repo.verificarAcuerdo(id, acuerdoId, actor.id, new Date())
+    if (!acuerdo) throw new TransicionAcuerdoInvalida('El acuerdo ya cambió de estado; recarga la página')
+    await this.audit.record({ actorUserId: actor.id, action: 'acuerdo.verificado', entity: 'acuerdo', entityId: acuerdoId })
+    return this.respuestaAcuerdo(acuerdo)
+  }
+  /** Presidencia no acepta el reporte: el acuerdo vuelve a "En progreso" y queda el motivo en la auditoría. */
+  async rechazarReporte(id: string, acuerdoId: string, motivo: string, actor: AuthUser, scope: StakeScope) {
+    await this.editable(id, scope)
+    const actual = await this.acuerdoDe(id, acuerdoId, scope)
+    if (!puedeVerificar(actor.role, await this.repo.personaDeUsuario(actor.id), actual.responsableId)) throw new AccessDeniedError()
+    if (actual.estado !== 'Reportado') throw new TransicionAcuerdoInvalida('Solo se rechaza un acuerdo que el responsable ya reportó')
+    const acuerdo = await this.repo.rechazarReporte(id, acuerdoId)
+    if (!acuerdo) throw new TransicionAcuerdoInvalida('El acuerdo ya cambió de estado; recarga la página')
+    await this.audit.record({ actorUserId: actor.id, action: 'acuerdo.reporte_rechazado', entity: 'acuerdo', entityId: acuerdoId,
+      metadata: { motivo: limpiarNota(motivo) ?? undefined } })
     return this.respuestaAcuerdo(acuerdo)
   }
   async crearTarea(id: string, acuerdoId: string, actorId: string, scope: StakeScope) {
@@ -88,6 +125,22 @@ export class GestionarReuniones {
     if (resultado === 'vinculado') throw new AcuerdoYaVinculado()
     await this.audit.record({ actorUserId: actorId, action: 'acuerdo.tarea_creada', entity: 'acuerdo', entityId: acuerdoId })
     return resultado
+  }
+  private async acuerdoDe(id: string, acuerdoId: string, scope: StakeScope): Promise<Acuerdo> {
+    const acuerdo = await this.repo.buscarAcuerdo(id, acuerdoId, scope)
+    if (!acuerdo) throw new AcuerdoNoEncontrado()
+    return acuerdo
+  }
+  // La edición normal no puede dar por cumplido ni reabrir un acuerdo: eso pasa solo por reportar, verificar o rechazar.
+  private validarEdicion(actual: Acuerdo, datos: Partial<DatosAcuerdo>) {
+    if (datos.estado === 'Reportado' || datos.estado === 'Cumplido') {
+      throw new TransicionAcuerdoInvalida('Un acuerdo se reporta y se verifica con su propia acción')
+    }
+    if (!ESTADOS_CERRADOS.includes(actual.estado)) return
+    const cambiaContenido = datos.texto !== undefined || datos.responsableId !== undefined || datos.plazo !== undefined
+    if (cambiaContenido || (datos.estado !== undefined && datos.estado !== 'Cancelado')) {
+      throw new TransicionAcuerdoInvalida('Un acuerdo reportado o verificado ya no se edita')
+    }
   }
   private async visible(id: string, scope: StakeScope): Promise<Reunion> {
     const reunion = await this.repo.buscar(id, scope)

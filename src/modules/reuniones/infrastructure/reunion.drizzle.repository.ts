@@ -3,7 +3,7 @@ import { and, asc, count, eq, exists, gte, inArray, isNull, lte } from 'drizzle-
 import { contieneTexto } from '../../../database/text-search'
 import { DB, type Database } from '../../../database/database.module'
 import {
-  agreements, catalogItems, leaderAssignments, leadershipPositions, meetingAttendees, meetings, people, stakes, tasks
+  agreements, catalogItems, leaderAssignments, leadershipPositions, meetingAttendees, meetings, people, stakes, tasks, users
 } from '../../../database/schema'
 import { stakeFilter } from '../../../database/stake-scope'
 import type { StakeScope } from '../../auth/domain/auth.domain'
@@ -19,7 +19,8 @@ const reunion = (f: FilaReunion): Reunion => ({ id: f.id, titulo: f.title,
   proximaEl: f.nextMeetingOn, creadoEn: f.createdAt, actualizadoEn: f.updatedAt })
 const acuerdo = (f: FilaAcuerdo): Acuerdo => ({ id: f.id, reunionId: f.meetingId,
   texto: f.text, responsableId: f.responsiblePersonId, plazo: f.deadline,
-  estado: f.status, tareaId: f.taskId, creadoEn: f.createdAt, actualizadoEn: f.updatedAt })
+  estado: f.status, tareaId: f.taskId, reportadoEn: f.reportedAt, notaReporte: f.reportNote, verificadoEn: f.verifiedAt,
+  creadoEn: f.createdAt, actualizadoEn: f.updatedAt })
 const valoresReunion = (d: Partial<DatosReunion>) => ({
   ...(d.titulo !== undefined && { title: d.titulo }),
   ...(d.iniciaEn !== undefined && { startsAt: d.iniciaEn }),
@@ -142,6 +143,27 @@ export class ReunionDrizzleRepository extends ReunionRepository {
         .where(and(eq(agreements.id, acuerdoId), eq(agreements.meetingId, id))).returning()
       return editado ? acuerdo(editado) : null
     })
+  }
+  async personaDeUsuario(usuarioId: string) {
+    const [fila] = await this.db.select({ personaId: users.personId }).from(users).where(eq(users.id, usuarioId)).limit(1)
+    return fila?.personaId ?? null
+  }
+  async reportarAcuerdo(id: string, acuerdoId: string, usuarioId: string, nota: string | null, ahora: Date) {
+    const [fila] = await this.db.update(agreements).set({ status: 'Reportado', reportedAt: ahora, reportedBy: usuarioId,
+      reportNote: nota, verifiedAt: null, verifiedBy: null, updatedAt: ahora })
+      .where(and(eq(agreements.id, acuerdoId), eq(agreements.meetingId, id), inArray(agreements.status, ['Pendiente', 'En Progreso'])))
+      .returning()
+    return fila ? acuerdo(fila) : null
+  }
+  async verificarAcuerdo(id: string, acuerdoId: string, usuarioId: string, ahora: Date) {
+    const [fila] = await this.db.update(agreements).set({ status: 'Cumplido', verifiedAt: ahora, verifiedBy: usuarioId, updatedAt: ahora })
+      .where(and(eq(agreements.id, acuerdoId), eq(agreements.meetingId, id), eq(agreements.status, 'Reportado'))).returning()
+    return fila ? acuerdo(fila) : null
+  }
+  async rechazarReporte(id: string, acuerdoId: string) {
+    const [fila] = await this.db.update(agreements).set({ status: 'En Progreso', updatedAt: new Date() })
+      .where(and(eq(agreements.id, acuerdoId), eq(agreements.meetingId, id), eq(agreements.status, 'Reportado'))).returning()
+    return fila ? acuerdo(fila) : null
   }
   async crearTareaDeAcuerdo(id: string, acuerdoId: string, actorId: string, scope: StakeScope) {
     return this.db.transaction(async (tx) => {

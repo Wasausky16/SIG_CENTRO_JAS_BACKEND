@@ -1,15 +1,16 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get,
   HttpCode, NotFoundException, Param, Patch, Post, Put, Query } from '@nestjs/common'
-import { ApiBadRequestResponse, ApiCookieAuth, ApiCreatedResponse, ApiForbiddenResponse,
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiForbiddenResponse,
   ApiNotFoundResponse, ApiOkResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
 import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
 import { CurrentScope, CurrentUser, Roles } from '../../auth/presentation/http'
 import { GestionarReuniones } from '../application/gestionar-reuniones.use-case'
-import { AcuerdoNoEncontrado, AcuerdoYaVinculado, ReferenciaReunionInvalida,
-  ReunionNoEncontrada } from '../domain/reunion'
+import { AcuerdoNoEncontrado, AcuerdoYaVinculado, ReferenciaReunionInvalida, ReunionNoEncontrada,
+  TransicionAcuerdoInvalida } from '../domain/reunion'
+import { ROLES_VERIFICADORES } from '../domain/verificacion'
 import { AcuerdoIdDto, AcuerdoRespuestaDto, AsistentesDto, CrearAcuerdoDto,
   CrearReunionDto, EditarAcuerdoDto, EditarReunionDto, ListaAcuerdosDto,
-  ListaReunionesDto, ListarReunionesDto, ReunionDetalleDto, ReunionIdDto,
+  ListaReunionesDto, ListarReunionesDto, RechazarReporteDto, ReportarAcuerdoDto, ReunionDetalleDto, ReunionIdDto,
   ReunionRespuestaDto, TareaCreadaDto } from './reunion.dto'
 
 const EDITORES = ['admin', 'presidenta', 'vicepresidente', 'coordinador'] as const
@@ -86,6 +87,32 @@ export class ReunionesController {
     return this.resolver(() => this.gestionar.editarAcuerdo(params.id, params.acuerdoId,
       dto, actor.id, scope))
   }
+  @Post(':id/acuerdos/:acuerdoId/reportar')
+  @HttpCode(200)
+  @Roles(...EDITORES)
+  @ApiOkResponse({ type: AcuerdoRespuestaDto, description: 'El responsable (o presidencia en su nombre) reporta el acuerdo como hecho; aún no cuenta como cumplido' })
+  @ApiConflictResponse({ description: 'El acuerdo no está abierto o ya cambió de estado' })
+  reportarAcuerdo(@Param() params: AcuerdoIdDto, @Body() dto: ReportarAcuerdoDto,
+    @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
+    return this.resolver(() => this.gestionar.reportarAcuerdo(params.id, params.acuerdoId, dto.nota, actor, scope))
+  }
+  @Post(':id/acuerdos/:acuerdoId/verificar')
+  @HttpCode(200)
+  @Roles(...ROLES_VERIFICADORES)
+  @ApiOkResponse({ type: AcuerdoRespuestaDto, description: 'Presidencia verifica un acuerdo reportado: pasa a Cumplido. No sobre el propio acuerdo' })
+  @ApiConflictResponse({ description: 'El acuerdo no está reportado o ya cambió de estado' })
+  verificarAcuerdo(@Param() params: AcuerdoIdDto, @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
+    return this.resolver(() => this.gestionar.verificarAcuerdo(params.id, params.acuerdoId, actor, scope))
+  }
+  @Post(':id/acuerdos/:acuerdoId/rechazar-reporte')
+  @HttpCode(200)
+  @Roles(...ROLES_VERIFICADORES)
+  @ApiOkResponse({ type: AcuerdoRespuestaDto, description: 'Presidencia no acepta el reporte: vuelve a En progreso y el motivo queda en la auditoría' })
+  @ApiConflictResponse({ description: 'El acuerdo no está reportado o ya cambió de estado' })
+  rechazarReporte(@Param() params: AcuerdoIdDto, @Body() dto: RechazarReporteDto,
+    @CurrentUser() actor: AuthUser, @CurrentScope() scope: StakeScope) {
+    return this.resolver(() => this.gestionar.rechazarReporte(params.id, params.acuerdoId, dto.motivo, actor, scope))
+  }
   @Post(':id/acuerdos/:acuerdoId/crear-tarea')
   @Roles(...EDITORES)
   @ApiCreatedResponse({ type: TareaCreadaDto })
@@ -99,7 +126,7 @@ export class ReunionesController {
         throw new NotFoundException(error.message)
       }
       if (error instanceof ReferenciaReunionInvalida) throw new BadRequestException(error.message)
-      if (error instanceof AcuerdoYaVinculado) throw new ConflictException(error.message)
+      if (error instanceof AcuerdoYaVinculado || error instanceof TransicionAcuerdoInvalida) throw new ConflictException(error.message)
       throw error
     }
   }

@@ -302,6 +302,26 @@ Privacidad del chat: al modelo viajan el mensaje, los turnos previos (los reenv�
 el rol del usuario y, cuando aplica, los **textos de sus acuerdos con nombre de responsable, plazo y estado** (máx. 12, de su alcance de Estaca). Nunca ids, correos,
 teléfonos ni documentos. `assistant_runs` guarda solo cifras. Las etiquetas `<guia>`, `<datos>` y `<pregunta>` se neutralizan dentro del contenido.
 
+### Reportar y verificar acuerdos
+
+Un acuerdo no se da por cumplido porque llegó su fecha ni porque alguien lo diga: pasa por dos pasos y dos personas.
+
+`Pendiente / En Progreso` → **`Reportado`** (lo hace el responsable) → **`Cumplido`** = *verificado* (lo hace presidencia). Si presidencia no lo acepta, `rechazar-reporte` lo devuelve a `En Progreso` con un motivo.
+
+| Acción | Endpoint | Quién |
+|---|---|---|
+| Reportar | `POST /reuniones/:id/acuerdos/:acuerdoId/reportar` | El responsable; presidenta, vicepresidente y admin en su nombre |
+| Verificar | `POST …/verificar` | presidenta, vicepresidente y admin; **nunca su propio acuerdo** (la administración técnica queda exenta para no bloquear al Centro) |
+| Rechazar el reporte | `POST …/rechazar-reporte` (pide `motivo`) | Igual que verificar |
+
+| # | Decisión | Por qué |
+|---|---|---|
+| 13 | **`PATCH` ya no puede fijar `Reportado` ni `Cumplido`** (solo `Pendiente`, `En Progreso`, `Cancelado`) y un acuerdo reportado o verificado no cambia de texto, responsable ni plazo | Si la edición normal pudiera cerrar un acuerdo, la verificación sería decorativa; y reescribir lo verificado borraría la evidencia |
+| 14 | **Las transiciones son atómicas** (`UPDATE … WHERE status = esperado`) | Dos clics o dos personas a la vez no pueden pisarse: una gana y la otra recibe `409` |
+| 15 | **Quién y cuándo reportó y verificó** queda en `agreements` (`reported_at/by`, `verified_at/by`, `report_note`); el motivo de un rechazo, en la auditoría | El informe de la próxima reunión necesita saber quién confirmó cada cosa |
+| 16 | **Cumplimiento = verificados ÷ evaluables.** Evaluable: no cancelado y (plazo vencido, o ya reportado o verificado). Un acuerdo sin plazo ni reporte aún no se evalúa | Los que todavía no vencen no pueden bajar el porcentaje; un acuerdo reportado sin verificar no lo sube |
+| 17 | **Los `Cumplido` anteriores a esta función** no tienen `verified_by` | Se tratan como cumplidos (ya estaban cerrados); los nuevos siempre llevan verificador |
+
 ### Privacidad (Ley 29733)
 
 - Al modelo viajan solo las notas, los **nombres** de los integrantes de la Presidencia y las fechas: nunca ids, correos, teléfonos ni documentos.

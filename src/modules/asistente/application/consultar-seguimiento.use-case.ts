@@ -18,9 +18,10 @@ export class ConsultarSeguimiento {
     const [acuerdos, personaId] = await Promise.all([
       this.repo.acuerdosParaSeguimiento(scope, desde), this.repo.personaDeUsuario(usuarioId)
     ])
-    const { hoy, recordatorios, resumenes } = construirSeguimiento(acuerdos, ahora)
+    const { hoy, recordatorios, porVerificar, resumenes } = construirSeguimiento(acuerdos, ahora)
     return { hoy, personaId,
       recordatorios: recordatorios.map((r) => ({ ...r, esMio: personaId !== null && r.responsableId === personaId })),
+      porVerificar: porVerificar.map((p) => ({ ...p, esMio: personaId !== null && p.responsableId === personaId })),
       resumenes }
   }
 }

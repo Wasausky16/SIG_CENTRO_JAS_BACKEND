@@ -64,7 +64,8 @@ export class AsistenteDrizzleRepository extends AsistenteRepository {
   async acuerdosParaSeguimiento(scope: StakeScope, desde: Date) {
     const filas = await this.db.select({ acuerdoId: agreements.id, reunionId: meetings.id, reunionTitulo: meetings.title,
       reunionFecha: meetings.startsAt, texto: agreements.text, responsableId: agreements.responsiblePersonId,
-      responsableNombre: people.fullName, plazo: agreements.deadline, estado: agreements.status })
+      responsableNombre: people.fullName, plazo: agreements.deadline, estado: agreements.status,
+      reportadoEn: agreements.reportedAt, notaReporte: agreements.reportNote })
       .from(agreements).innerJoin(meetings, eq(agreements.meetingId, meetings.id))
       .leftJoin(people, eq(agreements.responsiblePersonId, people.id))
       .where(and(gte(meetings.startsAt, desde), stakeFilter(meetings.stakeId, scope, { includeCenter: true })))

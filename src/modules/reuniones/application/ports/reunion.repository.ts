@@ -27,6 +27,13 @@ export abstract class ReunionRepository {
   abstract crearAcuerdo(id: string, datos: DatosAcuerdo, scope: StakeScope): Promise<Acuerdo | null>
   abstract editarAcuerdo(id: string, acuerdoId: string, datos: Partial<DatosAcuerdo>,
     scope: StakeScope): Promise<Acuerdo | null>
+  abstract personaDeUsuario(usuarioId: string): Promise<string | null>
+  // Las tres transiciones son atómicas: cambian el estado solo si sigue siendo el esperado y devuelven null si otra
+  // persona ya lo cambió (dos clics o dos personas a la vez no pueden pisarse).
+  abstract reportarAcuerdo(id: string, acuerdoId: string, usuarioId: string, nota: string | null,
+    ahora: Date): Promise<Acuerdo | null>
+  abstract verificarAcuerdo(id: string, acuerdoId: string, usuarioId: string, ahora: Date): Promise<Acuerdo | null>
+  abstract rechazarReporte(id: string, acuerdoId: string): Promise<Acuerdo | null>
   abstract crearTareaDeAcuerdo(id: string, acuerdoId: string, actorId: string,
     scope: StakeScope): Promise<{ tareaId: string } | 'vinculado' | null>
   // Las reuniones son solo del comité: cada persona debe estar activa, tener un cargo activo de Centro

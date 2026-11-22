@@ -89,7 +89,8 @@ export const meetingAttendees = pgTable(
   (t) => [primaryKey({ columns: [t.meetingId, t.personId] }), index('meeting_attendees_person_idx').on(t.personId)]
 )
 
-export const agreementStatus = pgEnum('agreement_status', ['Pendiente', 'En Progreso', 'Cumplido', 'Cancelado'])
+// 'Reportado': el responsable dice que ya lo hizo. 'Cumplido' significa VERIFICADO: solo lo fija una persona autorizada.
+export const agreementStatus = pgEnum('agreement_status', ['Pendiente', 'En Progreso', 'Reportado', 'Cumplido', 'Cancelado'])
 
 // Acuerdos con responsable REAL (FK) y vínculo a una tarea (→ Trello): el problema central del PFC.
 export const agreements = pgTable(
@@ -104,6 +105,12 @@ export const agreements = pgTable(
     deadline: date('deadline'),
     status: agreementStatus('status').notNull().default('Pendiente'),
     taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'set null' }),
+    // Quién y cuándo reportó el avance, y quién y cuándo lo verificó (el historial completo queda en la auditoría).
+    reportedAt: timestamp('reported_at', { withTimezone: true }),
+    reportedBy: uuid('reported_by').references(() => users.id, { onDelete: 'set null' }),
+    reportNote: text('report_note'),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    verifiedBy: uuid('verified_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
   },

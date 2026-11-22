@@ -142,7 +142,7 @@ describe('construir el borrador de acuerdos', () => {
 const acuerdo = (extra: Partial<AcuerdoSeguimiento> = {}): AcuerdoSeguimiento => ({
   acuerdoId: 'a1', reunionId: 'r1', reunionTitulo: 'Consejo semanal', reunionFecha: new Date('2026-11-15T15:00:00Z'),
   texto: 'Enviar el informe a la Presidencia', responsableId: 'p-luis', responsableNombre: 'Luis Tapia Rojas',
-  plazo: null, estado: 'Pendiente', ...extra
+  plazo: null, estado: 'Pendiente', reportadoEn: null, notaReporte: null, ...extra
 })
 
 describe('seguimiento de acuerdos', () => {
@@ -196,9 +196,9 @@ describe('seguimiento de acuerdos', () => {
     expect(recordatorios.map((r) => r.acuerdoId)).toEqual(['b-2', 'a-venc', 'a-hoy', 'a-pend', 'b-4'])
     expect(resumenes.map((r) => r.reunionId)).toEqual(['r1', 'r2'])
     expect(resumenes[0]).toMatchObject({ total: 4, cumplidos: 1, pendientes: 3, vencidos: 1,
-      porcentajeAtendido: 25, porcentajeCumplido: 25, fecha: '2026-11-15' })
+      porcentajeAtendido: 25, evaluables: 2, porcentajeCumplido: 50, fecha: '2026-11-15' })
     expect(resumenes[1]).toMatchObject({ total: 4, cumplidos: 1, enProgreso: 1, cancelados: 1, pendientes: 1,
-      vencidos: 1, porcentajeAtendido: 75, porcentajeCumplido: 25 })
+      vencidos: 1, porcentajeAtendido: 75, evaluables: 2, porcentajeCumplido: 50 })
   })
 
   it('limita el resumen a las cinco reuniones más recientes', () => {
