@@ -41,3 +41,27 @@ describe('URLs de despliegue en el entorno', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'development', APP_PUBLIC_URL: 'no-es-una-url' })).toThrow(/APP_PUBLIC_URL/)
   })
 })
+
+describe('variables del asistente de acuerdos (IA)', () => {
+  it('trae valores seguros por defecto y no exige clave', () => {
+    const env = loadEnv({ ...base, NODE_ENV: 'development' })
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined()
+    expect(env).toMatchObject({ ASISTENTE_ACTIVO: true, ASISTENTE_MODELO: 'claude-opus-5-5',
+      ASISTENTE_ESFUERZO: 'medium', ASISTENTE_MAX_CARACTERES: 12000, ASISTENTE_CUOTA_DIARIA: 20,
+      ASISTENTE_TOPE_MENSUAL_USD: 5 })
+  })
+
+  it('acepta la clave vacía de la plantilla y lee los límites configurados', () => {
+    expect(loadEnv({ ...base, ANTHROPIC_API_KEY: '' }).ANTHROPIC_API_KEY).toBe('')
+    const env = loadEnv({ ...base, ASISTENTE_ACTIVO: 'false', ASISTENTE_CUOTA_DIARIA: '5',
+      ASISTENTE_TOPE_MENSUAL_USD: '2.5', ASISTENTE_MAX_CARACTERES: '8000' })
+    expect(env).toMatchObject({ ASISTENTE_ACTIVO: false, ASISTENTE_CUOTA_DIARIA: 5,
+      ASISTENTE_TOPE_MENSUAL_USD: 2.5, ASISTENTE_MAX_CARACTERES: 8000 })
+  })
+
+  it('rechaza límites fuera de rango', () => {
+    expect(() => loadEnv({ ...base, ASISTENTE_MAX_CARACTERES: '10' })).toThrow(/ASISTENTE_MAX_CARACTERES/)
+    expect(() => loadEnv({ ...base, ASISTENTE_ESFUERZO: 'max' })).toThrow(/ASISTENTE_ESFUERZO/)
+    expect(() => loadEnv({ ...base, ASISTENTE_ACTIVO: 'si' })).toThrow(/ASISTENTE_ACTIVO/)
+  })
+})

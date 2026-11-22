@@ -41,7 +41,20 @@ export const envSchema = z.object({
   // URL registrada en Google Cloud para el retorno OAuth; por defecto, el callback de esta API.
   GOOGLE_REDIRECT_URI: z.url().optional(),
   // Dónde vuelve el navegador tras autorizar en Google.
-  FRONTEND_URL: z.url().optional()
+  FRONTEND_URL: z.url().optional(),
+
+  // Asistente de acuerdos (IA). Sin clave el asistente queda apagado y el resto del sistema no se afecta.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  // Interruptor de emergencia: `false` apaga el asistente aunque haya clave.
+  ASISTENTE_ACTIVO: booleanFromString.default(true),
+  ASISTENTE_MODELO: z.string().trim().min(1).default('claude-opus-5-5'),
+  ASISTENTE_ESFUERZO: z.enum(['low', 'medium', 'high']).default('medium'),
+  // Tope de la minuta que se envía al modelo (caracteres); acota el costo de cada análisis.
+  ASISTENTE_MAX_CARACTERES: z.coerce.number().int().min(500).max(50000).default(12000),
+  // Análisis permitidos por usuario y por día.
+  ASISTENTE_CUOTA_DIARIA: z.coerce.number().int().min(1).max(500).default(20),
+  // Tope de gasto estimado por mes (USD): al alcanzarlo el asistente se detiene hasta el mes siguiente.
+  ASISTENTE_TOPE_MENSUAL_USD: z.coerce.number().min(0).default(5)
 })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return
