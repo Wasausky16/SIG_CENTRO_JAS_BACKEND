@@ -197,6 +197,13 @@
       "when": 1794890587426,
       "tag": "0027_tranquil_psylocke",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795311006118,
+      "tag": "0028_wealthy_sally_floyd",
+      "breakpoints": true
     }
   ]
 }
