@@ -40,7 +40,7 @@ Con ~900 usuarios es un costo sin beneficio. La estructura modular deja la puert
 | **Configuración** | `config/` | Variables de entorno validadas | `env.ts` |
 | **Estructura y catálogos** | `modules/estacas`, `modules/barrios`, `modules/catalogos` | Gestionan Estacas, barrios y listas editables | `GestionarBarrios` |
 | **Común** | `common/` | Piezas compartidas: errores, guardias | `RequireAuthGuard` |
-| **Módulos** | `modules/` | `actividades`, `archivos` (fotos y documentos de asistencia), `asistencia` (incluye `reportes-asistencia`), `auditoria`, `auth`, `barrios`, `catalogos`, `dashboard` (incluye `plantilla`), `estacas`, `finanzas`, `solicitudes-presupuesto`, `health`, `integraciones`, `personas` (incluye participantes, voluntarios y comité), `privacidad`, `proteccion-datos`, `proveedores`, `reuniones` (incluye acuerdos), `tareas`, `usuarios` | `PersonasModule` |
+| **Módulos** | `modules/` | `actividades`, `archivos` (fotos y documentos de asistencia), `asistencia` (incluye `reportes-asistencia`), `auditoria`, `auth`, `barrios`, `catalogos`, `dashboard` (incluye `plantilla`), `estacas`, `finanzas`, `solicitudes-presupuesto`, `health`, `integraciones`, `asistente` (análisis de notas con IA y seguimiento de acuerdos), `personas` (incluye participantes, voluntarios y comité), `privacidad`, `proteccion-datos`, `proveedores`, `reuniones` (incluye acuerdos), `tareas`, `usuarios` | `PersonasModule` |
 
 Regla de dependencia (la única que hay que recordar): **las flechas apuntan hacia el centro**.
 
@@ -248,3 +248,75 @@ rol ↔ Estaca (los roles de Estaca la exigen; los de Centro no la tienen).
 | 4 | PostgreSQL + Drizzle | MongoDB, Firestore, Prisma, TypeORM |
 | 5 | Contrato OpenAPI generado desde zod | Tipos duplicados a mano |
 | 6 | Capas con puertos solo donde hay reglas o integraciones | Clean Architecture total en todo |
+
+## 11. Asistente de acuerdos (IA)
+
+**Problema.** La secretaria anota los acuerdos de la reunión semanal en texto plano y el seguimiento durante la semana es manual: el diagnóstico del
+PFC midió 35 % de compromisos olvidados o retrasados. El asistente convierte las notas en acuerdos estructurados y recuerda lo que sigue abierto.
+
+```mermaid
+flowchart LR
+    S([Secretaria]) -- "pega notas" --> A[POST analizar]
+    A --> L{Límites<br/>cuota · tope · tamaño}
+    L -- ok --> M[LlmClient<br/>Claude · salida estructurada]
+    M --> D[Dominio<br/>emparejar responsables<br/>validar plazos]
+    D --> B([Borrador])
+    B -- "la persona revisa y confirma" --> R[POST /reuniones/:id/acuerdos<br/>endpoints existentes]
+    R --> G[(agreements)]
+    G --> W[GET seguimiento<br/>reglas por fecha]
+    A -. "tokens · costo · revisión" .-> U[(assistant_runs)]
+```
+
+| Pieza | ¿Usa IA? | Dónde |
+|---|:---:|---|
+| Análisis de notas | Sí, una llamada por reunión | `modules/asistente` (casos de uso `AnalizarMinuta`, `RegistrarRevision`) |
+| Seguimiento semanal | No | `domain/seguimiento.ts`, calculado al consultar |
+| Medición y evaluación | No | `assistant_runs` y `scripts/asistente` |
+
+### Decisiones
+
+| # | Decisión | Por qué |
+|---|---|---|
+| 1 | **La IA propone, la persona decide.** El análisis devuelve un borrador y crear los acuerdos pasa por los endpoints de reuniones | Un nombre o una fecha mal entendidos tienen costo real; además se reutilizan las validaciones y el alcance por Estaca que ya existen |
+| 2 | **Los recordatorios son reglas fijas, no IA** (vencido, vence hoy, vence en ≤ 2 días, pendiente) | Cuestan cero, son predecibles y se calculan al consultar: no dependen de un proceso programado ni de que el servidor esté despierto (el plan gratuito de Render lo duerme) |
+| 3 | **Puerto `LlmClient`** con un adaptador `AnthropicLlmClient` | El negocio no conoce al proveedor; cambiarlo es un adaptador nuevo. Las pruebas usan un doble y nunca llaman a la red |
+| 4 | **Salida estructurada validada con zod** (`messages.parse`) y `fallbacks: "default"` | Evita parsear texto libre y reintentos; ante un rechazo del modelo se informa un error, nunca un éxito simulado |
+| 5 | **El emparejamiento de responsables es determinista y no adivina** (`domain/emparejar-responsable.ts`) | Con dos personas "Ana" devuelve candidatos y deja la elección a la persona; el modelo tampoco elige "por descarte" |
+| 6 | **Los plazos se validan en el dominio** (fecha real, no anterior a la reunión, máximo un año) | Los modelos se equivocan con fechas relativas; lo dudoso queda `null` y marcado para revisión |
+| 7 | **Zona horaria America/Lima** para "hoy" y para la cuota diaria | El servidor corre en UTC; sin esto un acuerdo vencería horas antes de tiempo |
+
+### Privacidad (Ley 29733)
+
+- Al modelo viajan solo las notas, los **nombres** de los integrantes de la Presidencia y las fechas: nunca ids, correos, teléfonos ni documentos.
+- `assistant_runs` guarda cifras (tokens, costo, duración, aceptados/editados/descartados) y **no** el texto de las notas ni de los acuerdos.
+- La auditoría registra quién analizó qué reunión y cuándo, no el contenido. Los errores del proveedor se registran solo con su estado HTTP y el id de la petición.
+- Las notas las procesa un tercero (Anthropic): informarlo en el aviso de privacidad y revisar los términos de datos del proveedor antes de usar datos reales.
+- Las notas se tratan como datos, no como instrucciones (el prompt lo indica y la etiqueta de cierre se neutraliza), y la salida solo puede ser un borrador validado: una inyección no puede crear nada por sí sola.
+
+### Control de gasto
+
+Antes de llamar al modelo se comprueba, en este orden: asistente activo y con clave, tamaño de la minuta, alcance de la reunión, **cuota diaria** por usuario y
+**tope mensual** de gasto estimado (suma de `assistant_runs`; los intentos fallidos cuentan para la cuota). `0` en el tope bloquea el asistente.
+Con un modelo desconocido el costo se estima con el precio más alto conocido para que el tope falle hacia lo seguro.
+
+### Evaluación
+
+`pnpm run asistente:eval` ejecuta 10 casos sintéticos (apodos, dos "Ana", fechas relativas, chat informal, inyección de instrucciones, notas sin acuerdos…) y mide:
+
+| Métrica | Qué responde |
+|---|---|
+| **Completitud** | Qué fracción de los acuerdos reales quedó correcta de punta a punta (texto, responsable y plazo): la más cercana a «lo que no habrá que corregir» |
+| Cobertura / precisión | Cuántos acuerdos reales encontró / cuántos de los propuestos eran reales |
+| Responsable y plazo correctos | Acierto sobre los acuerdos hallados |
+| Invención | Acuerdos propuestos que no existían |
+
+Sin `--si` solo muestra el costo estimado. Úsala al cambiar de modelo o de prompt (`infrastructure/prompt.ts`) y compara modelos por calidad y costo. La utilidad
+real en uso se mide con `assistant_runs`: la proporción de propuestas aceptadas sin cambios, editadas y descartadas.
+
+### Qué falta
+
+- **Envío automático** de los recordatorios (correo, Google Calendar o WhatsApp): hoy se muestran en el sistema y se copian. Enviarlos sin que nadie abra la
+  aplicación exige un proceso programado y una instancia siempre activa.
+- **Agente de seguimiento con herramientas** (revisar el estado de las tareas y redactar el aviso de cada persona): se construiría sobre el mismo puerto y
+  solo con herramientas de lectura y «proponer».
+- Ampliar los casos de evaluación con minutas anonimizadas del Centro, con consentimiento.

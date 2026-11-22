@@ -35,6 +35,7 @@ Planes, asistencia, presupuesto y acuerdos directivos en un solo lugar, con segu
 - [Inicio rápido](#-inicio-rápido)
 - [API](#-api)
 - [Configuración](#-configuración)
+- [Asistente de acuerdos (IA)](#-asistente-de-acuerdos-ia)
 - [Seguridad](#-seguridad)
 - [Estructura del proyecto](#-estructura-del-proyecto)
 - [Pruebas y calidad](#-pruebas-y-calidad)
@@ -76,6 +77,7 @@ y cualquier cliente futuro (móvil, BI, webhooks) la consumen por HTTP usando un
 | Finanzas y proveedores | ✅ Listo | Transacciones, resumen SQL, CSV y cotizaciones |
 | Reuniones, acuerdos y tareas | ✅ Listo | Reuniones solo del comité (asistentes, quien preside y responsables de acuerdos son de la Presidencia); alcance por Estaca; Trello sin configurar informa `fallida` |
 | Integraciones (Trello, Google Calendar) | 🔜 Planificado | Detrás de puertos |
+| Asistente de acuerdos (IA) | ✅ Listo | Analiza las notas de la reunión con Claude y propone acuerdos (borrador que la persona confirma); seguimiento semanal por fechas; cuota y tope de gasto; evaluación con casos sintéticos. Envío automático por correo o WhatsApp pendiente |
 | Auditoría persistente | ✅ Listo | Eventos de autenticación, personas y usuarios; consulta para admin y presidenta |
 | Derechos ARCO y consentimiento | ✅ Listo | Registro histórico, solicitudes con plazo, alcance por Estaca y auditoría |
 
@@ -224,6 +226,10 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `GET`, `POST` | `/api/v1/tareas` | Sesión para leer; roles de edición para crear | Lista o crea tareas |
 | `GET`, `PATCH`, `DELETE` | `/api/v1/tareas/:id` | Sesión para leer; roles de edición para escribir | Consulta, edita o elimina una tarea |
 | `POST` | `/api/v1/tareas/:id/sincronizar` | Roles de edición | Intenta sincronizar y devuelve el estado real |
+| `GET` | `/api/v1/asistente/estado` | Roles de edición | Si el asistente está disponible y cuánta cuota le queda hoy al usuario |
+| `POST` | `/api/v1/asistente/reuniones/:id/analizar` | Roles de edición | Analiza las notas (texto plano) y devuelve un borrador de acuerdos; no crea nada. `503` sin clave o con tope alcanzado, `429` cuota diaria, `502` fallo del servicio de IA |
+| `POST` | `/api/v1/asistente/ejecuciones/:id/revision` | Roles de edición | Registra cuántas propuestas aceptó, editó o descartó quien hizo el análisis |
+| `GET` | `/api/v1/asistente/seguimiento` | Roles de edición | Recordatorios de acuerdos abiertos (vencido, hoy, pronto, pendiente) y cumplimiento por reunión, según el alcance de Estaca |
 | `GET`, `POST` | `/api/v1/privacidad/personas/:personaId/consentimientos` | Centro gestiona; coordinador lee su Estaca | Consulta y registra consentimiento por finalidad, versión y canal |
 | `POST` | `/api/v1/privacidad/consentimientos/:id/revocar` | `admin`, `presidenta` | Revoca sin borrar el historial |
 | `GET` | `/api/v1/privacidad/solicitudes[/:id]` | Centro; coordinador solo su Estaca | Consulta solicitudes y plazos |
@@ -279,6 +285,36 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Integración con Google Calendar |
 | `GOOGLE_REDIRECT_URI` | | URL de retorno OAuth registrada en Google Cloud (por defecto `APP_PUBLIC_URL` + `/api/v1/integraciones/google/callback`) |
 | `FRONTEND_URL` | en producción | Adónde vuelve el navegador tras autorizar Google (desarrollo: `http://localhost:4000`) |
+| `ANTHROPIC_API_KEY` | | Clave de la API de Anthropic. Sin ella el asistente de acuerdos queda apagado |
+| `ASISTENTE_ACTIVO` | | Interruptor de emergencia: `false` apaga el asistente aunque haya clave (true) |
+| `ASISTENTE_MODELO` | | Modelo del asistente (`claude-opus-5-5`) |
+| `ASISTENTE_ESFUERZO` | | Razonamiento del modelo: `low`, `medium` o `high` (`medium`) |
+| `ASISTENTE_MAX_CARACTERES` | | Máximo de caracteres por minuta enviada al modelo (12000) |
+| `ASISTENTE_CUOTA_DIARIA` | | Análisis por usuario y día, en hora de Lima (20) |
+| `ASISTENTE_TOPE_MENSUAL_USD` | | Tope de gasto estimado por mes en USD; `0` bloquea el asistente (5) |
+
+## 🤖 Asistente de acuerdos (IA)
+
+La secretaria pega las notas de la reunión semanal en texto plano y el asistente propone los **acuerdos** (qué, quién y para cuándo).
+Durante la semana, el sistema recuerda a la Presidencia lo que sigue abierto. Son tres piezas independientes:
+
+| Pieza | ¿Usa IA? | Cómo funciona |
+|---|:---:|---|
+| **Análisis de notas** | Sí (una llamada por reunión) | `POST /asistente/reuniones/:id/analizar` devuelve un **borrador**; la persona lo revisa y confirma. Nada se crea solo |
+| **Seguimiento semanal** | No | Reglas fijas por fecha límite (vencido, vence hoy, vence en ≤ 2 días, pendiente) calculadas al consultar, con el cumplimiento por reunión |
+| **Medición** | No | Cada análisis guarda tokens, costo estimado y qué hizo la persona con las propuestas (`assistant_runs`) |
+
+**Activarlo:** agrega `ANTHROPIC_API_KEY` al `.env` (o a las variables del hosting) y reinicia. Sin clave el asistente queda apagado y el resto
+del sistema no se afecta; `GET /api/v1/asistente/estado` lo informa. Nunca pongas la clave en el frontend ni en git.
+
+**Control de gasto** (en este orden, antes de llamar al modelo): máximo de caracteres por minuta, cuota diaria por usuario y tope mensual de gasto
+estimado; además un interruptor `ASISTENTE_ACTIVO`. El costo se estima con precios de lista (`domain/costo.ts`); revísalos al cambiar de modelo.
+
+**Probarlo sin gastar:** las pruebas usan dobles en memoria y un cliente de Claude simulado (`test/asistente`). Para medir la calidad real contra
+la API: `pnpm run asistente:eval` muestra el costo estimado y **no llama a la API** hasta que repitas con `--si`. Compara modelos con
+`--modelo claude-sonnet-5-5`; el informe queda en `.local/asistente-eval/`.
+
+Detalle del diseño, privacidad y decisiones: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) §11.
 
 ## 🔐 Seguridad
 
@@ -376,6 +412,7 @@ carga de archivos separada y no se copian como si fueran claves privadas.
 | `pnpm run auth:create-admin` | Crea el primer administrador |
 | `pnpm run db:seed:demo` | Carga datos **sintéticos** de demostración (20 personas en las 7 Estacas, 6 actividades, finanzas, reuniones, tareas y un usuario por rol). Idempotente; requiere `db:seed:estructura` y `db:seed:cargos` antes. Se niega a correr en producción o contra una BD no local (`--permitir-remoto` para forzarlo) |
 | `pnpm run db:seed:demo --limpiar` | Elimina solo lo que creó el seed de demostración |
+| `pnpm run asistente:eval` | Evalúa al asistente con 10 casos sintéticos y mide los acuerdos correctos de punta a punta. Sin `--si` solo muestra el costo estimado; con `--si` llama a la API y gasta saldo |
 
 El CI ejecuta lint, tipos, pruebas, build y comprueba que `openapi/openapi.json` esté al día.
 Para las pruebas de integración locales, inicia PostgreSQL con `docker compose up -d db` y ejecuta
