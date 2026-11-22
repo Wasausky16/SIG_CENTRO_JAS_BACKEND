@@ -29,7 +29,7 @@ export const GUIA: readonly SeccionGuia[] = [
       'Jasito propone los acuerdos con responsable y plazo. Los casos dudosos (varios posibles responsables, fecha poco clara) se marcan para revisar. ' +
       'Se pueden editar, quitar o aceptar, y al confirmar se crean los acuerdos. Hay un límite diario de análisis por usuario.' },
   { id: 'seguimiento', titulo: 'Seguimiento semanal de acuerdos', ruta: '/seguimiento',
-    palabras: ['seguimiento', 'record', 'pendient', 'venc', 'plazo', 'cumpl', 'atras', 'semana'],
+    palabras: ['seguimiento', 'record', 'pendient', 'venc', 'plazo', 'cumpl', 'atras', 'semana', 'verific', 'reportar', 'reportad', 'rechaz', 'evaluable'],
     texto: 'Seguimiento muestra los acuerdos abiertos ordenados por urgencia: vencidos, vencen hoy, vencen en 2 días o menos, y pendientes sin fecha cercana. ' +
       'Cada recordatorio trae un mensaje listo y marca los que son tuyos. Cuando terminas un acuerdo lo REPORTAS como hecho; todavía no cuenta como cumplido: ' +
       'presidencia (presidenta, vicepresidente o administración) lo VERIFICA, y nadie verifica su propio acuerdo. Si presidencia no lo acepta, lo rechaza con un motivo y vuelve a En progreso. ' +

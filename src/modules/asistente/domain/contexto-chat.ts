@@ -13,7 +13,7 @@ export interface DatosSeguimiento {
 }
 
 const PALABRAS_SEGUIMIENTO = ['acuerd', 'record', 'pendient', 'venc', 'plazo', 'cumpl', 'atras', 'seguimiento', 'mis tareas', 'que tengo',
-  'que me toca', 'que debo', 'esta semana', 'resumen de la reunion', 'avance', 'urgente', 'hoy']
+  'que me toca', 'que debo', 'esta semana', 'resumen de la reunion', 'avance', 'urgente', 'hoy', 'verific', 'reportad', 'reportar']
 const MAX_RECORDATORIOS_CONTEXTO = 12
 const MAX_RESUMENES_CONTEXTO = 3
 const MAX_TEXTO = 160

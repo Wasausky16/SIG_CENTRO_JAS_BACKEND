@@ -66,6 +66,9 @@ describe('guía del sistema', () => {
     expect(seleccionarSecciones('¿Cómo ANALIZO las notas de la reunión?').map((s) => s.id)).toEqual(expect.arrayContaining(['analizar', 'reuniones']))
     expect(seleccionarSecciones('¿Cuáles son mis recordatorios pendientes?')[0].id).toBe('seguimiento')
     expect(seleccionarSecciones('¿Quién puede autorizar un desembolso de presupuesto?')[0].id).toBe('finanzas')
+    expect(seleccionarSecciones('¿Quién puede verificar un acuerdo que ya reportaron?')[0].id).toBe('seguimiento')
+    expect(seleccionarSecciones('¿Qué pasa si presidencia rechaza mi reporte?').map((s) => s.id)).toContain('seguimiento')
+    expect(pideSeguimiento('¿Qué acuerdos están por verificar?')).toBe(true)
     expect(seleccionarSecciones('¿Qué es Jasito?')[0].id).toBe('jasito')
   })
 
