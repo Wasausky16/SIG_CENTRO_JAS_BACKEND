@@ -50,20 +50,26 @@ const mismoNombre = (a: string | null, b: string | null) => {
   return ta.length === tb.length && ta.every((t) => tb.includes(t))
 }
 
+export interface OpcionesEvaluacion {
+  // Similitud mínima de texto para considerar que dos acuerdos son el mismo.
+  umbral?: number
+  // Segunda pasada: si quedó un único acuerdo sin pareja de cada lado y tienen el mismo responsable, se emparejan
+  // aunque el texto use otras palabras ("Imprimir" / "Encargarse de la impresión"). Por defecto apagada (modo estricto).
+  porResponsable?: boolean
+}
+
 /**
  * Empareja cada acuerdo predicho con el esperado más parecido (cada uno se usa una sola vez) y cuenta aciertos.
  * Un predicho sin pareja es un acuerdo inventado; un esperado sin pareja es un acuerdo que se escapó.
  */
-export function evaluarCaso(esperado: AcuerdoEsperado[], predicho: AcuerdoPredicho[], umbral = 0.4): ResultadoCaso {
-  const pares = esperado.flatMap((e, i) => predicho.map((p, j) => ({ i, j, puntaje: similitud(e.texto, p.texto) })))
-    .filter((par) => par.puntaje >= umbral).sort((a, b) => b.puntaje - a.puntaje)
+export function evaluarCaso(esperado: AcuerdoEsperado[], predicho: AcuerdoPredicho[], opciones: OpcionesEvaluacion = {}): ResultadoCaso {
+  const { umbral = 0.4, porResponsable = false } = opciones
   const usadosE = new Set<number>()
   const usadosP = new Set<number>()
   let responsableCorrecto = 0
   let plazoCorrecto = 0
   let completos = 0
-  for (const { i, j } of pares) {
-    if (usadosE.has(i) || usadosP.has(j)) continue
+  const emparejar = (i: number, j: number) => {
     usadosE.add(i)
     usadosP.add(j)
     const okResponsable = mismoNombre(esperado[i].responsable, predicho[j].responsable)
@@ -72,9 +78,25 @@ export function evaluarCaso(esperado: AcuerdoEsperado[], predicho: AcuerdoPredic
     if (okPlazo) plazoCorrecto += 1
     if (okResponsable && okPlazo) completos += 1
   }
+
+  const pares = esperado.flatMap((e, i) => predicho.map((p, j) => ({ i, j, puntaje: similitud(e.texto, p.texto) })))
+    .filter(par => par.puntaje >= umbral).sort((x, y) => y.puntaje - x.puntaje)
+  for (const { i, j } of pares) {
+    if (!usadosE.has(i) && !usadosP.has(j)) emparejar(i, j)
+  }
+
+  if (porResponsable) {
+    for (const [i, e] of esperado.entries()) {
+      if (usadosE.has(i) || e.responsable === null) continue
+      const mismos = (otro: string | null) => otro !== null && mismoNombre(otro, e.responsable)
+      const libresE = esperado.flatMap((x, k) => (!usadosE.has(k) && mismos(x.responsable) ? [k] : []))
+      const libresP = predicho.flatMap((p, j) => (!usadosP.has(j) && mismos(p.responsable) ? [j] : []))
+      if (libresE.length === 1 && libresP.length === 1) emparejar(libresE[0], libresP[0])
+    }
+  }
   return { esperados: esperado.length, predichos: predicho.length, coincidentes: usadosE.size, responsableCorrecto,
     plazoCorrecto, completos, inventados: predicho.length - usadosP.size,
-    requierenRevision: predicho.filter((p) => p.requiereRevision).length }
+    requierenRevision: predicho.filter(p => p.requiereRevision).length }
 }
 
 const razon = (parte: number, total: number): number | null => (total === 0 ? null : parte / total)
