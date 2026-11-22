@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { AccessDeniedError, DomainError } from '../../../common/domain-error'
 import { canWriteStake, type StakeScope } from '../../auth/domain/auth.domain'
 import { AuditLog } from '../../auditoria/application/ports/audit-log'
-import { AsistenteNoDisponible, CuotaDiariaExcedida, DESFASE_LIMA, MinutaInvalida, ProveedorIAError,
+import { AsistenteNoDisponible, CuotaDiariaExcedida, DESFASE_LIMA, MinutaInvalida, ProveedorIAError, usoDelError,
   ReunionNoDisponible, TopeMensualAlcanzado, type SalidaExtraccion } from '../domain/asistente'
 import { construirBorrador } from '../domain/construir-borrador'
 import { estimarCostoUsd } from '../domain/costo'
@@ -50,8 +50,11 @@ export class AnalizarMinuta {
         integrantes: integrantes.map((i) => i.nombre), minuta
       })
     } catch (error) {
-      await this.repo.registrarEjecucion({ usuarioId, tipo: 'minuta', reunionId, modelo: this.config.modelo, estado: 'error',
-        tokensEntrada: 0, tokensSalida: 0, tokensCacheLectura: 0, tokensCacheEscritura: 0, costoUsd: 0,
+      // Si el proveedor ya cobró tokens antes de fallar (respuesta inválida o rechazo), se registran: cuentan para el tope.
+      const gastado = usoDelError(error)
+      await this.repo.registrarEjecucion({ usuarioId, tipo: 'minuta', reunionId, modelo: gastado?.modelo ?? this.config.modelo, estado: 'error',
+        tokensEntrada: gastado?.tokensEntrada ?? 0, tokensSalida: gastado?.tokensSalida ?? 0, tokensCacheLectura: gastado?.tokensCacheLectura ?? 0,
+        tokensCacheEscritura: gastado?.tokensCacheEscritura ?? 0, costoUsd: gastado ? estimarCostoUsd(gastado) : 0,
         duracionMs: this.reloj.ahora().getTime() - inicio.getTime(), acuerdosPropuestos: 0 })
       throw error instanceof DomainError ? error : new ProveedorIAError()
     }

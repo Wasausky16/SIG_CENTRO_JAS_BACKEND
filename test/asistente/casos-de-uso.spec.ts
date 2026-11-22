@@ -127,6 +127,15 @@ describe('analizar la minuta de una reunión', () => {
     await expect(analizar.ejecutar(REUNION_A, MINUTA, USUARIO, TODAS)).rejects.toBeInstanceOf(RespuestaIAInvalida)
   })
 
+  it('si el modelo ya gastó tokens antes de fallar, el análisis los registra con su costo', async () => {
+    const { analizar, repo, llm } = armar()
+    const uso = { modelo: 'claude-sonnet-5-5', tokensEntrada: 1200, tokensSalida: 2000, tokensCacheLectura: 0, tokensCacheEscritura: 0 }
+    llm.error = new RespuestaIAInvalida(uso)
+    await analizar.ejecutar(REUNION_A, MINUTA, USUARIO, TODAS).catch(() => undefined)
+    expect(repo.ejecuciones[0]).toMatchObject({ estado: 'error', modelo: 'claude-sonnet-5-5', tokensEntrada: 1200, tokensSalida: 2000 })
+    expect(repo.ejecuciones[0]?.costoUsd).toBeGreaterThan(0)
+  })
+
   it('los intentos fallidos también cuentan para la cuota', async () => {
     const { analizar, llm } = armar({ cuotaDiaria: 1 })
     llm.error = new ProveedorIAError()

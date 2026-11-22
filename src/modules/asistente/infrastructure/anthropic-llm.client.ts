@@ -109,11 +109,13 @@ export class AnthropicLlmClient extends LlmClient {
       system: p.system,
       messages: p.mensajes
     })
-    if (respuesta.stop_reason === 'refusal') throw new ProveedorIAError(p.rechazo)
+    // El modelo que realmente respondió (puede ser el de respaldo): el costo se estima con ese. Los tokens ya se gastaron
+    // aunque la respuesta no sirva, así que los errores los llevan.
+    const uso = this.uso(respuesta.model, respuesta.usage)
+    if (respuesta.stop_reason === 'refusal') throw new ProveedorIAError(p.rechazo, uso)
     // max_tokens: el razonamiento consumió el cupo y la respuesta quedó incompleta.
-    if (respuesta.stop_reason === 'max_tokens' || !respuesta.parsed_output) throw new RespuestaIAInvalida()
-    // El modelo que realmente respondió (puede ser el de respaldo): el costo se estima con ese.
-    return { salida: respuesta.parsed_output as T, uso: this.uso(respuesta.model, respuesta.usage) }
+    if (respuesta.stop_reason === 'max_tokens' || !respuesta.parsed_output) throw new RespuestaIAInvalida(uso)
+    return { salida: respuesta.parsed_output as T, uso }
   }
 
   private async viaJson<T>(cliente: Anthropic, p: ConsultaLlm<T>): Promise<{ salida: T, uso: UsoModelo }> {
@@ -126,12 +128,13 @@ export class AnthropicLlmClient extends LlmClient {
 ${p.instruccionJson}`,
       messages: p.mensajes
     })
-    if (respuesta.stop_reason === 'refusal') throw new ProveedorIAError(p.rechazo)
-    if (respuesta.stop_reason === 'max_tokens') throw new RespuestaIAInvalida()
+    const uso = this.uso(respuesta.model, respuesta.usage)
+    if (respuesta.stop_reason === 'refusal') throw new ProveedorIAError(p.rechazo, uso)
+    if (respuesta.stop_reason === 'max_tokens') throw new RespuestaIAInvalida(uso)
     const texto = respuesta.content.flatMap(bloque => (bloque.type === 'text' ? [bloque.text] : [])).join('')
     const valido = p.esquema.safeParse(extraerJson(texto))
-    if (!valido.success) throw new RespuestaIAInvalida()
-    return { salida: valido.data, uso: this.uso(respuesta.model, respuesta.usage) }
+    if (!valido.success) throw new RespuestaIAInvalida(uso)
+    return { salida: valido.data, uso }
   }
 
   private uso(modelo: string, usage: { input_tokens: number, output_tokens: number, cache_read_input_tokens?: number | null, cache_creation_input_tokens?: number | null }) {

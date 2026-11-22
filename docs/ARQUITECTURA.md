@@ -333,7 +333,7 @@ Un acuerdo no se da por cumplido porque llegó su fecha ni porque alguien lo dig
 ### Control de gasto
 
 Antes de llamar al modelo se comprueba, en este orden: asistente activo y con clave, tamaño de la minuta, alcance de la reunión, **cuota diaria** por usuario y
-**tope mensual** de gasto estimado (suma de `assistant_runs`; los intentos fallidos cuentan para la cuota). `0` en el tope bloquea el asistente.
+**tope mensual** de gasto estimado (suma de `assistant_runs`; los intentos fallidos cuentan para la cuota). Si el modelo llegó a responder pero la respuesta no sirvió (formato inválido, rechazo, cupo agotado), esos tokens ya se cobraron: el error los lleva (`usoDelError`) y se registran con su costo, así el tope no subestima el gasto. `0` en el tope bloquea el asistente.
 Con un modelo desconocido el costo se estima con el precio más alto conocido para que el tope falle hacia lo seguro.
 
 ### Evaluación

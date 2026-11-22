@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { AsistenteNoDisponible, ProveedorIAError, RespuestaIAInvalida } from '../../src/modules/asistente/domain/asistente'
+import { AsistenteNoDisponible, ProveedorIAError, RespuestaIAInvalida, usoDelError } from '../../src/modules/asistente/domain/asistente'
 import { AnthropicLlmClient } from '../../src/modules/asistente/infrastructure/anthropic-llm.client'
 import { INSTRUCCION_JSON_CHAT, mensajeChat, PROMPT_CHAT } from '../../src/modules/asistente/infrastructure/prompt'
 
@@ -35,6 +35,17 @@ describe('chat con la API oficial (salida estructurada)', () => {
     const { llm, parse } = armar(ok)
     await llm.conversar(entrada)
     expect((parse.mock.calls[0] as unknown as [Params])[0].model).toBe('claude-opus-5-5')
+  })
+
+  it('los errores de una respuesta inservible llevan los tokens que ya se gastaron', async () => {
+    const gastado = { modelo: 'claude-sonnet-5-5', tokensEntrada: 700, tokensSalida: 90, tokensCacheLectura: 0, tokensCacheEscritura: 0 }
+    const rechazo = await armar({ ...ok, stop_reason: 'refusal' }).llm.conversar(entrada).catch((e: unknown) => e)
+    const incompleta = await armar({ ...ok, stop_reason: 'max_tokens' }).llm.conversar(entrada).catch((e: unknown) => e)
+    const vacia = await armar({ ...ok, parsed_output: null }).llm.conversar(entrada).catch((e: unknown) => e)
+    for (const error of [rechazo, incompleta, vacia]) expect(usoDelError(error)).toEqual(gastado)
+    // Un fallo anterior a la respuesta (sin clave, red) no gastó nada.
+    expect(usoDelError(new ProveedorIAError('caído'))).toBeNull()
+    expect(usoDelError(new Error('otro'))).toBeNull()
   })
 
   it('traduce rechazo, respuesta incompleta o vacía y falta de clave', async () => {

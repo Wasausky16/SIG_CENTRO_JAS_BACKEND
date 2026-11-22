@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { DomainError } from '../../../common/domain-error'
 import type { AuthUser, StakeScope } from '../../auth/domain/auth.domain'
-import { DESFASE_LIMA, type UsoModelo } from '../domain/asistente'
+import { DESFASE_LIMA, usoDelError, type UsoModelo } from '../domain/asistente'
 import { normalizarHistorial, normalizarSalida, validarMensaje, type AccionChat, type EstadoJasito, type TurnoChat } from '../domain/chat'
 import { construirContexto, pideSeguimiento, responderSinIA, type DatosSeguimiento } from '../domain/contexto-chat'
 import { estimarCostoUsd } from '../domain/costo'
@@ -77,7 +77,9 @@ export class ConversarAsistente {
     } catch (error) {
       // Solo se degrada ante fallos del proveedor; un error de programación no se disfraza.
       if (!(error instanceof DomainError)) throw error
-      await this.registrar(actor.id, null, 0, 'error', inicio)
+      // Si el proveedor ya cobró tokens antes de fallar (respuesta inválida o rechazo), se registran: cuentan para el tope.
+      const gastado = usoDelError(error)
+      await this.registrar(actor.id, gastado, gastado ? estimarCostoUsd(gastado) : 0, 'error', inicio)
       return basica(AVISOS.fallo)
     }
   }

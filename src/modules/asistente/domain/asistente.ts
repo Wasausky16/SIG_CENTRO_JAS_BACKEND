@@ -41,11 +41,18 @@ export class CuotaDiariaExcedida extends DomainError {
 export class TopeMensualAlcanzado extends DomainError {
   constructor() { super('El asistente alcanzó su tope de gasto mensual. Vuelve a estar disponible el mes próximo.') }
 }
+// Si el proveedor llegó a responder (aunque la respuesta no sirva), ya cobró esos tokens: el error los lleva para que el gasto
+// y el tope mensual no se subestimen.
 export class ProveedorIAError extends DomainError {
-  constructor(motivo = 'El servicio de IA no respondió correctamente') { super(motivo) }
+  constructor(motivo = 'El servicio de IA no respondió correctamente', readonly uso?: UsoModelo) { super(motivo) }
 }
 export class RespuestaIAInvalida extends DomainError {
-  constructor() { super('El servicio de IA devolvió una respuesta que no se pudo interpretar') }
+  constructor(readonly uso?: UsoModelo) { super('El servicio de IA devolvió una respuesta que no se pudo interpretar') }
+}
+
+/** Tokens que el proveedor ya consumió antes de fallar, si el error los trae. */
+export function usoDelError(error: unknown): UsoModelo | null {
+  return error instanceof ProveedorIAError || error instanceof RespuestaIAInvalida ? error.uso ?? null : null
 }
 export class EjecucionNoEncontrada extends DomainError {
   constructor() { super('Análisis no encontrado') }

@@ -4,6 +4,7 @@ import { ConsultarSeguimiento } from '../../src/modules/asistente/application/co
 import { ConversarAsistente } from '../../src/modules/asistente/application/conversar-asistente.use-case'
 import { MensajeInvalido } from '../../src/modules/asistente/domain/chat'
 import { ProveedorIAError, RespuestaIAInvalida } from '../../src/modules/asistente/domain/asistente'
+import { estimarCostoUsd } from '../../src/modules/asistente/domain/costo'
 import type { AcuerdoSeguimiento } from '../../src/modules/asistente/domain/seguimiento'
 import { ANA, ESTACA_A, LlmFalso, LUIS, REUNION_A, RelojFijo, RepositorioEnMemoria, USUARIO } from './soporte'
 
@@ -143,6 +144,21 @@ describe('modo básico: Jasito sigue siendo útil sin IA', () => {
       expect(r).toMatchObject({ modo: 'basico', aviso: expect.stringMatching(/no respondió/) })
       expect(r.respuesta).toContain('Finanzas')
       expect(repo.ejecuciones[0]).toMatchObject({ tipo: 'chat', estado: 'error', costoUsd: 0 })
+    }
+  })
+
+  it('si el modelo ya gastó tokens antes de fallar (respuesta inválida o rechazo) se registran y cuentan para el tope', async () => {
+    const uso = { modelo: 'claude-sonnet-5-5', tokensEntrada: 1200, tokensSalida: 2000, tokensCacheLectura: 0, tokensCacheEscritura: 0 }
+    const costo = estimarCostoUsd(uso)
+    expect(costo).toBeGreaterThan(0)
+    for (const error of [new RespuestaIAInvalida(uso), new ProveedorIAError('rechazó', uso)]) {
+      const { caso, llm, repo } = armar()
+      llm.errorChat = error
+      const r = await caso.ejecutar('¿Qué hace Finanzas?', [], actor, TODAS)
+      expect(r.modo).toBe('basico')
+      expect(repo.ejecuciones[0]).toMatchObject({ estado: 'error', modelo: 'claude-sonnet-5-5', tokensEntrada: 1200, tokensSalida: 2000, costoUsd: costo })
+      // El gasto cuenta para el tope mensual aunque la respuesta no se haya podido usar.
+      expect(await repo.gastoEstimadoUsd(new Date('2026-11-01T00:00:00Z'))).toBeCloseTo(costo, 6)
     }
   })
 
