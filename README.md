@@ -229,6 +229,7 @@ Todos los endpoints de negocio cuelgan de `/api/v1`. El contrato completo está 
 | `GET` | `/api/v1/asistente/estado` | Roles de edición | Si el asistente está disponible y cuánta cuota le queda hoy al usuario |
 | `POST` | `/api/v1/asistente/reuniones/:id/analizar` | Roles de edición | Analiza las notas (texto plano) y devuelve un borrador de acuerdos; no crea nada. `503` sin clave o con tope alcanzado, `429` cuota diaria, `502` fallo del servicio de IA |
 | `POST` | `/api/v1/asistente/ejecuciones/:id/revision` | Roles de edición | Registra cuántas propuestas aceptó, editó o descartó quien hizo el análisis |
+| `POST` | `/api/v1/asistente/chat` | Roles de edición | Pregunta a Jasito (`mensaje` + `historial`). Responde con IA y, si no se puede (apagado, cuota, tope, fallo), en modo básico con `200`; nunca modifica datos |
 | `GET` | `/api/v1/asistente/seguimiento` | Roles de edición | Recordatorios de acuerdos abiertos (vencido, hoy, pronto, pendiente) y cumplimiento por reunión, según el alcance de Estaca |
 | `GET`, `POST` | `/api/v1/privacidad/personas/:personaId/consentimientos` | Centro gestiona; coordinador lee su Estaca | Consulta y registra consentimiento por finalidad, versión y canal |
 | `POST` | `/api/v1/privacidad/consentimientos/:id/revocar` | `admin`, `presidenta` | Revoca sin borrar el historial |
@@ -293,15 +294,19 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `ASISTENTE_MAX_CARACTERES` | | Máximo de caracteres por minuta enviada al modelo (12000) |
 | `ASISTENTE_CUOTA_DIARIA` | | Análisis por usuario y día, en hora de Lima (20) |
 | `ASISTENTE_TOPE_MENSUAL_USD` | | Tope de gasto estimado por mes en USD; `0` bloquea el asistente (5) |
+| `ASISTENTE_MODELO_CHAT` | | Modelo del chat de Jasito, más barato que el de análisis (`claude-sonnet-5-5`) |
+| `ASISTENTE_CUOTA_CHAT_DIARIA` | | Mensajes de chat con IA por usuario y día; al agotarlos Jasito responde en modo básico (60) |
 
 ## 🤖 Asistente de acuerdos (IA)
 
 La secretaria pega las notas de la reunión semanal en texto plano y el asistente propone los **acuerdos** (qué, quién y para cuándo).
-Durante la semana, el sistema recuerda a la Presidencia lo que sigue abierto. Son tres piezas independientes:
+Durante la semana, el sistema recuerda a la Presidencia lo que sigue abierto, y **Jasito** (el asistente con mascota animada) responde preguntas sobre el
+sistema y sobre los acuerdos de cada persona. Son cuatro piezas independientes:
 
 | Pieza | ¿Usa IA? | Cómo funciona |
 |---|:---:|---|
 | **Análisis de notas** | Sí (una llamada por reunión) | `POST /asistente/reuniones/:id/analizar` devuelve un **borrador**; la persona lo revisa y confirma. Nada se crea solo |
+| **Chat de Jasito** | Sí (una llamada por mensaje) | `POST /asistente/chat`. Responde con la **guía del sistema** y, si la pregunta lo pide, con los acuerdos de la persona (con su alcance de Estaca). Solo orienta y resume: no crea ni cambia nada. Si la IA no está disponible responde en **modo básico** con reglas fijas |
 | **Seguimiento semanal** | No | Reglas fijas por fecha límite (vencido, vence hoy, vence en ≤ 2 días, pendiente) calculadas al consultar, con el cumplimiento por reunión |
 | **Medición** | No | Cada análisis guarda tokens, costo estimado y qué hizo la persona con las propuestas (`assistant_runs`) |
 
@@ -309,7 +314,7 @@ Durante la semana, el sistema recuerda a la Presidencia lo que sigue abierto. So
 del sistema no se afecta; `GET /api/v1/asistente/estado` lo informa. Nunca pongas la clave en el frontend ni en git.
 
 **Control de gasto** (en este orden, antes de llamar al modelo): máximo de caracteres por minuta, cuota diaria por usuario y tope mensual de gasto
-estimado; además un interruptor `ASISTENTE_ACTIVO`. El costo se estima con precios de lista (`domain/costo.ts`); revísalos al cambiar de modelo.
+estimado; además un interruptor `ASISTENTE_ACTIVO`. El chat tiene su propia cuota diaria (`ASISTENTE_CUOTA_CHAT_DIARIA`) y su propio modelo; el tope mensual suma ambos usos. El costo se estima con precios de lista (`domain/costo.ts`); revísalos al cambiar de modelo.
 
 **Probarlo sin gastar:** las pruebas usan dobles en memoria y un cliente de Claude simulado (`test/asistente`). Para medir la calidad real contra
 la API: `pnpm run asistente:eval` muestra el costo estimado y **no llama a la API** hasta que repitas con `--si`. Compara modelos con

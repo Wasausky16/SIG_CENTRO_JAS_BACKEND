@@ -270,6 +270,7 @@ flowchart LR
 | Pieza | ¿Usa IA? | Dónde |
 |---|:---:|---|
 | Análisis de notas | Sí, una llamada por reunión | `modules/asistente` (casos de uso `AnalizarMinuta`, `RegistrarRevision`) |
+| Chat de Jasito | Sí, una llamada por mensaje | `ConversarAsistente`, `domain/guia-sistema.ts` y `domain/contexto-chat.ts` |
 | Seguimiento semanal | No | `domain/seguimiento.ts`, calculado al consultar |
 | Medición y evaluación | No | `assistant_runs` y `scripts/asistente` |
 
@@ -284,6 +285,22 @@ flowchart LR
 | 5 | **El emparejamiento de responsables es determinista y no adivina** (`domain/emparejar-responsable.ts`) | Con dos personas "Ana" devuelve candidatos y deja la elección a la persona; el modelo tampoco elige "por descarte" |
 | 6 | **Los plazos se validan en el dominio** (fecha real, no anterior a la reunión, máximo un año) | Los modelos se equivocan con fechas relativas; lo dudoso queda `null` y marcado para revisión |
 | 7 | **Zona horaria America/Lima** para "hoy" y para la cuota diaria | El servidor corre en UTC; sin esto un acuerdo vencería horas antes de tiempo |
+
+### Chat de Jasito
+
+`POST /asistente/chat` recibe el mensaje y los últimos turnos y devuelve `{ respuesta, estado, sugerencias, acciones, modo, aviso, fuentes, uso }`.
+
+| # | Decisión | Por qué |
+|---|---|---|
+| 8 | **Recuperar contexto, no dar herramientas al modelo.** El sistema decide qué entra al prompt: la guía (`GUIA`, secciones por palabras clave) y, solo si la pregunta trata de acuerdos o plazos, el seguimiento del usuario | Una llamada por mensaje y de costo predecible; sin bucles de herramientas; el modelo nunca puede pedir más datos de los que el usuario ya puede ver. Funciona igual con una pasarela que no soporta herramientas |
+| 9 | **La guía del sistema está en el código, versionada y probada** | Así Jasito no inventa pantallas: si algo no está en la guía ni en los datos, el prompt le exige decir que no lo sabe |
+| 10 | **Jasito solo orienta y resume; no escribe datos.** Las `acciones` son atajos de navegación y salen de la guía, nunca del modelo | Crear o cambiar acuerdos pasa por Reuniones con confirmación humana (decisión 1) |
+| 11 | **Modo básico en vez de errores.** Apagado, sin clave, cuota o tope agotados, o fallo del proveedor → `200` con `modo: "basico"`, un `aviso` y una respuesta calculada sin IA (seguimiento o guía) | El asistente sigue siendo útil, no gasta y la interfaz no muestra un error por algo que no es culpa de la persona. Los errores de programación sí se propagan |
+| 12 | **Cuota y modelo propios** (`kind` en `assistant_runs`: `minuta` o `chat`) | Preguntar no debe consumir los análisis de notas; el chat usa un modelo más barato con esfuerzo bajo. El tope mensual de gasto suma ambos |
+
+Privacidad del chat: al modelo viajan el mensaje, los turnos previos (los reenvía el navegador, así que se tratan como dato), los fragmentos de la guía,
+el rol del usuario y, cuando aplica, los **textos de sus acuerdos con nombre de responsable, plazo y estado** (máx. 12, de su alcance de Estaca). Nunca ids, correos,
+teléfonos ni documentos. `assistant_runs` guarda solo cifras. Las etiquetas `<guia>`, `<datos>` y `<pregunta>` se neutralizan dentro del contenido.
 
 ### Privacidad (Ley 29733)
 
@@ -323,6 +340,7 @@ y no ofrece contrato de datos. Con datos reales del Centro debe usarse la API of
 
 ### Qué falta
 
+- Medir la utilidad del chat (preguntas resueltas vs. «no lo sé»): hoy solo se registran cifras de uso, no el contenido.
 - **Envío automático** de los recordatorios (correo, Google Calendar o WhatsApp): hoy se muestran en el sistema y se copian. Enviarlos sin que nadie abra la
   aplicación exige un proceso programado y una instancia siempre activa.
 - **Agente de seguimiento con herramientas** (revisar el estado de las tareas y redactar el aviso de cada persona): se construiría sobre el mismo puerto y
