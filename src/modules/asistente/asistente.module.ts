@@ -1,0 +1,38 @@
+import { Module } from '@nestjs/common'
+import { ENV } from '../../config/config.module'
+import type { Env } from '../../config/env'
+import { AnalizarMinuta } from './application/analizar-minuta.use-case'
+import { ASISTENTE_CONFIG, type ConfigAsistente } from './application/config'
+import { ConsultarEstado } from './application/consultar-estado.use-case'
+import { ConsultarSeguimiento } from './application/consultar-seguimiento.use-case'
+import { AsistenteRepository } from './application/ports/asistente.repository'
+import { LlmClient } from './application/ports/llm.client'
+import { Reloj } from './application/ports/reloj'
+import { RegistrarRevision } from './application/registrar-revision.use-case'
+import { AnthropicLlmClient } from './infrastructure/anthropic-llm.client'
+import { AsistenteDrizzleRepository } from './infrastructure/asistente.drizzle.repository'
+import { RelojSistema } from './infrastructure/reloj-sistema'
+import { AsistenteController } from './presentation/asistente.controller'
+
+@Module({
+  controllers: [AsistenteController],
+  providers: [
+    AnalizarMinuta, RegistrarRevision, ConsultarSeguimiento, ConsultarEstado,
+    { provide: AsistenteRepository, useClass: AsistenteDrizzleRepository },
+    { provide: Reloj, useClass: RelojSistema },
+    {
+      provide: ASISTENTE_CONFIG,
+      inject: [ENV],
+      useFactory: (env: Env): ConfigAsistente => ({ activo: env.ASISTENTE_ACTIVO, modelo: env.ASISTENTE_MODELO,
+        maxCaracteres: env.ASISTENTE_MAX_CARACTERES, cuotaDiaria: env.ASISTENTE_CUOTA_DIARIA,
+        topeMensualUsd: env.ASISTENTE_TOPE_MENSUAL_USD })
+    },
+    {
+      provide: LlmClient,
+      inject: [ENV],
+      useFactory: (env: Env) => new AnthropicLlmClient({ apiKey: env.ANTHROPIC_API_KEY, modelo: env.ASISTENTE_MODELO,
+        esfuerzo: env.ASISTENTE_ESFUERZO })
+    }
+  ]
+})
+export class AsistenteModule {}

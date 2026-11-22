@@ -24,6 +24,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module'
 import { PrivacidadModule } from './modules/privacidad/privacidad.module'
 import { ArchivosModule } from './modules/archivos/archivos.module'
 import { IntegracionesModule } from './modules/integraciones/integraciones.module'
+import { AsistenteModule } from './modules/asistente/asistente.module'
 
 @Module({
   imports: [
@@ -49,7 +50,8 @@ import { IntegracionesModule } from './modules/integraciones/integraciones.modul
     TareasModule,
     DashboardModule,
     PrivacidadModule,
-    IntegracionesModule
+    IntegracionesModule,
+    AsistenteModule
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

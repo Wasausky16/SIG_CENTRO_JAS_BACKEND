@@ -7491,6 +7491,211 @@
           "presidenta"
         ]
       }
+    },
+    "/api/v1/asistente/estado": {
+      "get": {
+        "operationId": "AsistenteController_estado",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Disponibilidad del asistente y cuota del usuario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoRespuestaDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "asistente"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente",
+          "coordinador"
+        ]
+      }
+    },
+    "/api/v1/asistente/seguimiento": {
+      "get": {
+        "operationId": "AsistenteController_seguimiento",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Recordatorios de acuerdos abiertos y cumplimiento por reunión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeguimientoRespuestaDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "asistente"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente",
+          "coordinador"
+        ]
+      }
+    },
+    "/api/v1/asistente/reuniones/{id}/analizar": {
+      "post": {
+        "operationId": "AsistenteController_analizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalizarMinutaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Borrador de acuerdos: no se crea nada hasta que la persona lo confirme",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorradorRespuestaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Notas vacías o demasiado largas"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          },
+          "404": {
+            "description": "Reunión no encontrada o fuera de alcance"
+          },
+          "429": {
+            "description": "Cuota diaria de análisis agotada"
+          },
+          "502": {
+            "description": "El servicio de IA falló o devolvió una respuesta inválida"
+          },
+          "503": {
+            "description": "Asistente apagado, sin clave o con el tope mensual alcanzado"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "asistente"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente",
+          "coordinador"
+        ]
+      }
+    },
+    "/api/v1/asistente/ejecuciones/{id}/revision": {
+      "post": {
+        "operationId": "AsistenteController_revision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Revisión registrada"
+          },
+          "401": {
+            "description": "Sin sesión válida"
+          },
+          "403": {
+            "description": "Rol o alcance no permitido"
+          },
+          "404": {
+            "description": "Análisis no encontrado"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "tags": [
+          "asistente"
+        ],
+        "x-roles": [
+          "admin",
+          "presidenta",
+          "vicepresidente",
+          "coordinador"
+        ]
+      }
     }
   },
   "info": {
@@ -14747,6 +14952,388 @@
           "personaId",
           "nombreCompleto",
           "estacaId"
+        ],
+        "additionalProperties": false
+      },
+      "EstadoRespuestaDto": {
+        "type": "object",
+        "properties": {
+          "disponible": {
+            "type": "boolean"
+          },
+          "motivo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modelo": {
+            "type": "string"
+          },
+          "maxCaracteres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cuotaDiaria": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "usadosHoy": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "disponible",
+          "motivo",
+          "modelo",
+          "maxCaracteres",
+          "cuotaDiaria",
+          "usadosHoy"
+        ]
+      },
+      "SeguimientoRespuestaDto": {
+        "type": "object",
+        "properties": {
+          "hoy": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "personaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
+          },
+          "recordatorios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "acuerdoId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "reunionId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "reunionTitulo": {
+                  "type": "string"
+                },
+                "texto": {
+                  "type": "string"
+                },
+                "responsableId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "nullable": true
+                },
+                "responsableNombre": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "plazo": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "nullable": true
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "Pendiente",
+                    "En Progreso",
+                    "Cumplido",
+                    "Cancelado"
+                  ]
+                },
+                "nivel": {
+                  "type": "string",
+                  "enum": [
+                    "vencido",
+                    "vence_hoy",
+                    "vence_pronto",
+                    "pendiente"
+                  ]
+                },
+                "diasRestantes": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "mensaje": {
+                  "type": "string"
+                },
+                "esMio": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "acuerdoId",
+                "reunionId",
+                "reunionTitulo",
+                "texto",
+                "responsableId",
+                "responsableNombre",
+                "plazo",
+                "estado",
+                "nivel",
+                "diasRestantes",
+                "mensaje",
+                "esMio"
+              ]
+            }
+          },
+          "resumenes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reunionId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "titulo": {
+                  "type": "string"
+                },
+                "fecha": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "cumplidos": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "enProgreso": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pendientes": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "cancelados": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "vencidos": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "porcentajeAtendido": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "porcentajeCumplido": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "reunionId",
+                "titulo",
+                "fecha",
+                "total",
+                "cumplidos",
+                "enProgreso",
+                "pendientes",
+                "cancelados",
+                "vencidos",
+                "porcentajeAtendido",
+                "porcentajeCumplido"
+              ]
+            }
+          }
+        },
+        "required": [
+          "hoy",
+          "personaId",
+          "recordatorios",
+          "resumenes"
+        ]
+      },
+      "AnalizarMinutaDto": {
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50000
+          }
+        },
+        "required": [
+          "texto"
+        ],
+        "additionalProperties": false
+      },
+      "BorradorRespuestaDto": {
+        "type": "object",
+        "properties": {
+          "ejecucionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "resumen": {
+            "type": "string"
+          },
+          "acuerdos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "texto": {
+                  "type": "string"
+                },
+                "responsableId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "nullable": true
+                },
+                "responsableMencionado": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "candidatos": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "nombre": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "nombre"
+                    ]
+                  }
+                },
+                "plazo": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "nullable": true
+                },
+                "requiereRevision": {
+                  "type": "boolean"
+                },
+                "motivosRevision": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "texto",
+                "responsableId",
+                "responsableMencionado",
+                "candidatos",
+                "plazo",
+                "requiereRevision",
+                "motivosRevision"
+              ]
+            }
+          },
+          "advertencias": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uso": {
+            "type": "object",
+            "properties": {
+              "modelo": {
+                "type": "string"
+              },
+              "tokensEntrada": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "tokensSalida": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "costoEstimadoUsd": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "modelo",
+              "tokensEntrada",
+              "tokensSalida",
+              "costoEstimadoUsd"
+            ]
+          }
+        },
+        "required": [
+          "ejecucionId",
+          "resumen",
+          "acuerdos",
+          "advertencias",
+          "uso"
+        ]
+      },
+      "RevisionDto": {
+        "type": "object",
+        "properties": {
+          "aceptados": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "editados": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "descartados": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "aceptados",
+          "editados",
+          "descartados"
         ],
         "additionalProperties": false
       }
