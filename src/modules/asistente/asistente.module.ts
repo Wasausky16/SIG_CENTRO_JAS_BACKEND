@@ -30,8 +30,8 @@ import { AsistenteController } from './presentation/asistente.controller'
     {
       provide: LlmClient,
       inject: [ENV],
-      useFactory: (env: Env) => new AnthropicLlmClient({ apiKey: env.ANTHROPIC_API_KEY, modelo: env.ASISTENTE_MODELO,
-        esfuerzo: env.ASISTENTE_ESFUERZO })
+      useFactory: (env: Env) => new AnthropicLlmClient({ apiKey: env.ANTHROPIC_API_KEY, authToken: env.ANTHROPIC_AUTH_TOKEN,
+        baseUrl: env.ANTHROPIC_BASE_URL, modelo: env.ASISTENTE_MODELO, esfuerzo: env.ASISTENTE_ESFUERZO })
     }
   ]
 })

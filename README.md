@@ -286,6 +286,7 @@ Variables en `.env` (plantilla en [`.env.example`](.env.example)). El backend la
 | `GOOGLE_REDIRECT_URI` | | URL de retorno OAuth registrada en Google Cloud (por defecto `APP_PUBLIC_URL` + `/api/v1/integraciones/google/callback`) |
 | `FRONTEND_URL` | en producción | Adónde vuelve el navegador tras autorizar Google (desarrollo: `http://localhost:4000`) |
 | `ANTHROPIC_API_KEY` | | Clave de la API de Anthropic. Sin ella el asistente de acuerdos queda apagado |
+| `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` | | Pasarela de terceros compatible con Anthropic, **solo para pruebas con datos sintéticos**: ve todo lo que se le envía y puede alterar las respuestas. Con `ANTHROPIC_BASE_URL` el asistente pide el JSON dentro del prompt y registra una advertencia al arrancar |
 | `ASISTENTE_ACTIVO` | | Interruptor de emergencia: `false` apaga el asistente aunque haya clave (true) |
 | `ASISTENTE_MODELO` | | Modelo del asistente (`claude-opus-5-5`) |
 | `ASISTENTE_ESFUERZO` | | Razonamiento del modelo: `low`, `medium` o `high` (`medium`) |

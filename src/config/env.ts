@@ -45,6 +45,10 @@ export const envSchema = z.object({
 
   // Asistente de acuerdos (IA). Sin clave el asistente queda apagado y el resto del sistema no se afecta.
   ANTHROPIC_API_KEY: z.string().optional(),
+  // Opcional: pasarela compatible con Anthropic (token Bearer + dirección propia). SOLO para pruebas con datos sintéticos:
+  // una pasarela de terceros ve todo lo que se le envía.
+  ANTHROPIC_AUTH_TOKEN: z.string().optional(),
+  ANTHROPIC_BASE_URL: z.union([z.literal(''), z.url()]).optional(),
   // Interruptor de emergencia: `false` apaga el asistente aunque haya clave.
   ASISTENTE_ACTIVO: booleanFromString.default(true),
   ASISTENTE_MODELO: z.string().trim().min(1).default('claude-opus-5-5'),

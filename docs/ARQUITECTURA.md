@@ -310,8 +310,16 @@ Con un modelo desconocido el costo se estima con el precio más alto conocido pa
 | Responsable y plazo correctos | Acierto sobre los acuerdos hallados |
 | Invención | Acuerdos propuestos que no existían |
 
-Sin `--si` solo muestra el costo estimado. Úsala al cambiar de modelo o de prompt (`infrastructure/prompt.ts`) y compara modelos por calidad y costo. La utilidad
+Se reporta una lectura **estricta** (el texto debe parecerse) y otra **asistida** (también se empareja por responsable, porque la IA parafrasea); ambas se publican
+siempre. `--reevaluar <informe>` re-puntúa un informe guardado sin gastar. Sin `--si` solo muestra el costo estimado. Úsala al cambiar de modelo o de prompt (`infrastructure/prompt.ts`) y compara modelos por calidad y costo. La utilidad
 real en uso se mide con `assistant_runs`: la proporción de propuestas aceptadas sin cambios, editadas y descartadas.
+
+### Pasarelas de terceros
+
+Con `ANTHROPIC_BASE_URL` apuntando a un intermediario (reventa de acceso a modelos), el asistente funciona en **modo JSON**: pide el JSON dentro del prompt
+y lo valida con el mismo esquema, porque una pasarela puede ignorar la salida estructurada. Es solo para pruebas con datos sintéticos: el intermediario ve
+todo lo que se le envía, puede inyectar contenido propio (en una prueba contó ~2.500 tokens ocultos de más por llamada), cambiar el modelo real o cerrar,
+y no ofrece contrato de datos. Con datos reales del Centro debe usarse la API oficial. Al arrancar se registra una advertencia con el servidor configurado.
 
 ### Qué falta
 
